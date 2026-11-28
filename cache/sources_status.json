@@ -1,5 +1,5 @@
 {
- "ts": "2026-11-28T07:24:22Z",
+ "ts": "2026-11-28T19:51:21Z",
  "sources": {
   "huijiwiki": {
    "ok": false,
@@ -17,7 +17,7 @@
    "ok": true,
    "http": 200,
    "bytes": 13820378,
-   "secs": 0.4,
+   "secs": 0.8,
    "sample": "#Launch_Tag\tLaunch_JD\tLaunch_Date\tLV_Type\tVariant\tFairing\tFlight_ID\tFlight\tMission\tFlightCode\tPlatform\tLaunch_Site\tLaunc",
    "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
   },
@@ -25,7 +25,7 @@
    "ok": true,
    "http": 200,
    "bytes": 303,
-   "secs": 0.5,
+   "secs": 0.7,
    "sample": "Title: Just a moment...  URL Source: https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7  Warning: Targe",
    "url": "https://r.jina.ai/https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7"
   }
