@@ -189,7 +189,7 @@ def main():
             # 静态站没有后台：把 SWR 的瞬时状态洗掉，否则页面会永远说自己正在刷新
             d["refreshing"] = False
             if d.get("stale"):
-                d["error"] = "构建时未取到最新根数，本页为缓存快照（每 12 小时自动重烘）"
+                d["error"] = "构建时未取到最新根数，本页为缓存快照（每天自动重烘一次）"
             tle[g] = d
             counts[g] = len(d.get("sats") or d.get("objects") or [])
             log("  /api/tle?group=%-8s  %d 颗  %.0f KB  历元 %s  数据龄 %.2f 天  stale=%s"

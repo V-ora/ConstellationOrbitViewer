@@ -44,7 +44,7 @@
     d.refreshing = false;
     d.from_cache = false;
     if (d.stale) {
-      d.error = "构建时未取到最新根数，本页为缓存快照（每 12 小时自动重烘）";
+      d.error = "构建时未取到最新根数，本页为缓存快照（每天自动重烘一次）";
     } else {
       d.error = "";
     }
@@ -75,7 +75,7 @@
       + "padding:8px 34px 8px 14px;font-size:12.5px;line-height:1.6;max-width:min(760px,92vw);"
       + "box-shadow:0 8px 24px rgba(0,0,0,.4);text-align:center";
     el.innerHTML = "⚠ 这份快照已经 <b>" + Math.floor(hours) + " 小时</b>没更新了"
-      + "（正常每 12 小时自动重烘）—— 自动更新可能已中断，数据仅供参考。";
+      + "（正常每天自动重烘一次）—— 自动更新可能已中断，数据仅供参考。";
     var x = document.createElement("span");
     x.textContent = "×";
     x.title = "知道了，关掉";
@@ -234,7 +234,7 @@
     var rf = document.getElementById("btnRefresh");
     if (rf) {
       rf.textContent = "⏸ 数据快照";
-      rf.title = "静态站数据由 GitHub Actions 每 12 小时自动更新；本页不能手动刷新，刷新浏览器可拿到最新快照";
+      rf.title = "静态站数据由 GitHub Actions 每天自动更新一次；本页不能手动刷新，刷新浏览器可拿到最新快照";
     }
 
     /* ★ 2026-10-25：网页版天生只能「看」，想装到本地得有条路 —— 指向 GitHub Releases。
@@ -262,7 +262,7 @@
       if (t.closest("#btnRefresh")) {
         e.preventDefault();
         e.stopPropagation();
-        toast("静态演示版：数据截至 " + META.date + "，由 GitHub Actions 每 12 小时自动更新；本页不能手动刷新，刷新浏览器即可拿到最新一份。");
+        toast("静态演示版：数据截至 " + META.date + "，由 GitHub Actions 每天自动更新一次；本页不能手动刷新，刷新浏览器即可拿到最新一份。");
       }
     }, true);
 
@@ -276,7 +276,7 @@
         + " 颗（千帆 " + (META.counts.qianfan || 0) + " / 星网低轨 " + (META.counts.gw || 0)
         + " / 高轨 " + (META.counts.gaogui || 0) + "）。<br>"
         + "位置仍会按当时根数实时推算、地球会转。<br>"
-        + "站点数据由 GitHub Actions 每 12 小时（UTC 00/12 ≈ 北京 08:00 / 20:00）"
+        + "站点数据由 GitHub Actions 每天一次（UTC 00:00 ≈ 北京 08:00）"
         + "自动重烘并重新发布；本页不能手动刷新，刷新浏览器即可拿到最新一份。<br>"
         + "想装到本地：<a href=\"" + DL_URL + "\" target=\"_blank\" rel=\"noopener\" "
         + "style=\"color:var(--pri,#3b82f6);text-decoration:none\">⬇ 下载桌面版 / 浏览器版 exe</a>"
