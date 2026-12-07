@@ -7,7 +7,7 @@
 """
 import io, json, os, shutil, sys, collections, datetime as dt
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 APPLY = "--apply" in sys.argv
 P = os.path.join(HERE, "data", "sat_hist.json")

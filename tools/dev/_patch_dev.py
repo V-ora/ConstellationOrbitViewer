@@ -7,7 +7,7 @@
 """
 import io, json, os, re, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 probe = json.load(open(os.path.join(HERE, "_probe_dev.json"), encoding="utf-8"))

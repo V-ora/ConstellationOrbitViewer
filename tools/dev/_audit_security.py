@@ -5,7 +5,7 @@
 """
 import io, json, os, subprocess, sys, time, urllib.error, urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT = int(os.environ.get("SEC_PORT", "8881"))
 BASE = "http://127.0.0.1:%d" % PORT
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")

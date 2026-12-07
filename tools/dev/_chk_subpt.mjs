@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const BASE = (process.argv[2] || 'http://127.0.0.1:8770/').replace(/\/+$/, '');
 const NOAB = process.argv.includes('--no-ab');
 const SRC_REL = process.argv[3] || 'web/index.html';

@@ -5,7 +5,7 @@
 """
 import io, json, os, re, sys, collections, datetime as dt, urllib.request, statistics
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8840"
 BASE0 = dt.date(2024, 1, 1)          # 全站逐日历史的时间原点
 TODAY = dt.date.today()

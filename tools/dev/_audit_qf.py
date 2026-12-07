@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WS = os.path.dirname(HERE)
 MU, RE = 398600.4418, 6378.137
 BASE = datetime.date(2024, 1, 1)
@@ -218,7 +218,7 @@ add('- 说明：末点为 2026-10-03 由 `gp.php` 实测高度补齐；真实逐
     '两者衔接处已核对（见 B2）。CelesTrak 的 `graph-orbit-data.php` 端点当前不可用时，'
     '这段时间的逐日细节会在接口恢复后用 `update_hist.py` 覆盖。')
 
-open(os.path.join(HERE, '_audit_qf.md'), 'w', encoding='utf-8').write('\n'.join(L))
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_audit_qf.md'), 'w', encoding='utf-8').write('\n'.join(L))
 print('\n'.join(L))
 print('\n>> 报告已写入 _audit_qf.md')
 print('>> 结论：%s' % ('未发现问题' if not bad else '需关注：' + '；'.join(bad)))

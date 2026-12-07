@@ -7,7 +7,7 @@
   星网 业务星：发射次数 名称 部署颗数 研制单位 发射时间 运载火箭 发射地点 轨道高度 轨道倾角 COSPAR 结果 备注
 """
 import io, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 import server as S
 

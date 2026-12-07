@@ -3,8 +3,10 @@
 不联网、不动真实数据（全部在临时目录里造基线 + extras）。"""
 import importlib.util, io, json, os, sys, tempfile, copy
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+# server.py 里的 `import st_source` 要求仓库根在 sys.path 上（本脚本已挪到 tools/dev/）
+sys.path.insert(0, HERE)
 
 spec = importlib.util.spec_from_file_location("srv", os.path.join(HERE, "server.py"))
 m = importlib.util.module_from_spec(spec)

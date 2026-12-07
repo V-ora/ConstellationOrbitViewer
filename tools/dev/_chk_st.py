@@ -24,7 +24,7 @@ import time
 import urllib.request
 
 os.environ["COV_DATA_SRC"] = "spacetrack"
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 import server  # noqa: E402
