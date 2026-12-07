@@ -1,23 +1,23 @@
 {
- "ts": "2026-12-06T07:00:09Z",
+ "ts": "2026-12-07T07:14:14Z",
  "sources": {
   "huijiwiki": {
    "ok": false,
    "http": 403,
-   "secs": 0.1,
+   "secs": 0.2,
    "url": "https://sat.huijiwiki.com/api.php?action=query&meta=siteinfo&format=json"
   },
   "zh_wikipedia": {
    "ok": false,
    "http": 429,
-   "secs": 0.2,
+   "secs": 0.1,
    "url": "https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=%E5%8D%83%E5%B8%86&format=json"
   },
   "gcat_launch": {
    "ok": true,
    "http": 200,
    "bytes": 13822678,
-   "secs": 0.4,
+   "secs": 1.0,
    "sample": "#Launch_Tag\tLaunch_JD\tLaunch_Date\tLV_Type\tVariant\tFairing\tFlight_ID\tFlight\tMission\tFlightCode\tPlatform\tLaunch_Site\tLaunc",
    "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
   },
@@ -25,7 +25,7 @@
    "ok": true,
    "http": 200,
    "bytes": 505,
-   "secs": 4.5,
+   "secs": 2.9,
    "sample": "Title: Just a moment...  URL Source: https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7  Warning: This ",
    "url": "https://r.jina.ai/https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7"
   }
