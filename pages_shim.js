@@ -18,7 +18,7 @@
   "use strict";
 
   var META = window.__COV_STATIC__ || { date: "", counts: {}, total: 0 };
-  // 桌面版 / 浏览器版 exe 的下载入口。用 `releases/latest` 而不是写死版本号，
+  // 桌面版 exe 的下载入口。用 `releases/latest` 而不是写死版本号，
   // 以后每发一版都不用再动这里。
   var DL_URL = "https://github.com/V-ora/ConstellationOrbitViewer/releases/latest";
   var IN_RAISE = /\/web\/raise\//.test(location.pathname);   // 是不是被大图 iframe 载入的子页
@@ -253,7 +253,7 @@
       dl.target = "_blank";
       dl.rel = "noopener";
       dl.textContent = "⬇ 下载桌面版";
-      dl.title = "桌面版 / 浏览器版 exe（GitHub Releases，免安装）";
+      dl.title = "桌面版 exe（GitHub Releases，免安装）";
       rf.parentNode.insertBefore(dl, rf.nextSibling);
     }
     document.addEventListener("click", function (e) {
@@ -276,10 +276,8 @@
         + " 颗（千帆 " + (META.counts.qianfan || 0) + " / 星网低轨 " + (META.counts.gw || 0)
         + " / 高轨 " + (META.counts.gaogui || 0) + "）。<br>"
         + "位置仍会按当时根数实时推算、地球会转。<br>"
-        + "站点数据由 GitHub Actions 每天一次（UTC 00:00 ≈ 北京 08:00）"
-        + "自动重烘并重新发布；本页不能手动刷新，刷新浏览器即可拿到最新一份。<br>"
         + "想装到本地：<a href=\"" + DL_URL + "\" target=\"_blank\" rel=\"noopener\" "
-        + "style=\"color:var(--pri,#3b82f6);text-decoration:none\">⬇ 下载桌面版 / 浏览器版 exe</a>"
+        + "style=\"color:var(--pri,#3b82f6);text-decoration:none\">⬇ 下载桌面版 exe</a>"
         + "（免安装，双击即用）";
       st.parentNode.appendChild(d);
     }
