@@ -1763,17 +1763,51 @@ function renderGroupCards() {
   }
 }
 
-// 「两张爬升大图能不能自动更新」由后端探测后放在 /api/status.deliv 里。
-// 以前脚本缺失是静默跳过 —— 用户以为在更新、其实一直没动，这里如实报出来。
-let _deliv = null, _delivLoading = false;
-function loadDelivState() {
-  if (_delivLoading || _deliv) return;
-  _delivLoading = true;
+// 「两张爬升大图能不能自动更新」「发射任务表同步到哪一步」都由后端放在 /api/status 里。
+// 以前同步失败只写日志、界面看不出任何异常 —— 用户以为每次打开都拿到了新发射。
+// 这里如实报出来：成功给时间，失败标红。静态站没有后端（static:true）就整块不显示。
+let _status = null, _statusLoading = false, _statusTimer = null, _deliv = null;
+function loadStatusState(force) {
+  if (_statusLoading) return;
+  if (_status && !force) return;
+  _statusLoading = true;
   fetch("/api/status", { cache: "no-store" })
     .then(r => r.json())
-    .then(j => { _deliv = (j && j.deliv) || { ok: true }; })
-    .catch(() => { _deliv = { ok: true }; })       // 拿不到就别吓唬人
-    .then(() => { _delivLoading = false; renderStatus(); });
+    .then(j => { _status = j || null; })
+    .catch(() => { if (!_status) _status = { deliv: { ok: true } }; })   // 拿不到就别吓唬人
+    .then(() => {
+      _statusLoading = false;
+      _deliv = (_status && _status.deliv) || { ok: true };
+      renderStatus();
+      // 同步是后台慢慢跑的（启动 20 秒后出发、失败 15 分钟后重试），页面开着就每 30 秒看一眼
+      if (!_statusTimer) _statusTimer = setInterval(() => loadStatusState(true), 30000);
+    });
+}
+
+// 发射任务表同步状态块：上次尝试 / 上次成功 / 结果 / 新增批次；失败整块标红。
+function syncBlock() {
+  const j = _status;
+  if (!j || j.static || !j.launch_sync) return "";        // 静态站没有后端：整块不显示
+  const s = j.launch_sync || {};
+  const w = s.wiki || {}, g = s.github || {};
+  const COL = { ok: "var(--ok)", warn: "#c77700", bad: "var(--warn)", never: "var(--muted2)", running: "var(--muted2)" };
+  const LBL = { ok: "正常", warn: "有降级", bad: "失败", never: "尚未同步", running: "正在同步…" };
+  const res = s.running ? "running" : (s.result || "never");
+  const box = res === "bad"
+    ? "margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:#fdecea"
+    : "margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)";
+  let h = "<div style='" + box + "'>发射任务表同步：<b style='color:" + (COL[res] || "inherit") + "'>" +
+    esc(LBL[res] || res) + "</b>";
+  if (s.last_attempt_at) h += "<br>上次尝试：" + esc(s.last_attempt_at);
+  if (w.last_ok_at) h += "<br>百科上次成功：" + esc(w.last_ok_at);
+  if (g.last_ok_at) h += "<br>GitHub 兜底上次成功：" + esc(g.last_ok_at) + (g.via ? "（" + esc(g.via) + "）" : "");
+  if (s.message) h += "<br>" + esc(s.message);
+  if (s.counts && (s.counts.qianfan != null || s.counts.gw != null))
+    h += "<br>已收录批次：千帆 <b>" + (s.counts.qianfan || 0) + "</b> / 星网 <b>" + (s.counts.gw || 0) + "</b>";
+  if (s.new_batches && s.new_batches.length)
+    h += "<br><span style='color:var(--ok)'>最近新增：" + esc(s.new_batches.join("、")) +
+      (s.new_at ? "（" + esc(s.new_at) + "）" : "") + "</span>";
+  return h + "</div>";
 }
 
 function renderStatus() {
@@ -1792,8 +1826,10 @@ function renderStatus() {
     rows.push("<div style='margin-top:6px;color:var(--warn)'>爬升大图自动更新：<b>不可用</b><br>" +
       esc(_deliv.why || "") + "</div>");
   }
+  const sb = syncBlock();
+  if (sb) rows.push(sb);
   $("#status").innerHTML = rows.join("");
-  loadDelivState();          // 首次调用时异步取一次，回来后自己重画
+  loadStatusState();        // 首次调用时异步取一次，回来后自己重画；之后每 30 秒刷一次
 }
 
 function updateList(rebuild) {

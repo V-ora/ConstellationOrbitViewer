@@ -1835,8 +1835,115 @@ WIKI_PAGES = (
 )
 WIKI_SYNC_TTL = 24 * 3600     # 卫星百科任务表同步间隔（启动时另有一次即时同步）。
                               # 新发射批次本就不频繁（月均几次），24 小时足够。
+# ---- 访问频率（★ 该站限流很凶，密了直接 403；宁可慢，不可被封）----
+WIKI_PAGE_GAP = 12.0          # 两个词条之间至少隔 12 秒（_wiki_gap 用）
+WIKI_BLOCK_BASE = 600         # 403 / 全候选失败后的退避：10 分钟起
+WIKI_BLOCK_MAX = 2 * 3600     # 连续失败时退避翻倍，封顶 2 小时
+WIKI_RETRY_GAP = 15 * 60      # 一轮没成功，隔 15 分钟再试（> 10 分钟退避期，不会撞在封禁上）
+WIKI_RETRY_MAX = 3            # 一轮里最多重试 3 次；都失败就退回 24 小时周期
+LAUNCH_SYNC_MIN_GAP = 10 * 60 # 硬门闩：无论谁触发，两轮同步之间至少隔 10 分钟
 _wiki_sync_lock = threading.Lock()
-_wiki_sync_state = {"t": 0.0}
+_wiki_sync_state = {"t": 0.0, "result": "never"}
+_launch_sync_last = {"t": 0.0}   # 上一轮同步（百科 + 兜底）的开始时间
+
+# ---- 发射任务表同步状态：落盘一份，界面「数据状态」照实显示 ----
+# 以前同步结果只写日志：抓取失败时日志一句「沿用现有任务表」，界面上看不出任何异常，
+# 用户以为每次打开都拿到了新发射。这里把「上次尝试 / 上次成功 / 结果 / 新增批次」落盘，
+# 由 /api/status 交给前端显示；失败就标红。
+LAUNCH_SYNC_FILE = "launch_sync_status.json"
+_launch_sync_lock = threading.Lock()
+_launch_run_lock = threading.Lock()   # 计数器单独一把锁：不能和写盘锁嵌套（会死锁）
+_launch_sync_running = {"n": 0}       # 正在跑的同步轮数（百科 / 兜底各算一轮）
+_wiki_page_src = {}           # page -> "live" | "disk" | "none"（本轮每个词条的取数来源）
+
+
+def _sync_run_begin():
+    with _launch_run_lock:
+        _launch_sync_running["n"] = int(_launch_sync_running.get("n") or 0) + 1
+
+
+def _sync_run_end():
+    with _launch_run_lock:
+        _launch_sync_running["n"] = max(0, int(_launch_sync_running.get("n") or 0) - 1)
+
+
+def _sync_is_running():
+    with _launch_run_lock:
+        return int(_launch_sync_running.get("n") or 0) > 0
+
+
+def _launch_sync_path():
+    return os.path.join(CACHE_DIR, LAUNCH_SYNC_FILE)
+
+
+def _launch_sync_read():
+    try:
+        d = read_json(_launch_sync_path())
+    except Exception:
+        d = None
+    if not isinstance(d, dict):
+        d = {}
+    d.setdefault("result", "never")
+    d.setdefault("message", "尚未同步")
+    d.setdefault("counts", {})
+    if not isinstance(d.get("wiki"), dict):
+        d["wiki"] = {}
+    if not isinstance(d.get("github"), dict):
+        d["github"] = {}
+    return d
+
+
+def _launch_sync_overall(d):
+    """把「卫星百科」与「GitHub 兜底」两个结果合成一个给界面看的总评。
+    ok=正常 / warn=有降级（用了缓存、只拿到一部分）/ bad=两边都没拿到 / never=还没跑过。"""
+    w = (d.get("wiki") or {}).get("result") or "never"
+    g = (d.get("github") or {}).get("result") or "never"
+    if w == "ok":
+        return "ok"
+    if w == "never":
+        return "ok" if g == "ok" else "never"
+    if w == "failed":
+        return "warn" if g == "ok" else "bad"
+    # cached / partial：用了旧页面或只拿到一部分
+    return "ok" if g == "ok" else "warn"
+
+
+def _launch_sync_message(d):
+    parts = []
+    w = d.get("wiki") or {}
+    g = d.get("github") or {}
+    if w.get("message"):
+        parts.append("卫星百科：" + str(w["message"]))
+    if g.get("message"):
+        parts.append("GitHub 兜底：" + str(g["message"]))
+    return "；".join(parts)
+
+
+def _launch_sync_write(mut):
+    """读出当前状态 → mut(d) 修改 → 写回。整段持锁，避免两个线程互相覆盖。"""
+    with _launch_sync_lock:
+        d = _launch_sync_read()
+        try:
+            mut(d)
+        except Exception as e:
+            log("同步状态记录异常（不影响数据）：%s" % e)
+        d["result"] = _launch_sync_overall(d)
+        d["message"] = _launch_sync_message(d)
+        d["running"] = _sync_is_running()
+        try:
+            write_json(_launch_sync_path(), d)
+        except Exception as e:
+            log("同步状态写盘失败（不影响数据）：%s" % e)
+        return d
+
+
+def launch_sync_status():
+    """给 /api/status 用：当前同步状态（含是否正在跑）。"""
+    d = _launch_sync_read()
+    d["result"] = _launch_sync_overall(d)
+    d["message"] = _launch_sync_message(d)
+    d["running"] = _sync_is_running()
+    return d
 
 _SITE_KEYS = ("文昌", "太原", "西昌", "酒泉", "海南商发", "海商", "东方航天港",
               "南海", "黄海", "海上", "烟台", "海阳")
@@ -1933,16 +2040,36 @@ def parse_wiki_launches(html):
 
 
 _wiki_route = {"proxy": "<未定>", "t": 0.0}
-_WIKI_BLOCKED = {"until": 0.0}     # 整轮全失败后的退避（秒）
+_WIKI_BLOCKED = {"until": 0.0, "fails": 0}     # 整轮全失败后的退避（秒）+ 连续失败次数
 WIKI_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
            "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+
+def _wiki_block():
+    """403 / 全候选失败后的退避：10 分钟起，连续失败翻倍，封顶 2 小时。
+
+    ★ 频率保护：以前固定 10 分钟，被限流时每 10 分钟照样去撞一次。现在连续失败
+      越多次等得越久（10 → 20 → 40 → 80 → 120 分钟），真被封时自动退到 2 小时一次；
+      一旦成功立刻清零。别为了"尽快拿到新发射"把这个站打爆 —— 打爆了谁都拿不到。"""
+    f = int(_WIKI_BLOCKED.get("fails") or 0) + 1
+    _WIKI_BLOCKED["fails"] = f
+    wait = min(WIKI_BLOCK_BASE * (2 ** (f - 1)), WIKI_BLOCK_MAX)
+    _WIKI_BLOCKED["until"] = time.time() + wait
+    return wait
+
+
+def _wiki_unblock():
+    """真联网取到了 → 退避清零。"""
+    _WIKI_BLOCKED["fails"] = 0
+    _WIKI_BLOCKED["until"] = 0.0
 
 
 _WIKI_LAST = {"t": 0.0}
 
 
-def _wiki_gap(gap=12.0):
+def _wiki_gap(gap=None):
     """两次卫星百科请求之间至少隔 gap 秒（该站限流明显，密了直接 403）。"""
+    gap = WIKI_PAGE_GAP if gap is None else gap
     wait = gap - (time.time() - _WIKI_LAST["t"])
     if wait > 0:
         time.sleep(min(wait, gap))
@@ -1983,15 +2110,21 @@ def _wiki_opener(warm=True):
     return op
 
 
-def wiki_fetch_page(page, net=None, timeout=30):
+def wiki_fetch_page(page, net=None, timeout=30, force=False):
     """取卫星百科某词条的渲染正文（HTML 字符串）；全候选都失败返回 None。
 
     ★ 卫星百科**直连经常 403**（Cloudflare，间歇性），走本地代理则稳通；而全局出口会因为
       「CelesTrak 直连更快」被判成 direct。所以这里**独立枚举出口候选**，绝不复用
       net['proxy']。命中后把可用出口记到 cache/route_proxy.json，下一轮优先用它。
       （2026-10-03 修复：此前该链路 25 次尝试 0 成功，等于功能不存在。）
+
+    ★ 取数来源记在 _wiki_page_src[page]：live=真联网取到 / disk=用了本地旧页面 / none=没取到。
+      调用方（wiki_launch_sync）据此判断「这一轮到底算不算拿到了最新」，不再把磁盘旧页面
+      当成「任务表已是最新」报给用户。
+    ★ force=True 只给人工触发用（无视退避期）；自动重试一律不传，靠拉长间隔来避开限流。
     """
-    if time.time() < _WIKI_BLOCKED["until"]:
+    _wiki_page_src[page] = "none"
+    if not force and time.time() < _WIKI_BLOCKED["until"]:
         return None
     u = ("https://sat.huijiwiki.com/api.php?action=parse&page=%s"
          "&format=json&prop=text" % page)
@@ -2011,8 +2144,9 @@ def wiki_fetch_page(page, net=None, timeout=30):
     #     ② 403 时退避 20 秒、重新热身再试（最多 3 轮）
     #     ③ 仍失败则用磁盘缓存（cache/wiki_<key>.html），保证任务表不凭空消失
     cache_fp = os.path.join(CACHE_DIR, "wiki_%s.html" % re.sub(r"[^A-Za-z0-9]+", "_", page)[:24])
-    _wiki_gap(12.0)
+    _wiki_gap()
     last_err = None
+    blocked_wait = None
     for attempt in range(1):        # ★ 只试一次：被限流时重试只会拉长封禁
         try:
             op2 = _wiki_opener(warm=(attempt > 0))
@@ -2035,11 +2169,13 @@ def wiki_fetch_page(page, net=None, timeout=30):
                         f.write(html2)
                 except Exception:
                     pass
+                _wiki_page_src[page] = "live"
+                _wiki_unblock()
                 return html2
         except Exception as e:
             last_err = e
             _WIKI_JAR["t"] = 0.0          # 下一轮重新热身拿 cookie
-            _WIKI_BLOCKED["until"] = time.time() + 600   # 403 后至少休息 10 分钟
+            blocked_wait = _wiki_block()   # 403 / 网络错：10 分钟起，连续失败翻倍（封顶 2 小时）
     # 退路：磁盘缓存（哪怕旧，也比"沿用旧表"踏实——至少文件是我们自己存的）
     try:
         if os.path.isfile(cache_fp):
@@ -2047,6 +2183,7 @@ def wiki_fetch_page(page, net=None, timeout=30):
                 cached = f.read()
             if cached:
                 log("卫星百科取数失败（%s），改用本地缓存 %s" % (last_err, os.path.basename(cache_fp)))
+                _wiki_page_src[page] = "disk"
                 return cached
     except Exception:
         pass
@@ -2070,101 +2207,408 @@ def wiki_fetch_page(page, net=None, timeout=30):
                 write_json(os.path.join(CACHE_DIR, "route_proxy.json"),
                            {"proxy": p, "checked_at": iso_local(now_local()),
                             "for": "wiki"})
+                try:                      # 代理取到的也存一份，供限流时兜底
+                    with open(cache_fp, "w", encoding="utf-8") as f:
+                        f.write(html)
+                except Exception:
+                    pass
+                _wiki_page_src[page] = "live"
+                _wiki_unblock()
                 return html
         except Exception:
             continue
-    _WIKI_BLOCKED["until"] = time.time() + 300
-    log("卫星百科：%d 个候选出口全部失败（含本机 %d 个监听端口），5 分钟后退避"
-        % (len(cands), len(localhost_ports())))
+    _wait = blocked_wait if blocked_wait else _wiki_block()   # 同一轮只记一次失败，别翻倍两次
+    log("卫星百科：%d 个候选出口全部失败（含本机 %d 个监听端口），退避 %d 分钟"
+        % (len(cands), len(localhost_ports()), max(1, _wait // 60)))
     return None
 
 
 def wiki_launch_sync(net=None, force=False):
     """抓取卫星百科词条，把（新出现的）发射任务合并进 launches_auto.json。
     幂等：已存在且字段齐全的批次原样保留；网络失败静默跳过（沿用现有任务表）。
-    灰机 wiki 对连续请求限流（偶发 403），所以用 API 端点 + 页间延迟 + 独立出口枚举。"""
+    灰机 wiki 对连续请求限流（偶发 403），所以用 API 端点 + 页间延迟 + 独立出口枚举。
+
+    ★ 2026-12-08：本函数的结果不再只写日志 —— 落盘到 cache/launch_sync_status.json，
+      由 /api/status 交给界面「数据状态」显示（上次尝试 / 上次成功 / 结果 / 新增批次）。
+      用了磁盘旧页面（被限流）时结果记 cached，不再报「任务表已是最新」骗人。
+    ★ force 只绕过「24 小时一次」的周期门闩，**不**绕过限流退避期（wiki_fetch_page
+      照旧受 _WIKI_BLOCKED 约束）—— 频率保护优先于「尽快拿到新发射」。
+    ★ 返回值仍是「新增批次数」（int），保持对 sync_launches.py 的兼容。"""
     with _wiki_sync_lock:
         if not force and time.time() - _wiki_sync_state["t"] < WIKI_SYNC_TTL:
             return 0
         _wiki_sync_state["t"] = time.time()
+    _attempt_at = iso_local(now_local())
+    _launch_sync_write(lambda d: d.update({
+        "last_attempt_at": _attempt_at, "last_attempt_ts": time.time()}))
     merged = 0
     filled = 0
     failed = []
+    cached_pages = []
+    new_cos = []
+    try:
+        auto = read_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE)) or {}
+        if not isinstance(auto, dict):
+            auto = {}
+        for gkey, page, _sec in WIKI_PAGES:
+            html = wiki_fetch_page(page, net)      # 不传 force：退避期照旧生效
+            src = _wiki_page_src.get(page) or "none"
+            if src == "disk":
+                cached_pages.append(gkey)
+            if not html:
+                failed.append(gkey)
+                continue
+            try:
+                parsed = parse_wiki_launches(html)
+                rows = parsed.get(gkey) or []
+                cur = list(auto.get(gkey) or [])
+                by_cos = {r.get("cospar"): r for r in cur}
+                fresh = 0
+                touched = False
+                for r in rows:
+                    old = by_cos.get(r["cospar"])
+                    if old is not None:
+                        # 已有批次：**只补空字段**（研制方是后加的列，历史行没有），
+                        # 已核实过的内容一个字都不动。
+                        for k, v in r.items():
+                            if v and not old.get(k):
+                                old[k] = v
+                                touched = True
+                                if k == "dev":
+                                    filled += 1
+                        continue
+                    cur.append(r)
+                    by_cos[r["cospar"]] = r
+                    fresh += 1
+                    new_cos.append(r["cospar"])
+                if fresh or touched:
+                    auto[gkey] = cur
+                    merged += fresh
+                if fresh:
+                    log("卫星百科同步 %s：新增 %d 个批次（%s）"
+                        % (gkey, fresh, "、".join(r["cospar"] for r in cur[-fresh:])))
+            except Exception as e:
+                log("卫星百科同步 %s 解析失败（不影响现有数据）：%s" % (gkey, e))
+                failed.append(gkey)
+            time.sleep(8)   # 页间延迟，别惹灰机的限流器
+        write_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE), auto)
+        n_qf = len(auto.get("qianfan") or [])
+        n_gw = len(auto.get("gw") or [])
+        if merged or filled:
+            load_launches()   # 热更新任务索引，COSPAR 扩展/研制方即刻生效
+            log("卫星百科同步完成：新增 %d 个批次、回填研制方 %d 处，任务索引已热更新"
+                "（千帆 %d / 星网 %d 批次）" % (merged, filled, n_qf, n_gw))
+        elif failed and len(failed) == len(WIKI_PAGES):
+            # ★ 措辞区分开：不能再说「任务表已是最新」——那是抓取失败的假象
+            log("卫星百科同步失败：%s 抓取不到，**沿用现有任务表**（千帆 %d / 星网 %d 批次）"
+                % ("、".join(failed), n_qf, n_gw))
+        else:
+            if failed:
+                log("卫星百科同步部分失败：%s 未抓到，已抓到的分组无新增" % "、".join(failed))
+            elif cached_pages:
+                log("卫星百科被限流，%s 用的是本地缓存页面（可能不含最新发射）" % "、".join(cached_pages))
+            else:
+                log("卫星百科同步：任务表已是最新（千帆 %d / 星网 %d 批次）" % (n_qf, n_gw))
+
+        # ---- 结果判定 + 落盘（界面照实显示）----
+        if failed and len(failed) == len(WIKI_PAGES):
+            result = "failed"
+            msg = "抓取失败（%s），沿用现有任务表" % "、".join(failed)
+        elif failed:
+            result = "partial"
+            msg = "部分失败：%s 未抓到" % "、".join(failed)
+        elif cached_pages:
+            result = "cached"
+            msg = "被限流，用的是本地缓存页面，可能不含最新发射"
+        else:
+            result = "ok"
+            msg = ("新增 %d 个批次" % merged) if merged else "任务表已是最新"
+        _wiki_sync_state["result"] = result
+
+        def _mut(d):
+            w = d.get("wiki") or {}
+            w.update({"result": result, "message": msg, "last_attempt_at": _attempt_at,
+                      "merged": merged, "filled": filled, "failed": failed,
+                      "cached": cached_pages})
+            if result == "ok":
+                w["last_ok_at"] = _attempt_at
+            d["wiki"] = w
+            d["last_attempt_at"] = _attempt_at
+            d["last_attempt_ts"] = time.time()
+            d["merged"] = merged
+            d["filled"] = filled
+            d["counts"] = {"qianfan": n_qf, "gw": n_gw}
+            if new_cos:
+                d["new_batches"] = new_cos
+                d["new_at"] = _attempt_at
+        _launch_sync_write(_mut)
+        return merged
+    except Exception as e:
+        _wiki_sync_state["result"] = "failed"
+        _launch_sync_write(lambda d: d.__setitem__("wiki", {
+            "result": "failed", "message": "同步过程异常：%s" % type(e).__name__,
+            "last_attempt_at": _attempt_at}))
+        raise
+
+
+# ---------------------------------------------------------------- GitHub 兜底（可选）
+# 卫星百科被限流 / 封禁时，这一轮就拿不到新发射。仓库里的 cache/launches_auto.json
+# 由 GitHub Actions 每天追平（enroll_new_batches.py / fill_from_gcat.py），所以顺手
+# 拉一份并入本地缓存 —— 百科被挡也照样能拿到新批次。
+#
+# ★ 铁律（2026-12-08，用户要求「别人拿到 exe 双击就能用」）：
+#   ① 纯后台、绝不参与启动：页面先可用，它在后台线程里晚一步跑；
+#   ② 任何失败都只是「这一轮没有兜底」，主程序照常，绝不抛给上层、绝不重试到卡住；
+#   ③ 频率极低：6 小时最多一次，单次 12 秒超时，失败后 30 分钟起退避（翻倍，封顶 6 小时）；
+#   ④ 可一键关闭：环境变量 COV_LAUNCH_FALLBACK=0，或在缓存目录放 launch_fallback.json
+#      写 {"enabled": false}；
+#   ⑤ 只下载一个公开 JSON，不上传任何东西。
+LAUNCH_FALLBACK_DEFAULT = True
+LAUNCH_FALLBACK_URLS = (
+    # raw.githubusercontent 在国内常连不上，jsDelivr / github.com 往往能通，所以排成一串依次试
+    "https://raw.githubusercontent.com/v-ora/ConstellationOrbitViewer/main/cache/launches_auto.json",
+    "https://cdn.jsdelivr.net/gh/v-ora/ConstellationOrbitViewer@main/cache/launches_auto.json",
+    "https://fastly.jsdelivr.net/gh/v-ora/ConstellationOrbitViewer@main/cache/launches_auto.json",
+    "https://github.com/v-ora/ConstellationOrbitViewer/raw/main/cache/launches_auto.json",
+)
+LAUNCH_FALLBACK_TTL = 6 * 3600          # 最多 6 小时拉一次
+LAUNCH_FALLBACK_BACKOFF = 30 * 60       # 失败后 30 分钟起再试
+LAUNCH_FALLBACK_BACKOFF_MAX = 6 * 3600  # 连续失败翻倍，封顶 6 小时
+LAUNCH_FALLBACK_TIMEOUT = 12            # 单个镜像 12 秒超时，不让它拖住线程
+LAUNCH_FALLBACK_HOST_GAP = 5.0          # 换镜像前歇 5 秒，别连打
+LAUNCH_FALLBACK_CFG = "launch_fallback.json"
+_gh_sync_lock = threading.Lock()
+_gh_sync_state = {"t": 0.0, "fails": 0, "next_ok": 0.0}
+
+
+def launch_fallback_enabled():
+    """兜底开不开：环境变量 > 缓存目录的 launch_fallback.json > 默认值。"""
+    env = (os.environ.get("COV_LAUNCH_FALLBACK") or "").strip().lower()
+    if env in ("0", "false", "no", "off"):
+        return False
+    if env in ("1", "true", "yes", "on"):
+        return True
+    try:
+        cfg = read_json(os.path.join(CACHE_DIR, LAUNCH_FALLBACK_CFG)) or {}
+    except Exception:
+        cfg = {}
+    if isinstance(cfg, dict) and "enabled" in cfg:
+        return bool(cfg.get("enabled"))
+    return LAUNCH_FALLBACK_DEFAULT
+
+
+def _gh_backoff():
+    f = int(_gh_sync_state.get("fails") or 0) + 1
+    _gh_sync_state["fails"] = f
+    wait = min(LAUNCH_FALLBACK_BACKOFF * (2 ** (f - 1)), LAUNCH_FALLBACK_BACKOFF_MAX)
+    _gh_sync_state["next_ok"] = time.time() + wait
+    return wait
+
+
+def github_launch_sync(net=None, force=False):
+    """从仓库 main 分支拉最新发射批次表，与本地 launches_auto.json 合并。
+
+    合并口径与卫星百科一致：新批次追加；已有批次只补空字段，绝不覆盖已核实值。
+    返回新增批次数（int）。任何失败都只记状态、不抛异常。"""
+    if not launch_fallback_enabled():
+        _launch_sync_write(lambda d: d.__setitem__("github", {
+            "result": "off", "message": "已关闭（COV_LAUNCH_FALLBACK=0 或 launch_fallback.json）",
+            "enabled": False}))
+        return 0
+    with _gh_sync_lock:
+        now = time.time()
+        if not force and (now - _gh_sync_state["t"] < LAUNCH_FALLBACK_TTL
+                          or now < float(_gh_sync_state.get("next_ok") or 0.0)):
+            return 0
+        _gh_sync_state["t"] = now
+    proxy = (net or {}).get("proxy")
+    raw = None
+    used = ""
+    last_err = None
+    for i, u in enumerate(LAUNCH_FALLBACK_URLS):
+        if i:
+            time.sleep(LAUNCH_FALLBACK_HOST_GAP)
+        try:
+            raw = http_get(u, proxy=proxy, timeout=LAUNCH_FALLBACK_TIMEOUT, retries=1,
+                           headers={"Accept": "application/json"})
+            used = u
+            break
+        except Exception as e:
+            last_err = e
+    at = iso_local(now_local())
+
+    def _fail(msg):
+        log("GitHub 兜底：%s" % msg)
+        _launch_sync_write(lambda d: d.__setitem__("github", {
+            "result": "failed", "message": msg, "last_attempt_at": at, "enabled": True}))
+
+    if raw is None:
+        wait = _gh_backoff()
+        _fail("%d 个镜像都没取到（%s），%d 分钟后再试"
+              % (len(LAUNCH_FALLBACK_URLS),
+                 type(last_err).__name__ if last_err else "无网络", max(1, wait // 60)))
+        return 0
+    try:
+        remote = json.loads(raw.decode("utf-8", "replace"))
+    except Exception as e:
+        wait = _gh_backoff()
+        _fail("返回内容不是 JSON（%s），%d 分钟后再试" % (type(e).__name__, max(1, wait // 60)))
+        return 0
+    if not isinstance(remote, dict):
+        wait = _gh_backoff()
+        _fail("返回结构不对（%s），%d 分钟后再试" % type(remote).__name__, max(1, wait // 60))
+        return 0
+
     auto = read_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE)) or {}
     if not isinstance(auto, dict):
         auto = {}
-    for gkey, page, _sec in WIKI_PAGES:
-        html = wiki_fetch_page(page, net)
-        if not html:
-            failed.append(gkey)
+    merged = 0
+    filled = 0
+    new_cos = []
+    for gkey, rows in remote.items():
+        if gkey not in GROUPS or not isinstance(rows, list):
             continue
-        try:
-            parsed = parse_wiki_launches(html)
-            rows = parsed.get(gkey) or []
-            cur = list(auto.get(gkey) or [])
-            by_cos = {r.get("cospar"): r for r in cur}
-            fresh = 0
-            touched = False
-            for r in rows:
-                old = by_cos.get(r["cospar"])
-                if old is not None:
-                    # 已有批次：**只补空字段**（研制方是后加的列，历史行没有），
-                    # 已核实过的内容一个字都不动。
-                    for k, v in r.items():
-                        if v and not old.get(k):
-                            old[k] = v
-                            touched = True
-                            if k == "dev":
-                                filled += 1
-                    continue
-                cur.append(r)
-                by_cos[r["cospar"]] = r
-                fresh += 1
-            if fresh or touched:
-                auto[gkey] = cur
-                merged += fresh
-            if fresh:
-                log("卫星百科同步 %s：新增 %d 个批次（%s）"
-                    % (gkey, fresh, "、".join(r["cospar"] for r in cur[-fresh:])))
-        except Exception as e:
-            log("卫星百科同步 %s 解析失败（不影响现有数据）：%s" % (gkey, e))
-        time.sleep(8)   # 页间延迟，别惹灰机的限流器
-    write_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE), auto)
+        cur = list(auto.get(gkey) or [])
+        by_cos = {r.get("cospar"): r for r in cur if isinstance(r, dict)}
+        touched = False
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            cos = (r.get("cospar") or "").strip()
+            if not cos:
+                continue
+            old = by_cos.get(cos)
+            if old is not None:
+                for k, v in r.items():
+                    if v and not old.get(k):
+                        old[k] = v
+                        touched = True
+                        if k == "dev":
+                            filled += 1
+                continue
+            cur.append(r)
+            by_cos[cos] = r
+            touched = True
+            merged += 1
+            new_cos.append(cos)
+        if touched:
+            auto[gkey] = cur
+    if merged or filled:
+        write_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE), auto)
+        load_launches()
+        log("GitHub 兜底：新增 %d 个批次、回填 %d 处，任务索引已热更新（%s）"
+            % (merged, filled, urllib.parse.urlsplit(used).netloc))
+    _gh_sync_state["fails"] = 0
+    _gh_sync_state["next_ok"] = 0.0
     n_qf = len(auto.get("qianfan") or [])
     n_gw = len(auto.get("gw") or [])
-    if merged or filled:
-        load_launches()   # 热更新任务索引，COSPAR 扩展/研制方即刻生效
-        log("卫星百科同步完成：新增 %d 个批次、回填研制方 %d 处，任务索引已热更新"
-            "（千帆 %d / 星网 %d 批次）" % (merged, filled, n_qf, n_gw))
-    elif failed and len(failed) == len(WIKI_PAGES):
-        # ★ 措辞区分开：不能再说「任务表已是最新」——那是抓取失败的假象
-        log("卫星百科同步失败：%s 抓取不到，**沿用现有任务表**（千帆 %d / 星网 %d 批次）"
-            % ("、".join(failed), n_qf, n_gw))
-    else:
-        if failed:
-            log("卫星百科同步部分失败：%s 未抓到，已抓到的分组无新增" % "、".join(failed))
-        else:
-            log("卫星百科同步：任务表已是最新（千帆 %d / 星网 %d 批次）" % (n_qf, n_gw))
+    msg = ("新增 %d 个批次" % merged) if merged else "已是最新"
+
+    def _mut(d):
+        d["github"] = {"result": "ok", "message": msg, "last_attempt_at": at,
+                       "last_ok_at": at, "merged": merged, "filled": filled,
+                       "via": urllib.parse.urlsplit(used).netloc, "enabled": True}
+        d["last_attempt_at"] = at
+        d["last_attempt_ts"] = time.time()
+        d["counts"] = {"qianfan": n_qf, "gw": n_gw}
+        if new_cos:
+            d["new_batches"] = new_cos
+            d["new_at"] = at
+    _launch_sync_write(_mut)
     return merged
 
 
-def _bg_wiki_sync():
+def _bg_wiki_round(force=False):
+    """跑一轮卫星百科同步。返回 True = 这一轮真的联网拿到了数据。
+
+    ★ 全程在后台线程里，**绝不参与启动**：页面与根数都不等它。"""
+    now = time.time()
+    if not force and now - _launch_sync_last["t"] < LAUNCH_SYNC_MIN_GAP:
+        return True          # 硬门闩：两轮之间至少 10 分钟，谁触发都不例外
+    _launch_sync_last["t"] = now
+    _sync_run_begin()
     try:
         net = resolve_network()
-        wiki_launch_sync(net)
+        try:
+            wiki_launch_sync(net, force=force)
+        except Exception as e:
+            log("卫星百科同步线程异常（不影响主体数据）：%s" % e)
+        return (_wiki_sync_state.get("result") or "never") in ("ok", "partial")
     except Exception as e:
-        log("卫星百科同步线程异常（不影响主体数据）：%s" % e)
+        log("发射任务表同步线程异常（不影响主体数据）：%s" % e)
+        return False
+    finally:
+        _sync_run_end()
+        _launch_sync_write(lambda d: None)      # 把 running 落盘
+
+
+def _bg_github_round(force=False):
+    """跑一轮 GitHub 兜底。独立线程：百科那边再慢也拖不住它，它也拖不住启动。"""
+    _sync_run_begin()
+    try:
+        net = resolve_network()
+        github_launch_sync(net, force=force)
+    except Exception as e:
+        log("GitHub 兜底线程异常（不影响主体数据）：%s" % e)
+    finally:
+        _sync_run_end()
+        _launch_sync_write(lambda d: None)
+
+
+def _bg_launch_sync(force=False, force_gh=False):
+    """旧名字，保留兼容：依次跑一轮百科 + 一轮兜底。"""
+    ok = _bg_wiki_round(force=force)
+    _bg_github_round(force=force_gh)
+    return ok
+
+
+def _bg_wiki_sync():
+    """旧名字，保留兼容。"""
+    return _bg_wiki_round()
 
 
 def maybe_start_wiki_sync(delay=20.0):
-    """启动后延迟跑一次，之后每 24 小时自动同步一次。"""
-    def _loop():
+    """启动后延迟跑一次；这一轮没拿到新数据就隔 15 分钟重试（最多 3 次），之后每 24 小时一次。
+
+    ★ 频率：重试间隔（15 分钟）故意比限流退避期（10 分钟起）长，绝不顶着封禁硬撞；
+      连续失败时退避会翻倍到 2 小时，重试也会被退避期自然挡住 —— 宁可晚点拿到，
+      也别把这个站打爆。
+    ★ 启动不受影响：两个都是 daemon 后台线程，页面与根数都不等它们；GitHub 兜底
+      另起线程、晚 25 秒出发，既不和启动抢网络，也不被百科抓取拖住。"""
+    def _wiki_loop():
         time.sleep(delay)
+        fails = 0
         while True:
-            _bg_wiki_sync()
-            time.sleep(WIKI_SYNC_TTL)
-    threading.Thread(target=_loop, daemon=True, name="wiki-sync").start()
-    log("卫星百科任务表自动同步已启动（启动后一次，之后每 24 小时一次）")
+            ok = _bg_wiki_round(force=(fails > 0))
+            if ok:
+                fails = 0
+                time.sleep(WIKI_SYNC_TTL)
+            elif fails < WIKI_RETRY_MAX:
+                fails += 1
+                log("发射任务表同步这一轮没拿到新数据，%d 分钟后重试（第 %d/%d 次）"
+                    % (WIKI_RETRY_GAP // 60, fails, WIKI_RETRY_MAX))
+                time.sleep(WIKI_RETRY_GAP)
+            else:
+                fails = 0
+                log("发射任务表同步连续 %d 次没拿到新数据，退回每 %d 小时一次"
+                    % (WIKI_RETRY_MAX, WIKI_SYNC_TTL // 3600))
+                time.sleep(WIKI_SYNC_TTL)
+
+    def _gh_loop():
+        time.sleep(delay + 25.0)
+        while True:
+            _bg_github_round()
+            time.sleep(LAUNCH_FALLBACK_TTL)
+
+    threading.Thread(target=_wiki_loop, daemon=True, name="wiki-sync").start()
+    threading.Thread(target=_gh_loop, daemon=True, name="gh-fallback").start()
+    log("卫星百科任务表自动同步已启动（启动后一次；没拿到新数据则每 %d 分钟重试、最多 %d 次；"
+        "之后每 %d 小时一次）" % (WIKI_RETRY_GAP // 60, WIKI_RETRY_MAX, WIKI_SYNC_TTL // 3600))
+    if launch_fallback_enabled():
+        log("GitHub 兜底已启用（启动 %d 秒后一次，之后每 %d 小时一次；失败自动退避）"
+            % (int(delay + 25.0), LAUNCH_FALLBACK_TTL // 3600))
+    else:
+        log("GitHub 兜底已关闭（COV_LAUNCH_FALLBACK=0 或 launch_fallback.json 里 enabled:false）")
 
 
 # ---------------------------------------------------------------- 交付物自动更新
@@ -2800,6 +3244,8 @@ class Handler(BaseHTTPRequestHandler):
                     "server_time": iso_local(now_local()),
                     "network": net,
                     "deliv": DELIV_STATE,
+                    # 发射任务表同步到哪一步了（上次尝试 / 上次成功 / 结果 / 新增批次）
+                    "launch_sync": launch_sync_status(),
                     "cache": {
                         k: (read_json(cache_paths(k)[1]) or {}) for k in GROUPS
                     },
