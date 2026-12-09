@@ -439,7 +439,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网高轨（同步轨道）</div>
         <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
         <div class="li" style="margin-top:1px">「未正常升轨」＝ 发射超 1 年仍低于 1000 km，否则记「爬升中」。</div>
-        <div class="li" style="margin-top:3px;color:var(--muted2)">数据来源：<a href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a>；发射任务整理自卫星百科。</div>
+        <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
     <div class="pane" style="border-bottom:0">
@@ -839,6 +839,14 @@ async function loadAll(force, silent) {
     const _srcs = Array.from(new Set(st.map(p => p.source).filter(Boolean)));
     const _note = $("#srcNote");
     if (_note && _srcs.length) _note.textContent = _srcs.join(" / ");
+    // 右侧「图例与说明」的数据来源同样跟随实际数据源（此前写死 CelesTrak，SpaceTrack 版会显示错）
+    const _lg = $("#legendSrc");
+    if (_lg && _srcs.length) {
+      const _txt = _srcs.join(" / ");
+      _lg.textContent = _txt;
+      _lg.href = (/space-?track/i.test(_txt) && !/celestrak/i.test(_txt))
+        ? "https://www.space-track.org" : "https://celestrak.org";
+    }
   }
   const banner = $("#banner");
   if (errs.length) { banner.className = "overlay err"; banner.style.display = "block"; banner.textContent = "⚠ 数据获取失败：" + errs.join("；"); }
