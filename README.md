@@ -28,10 +28,10 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `星座轨道实时查看器_桌面版.exe` | 双击弹独立窗口（WebView2，Win10/11 自带）。关窗口即退出。约 14 MB |
-| `星座轨道实时查看器.exe` | 双击起本地服务并自动打开浏览器，**别关那个黑窗口**。约 9.9 MB |
+| `星座轨道实时查看器_桌面版.exe` | **推荐**。数据源 CelesTrak（公开根数，不需要账号）。双击弹独立窗口（WebView2，Win10/11 自带），关窗口即退出。约 13 MB |
+| `星座轨道实时查看器_SpaceTrack版.exe` | 数据源 Space-Track.org。**需要先注册 Space-Track 账号**，并在 exe 同目录（或用户主目录）放 `spacetrack.txt`（两行 `identity=` / `password=`）；没有账号会取数失败、只能看本地缓存。**一般用户不建议下载** |
 
-两个都在 `dist\` 里有同名校验副本。首次启动会抓一次根数（约 10 秒），之后用磁盘缓存秒开。
+发布页（GitHub Releases）只提供这两个桌面版。首次启动会抓一次根数（约 10 秒），之后用磁盘缓存秒开。
 
 ### 方式 B：源码运行（Python 3.9+，零第三方依赖）
 
@@ -146,7 +146,8 @@ python build_pages.py      # 生成 docs/（约 5.5 MB，16 个文件）
 不代表实时数据。运行中程序会自己补齐与更新它。
 
 另有一个 `_SpaceTrack版` 变体，数据源换成 [Space-Track.org](https://www.space-track.org)，
-需要自备 `spacetrack.txt`（两行 `identity=` / `password=`）。**该文件已被 `.gitignore` 排除，不要提交。**
+需要先注册 Space-Track 账号并自备 `spacetrack.txt`（两行 `identity=` / `password=`），**一般用户不建议使用**。
+**该文件已被 `.gitignore` 排除，不要提交。**
 
 ---
 
