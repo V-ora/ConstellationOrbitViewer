@@ -150,7 +150,11 @@ chk("T6.2 子目录放行", f(root, "raise/a.html") is not None)
 chk("T6.3 ../ 越界拦截", f(root, "../data/x") is None)
 chk("T6.4 ..\\ 越界拦截", f(root, "..\\data\\x") is None)
 chk("T6.5 同级同前缀目录 web_evil 拦截", f(root, "../web_evil/a.html") is None)
-chk("T6.6 绝对路径注入拦截", f(root, "C:/Windows/win.ini") is None)
+# ★ 2026-12-09：绝对路径按平台取 —— Windows 上 "C:/Windows/win.ini" 才是绝对路径，
+#   Linux 上它会被当成相对路径（CI 在 ubuntu 上跑，原写法必然假红）。代码本身两边都对：
+#   Windows 走「不同盘符 → ValueError → None」，POSIX 走 commonpath 越界 → None。
+_ABS = "C:/Windows/win.ini" if os.name == "nt" else "/etc/passwd"
+chk("T6.6 绝对路径注入拦截（%s）" % _ABS, f(root, _ABS) is None)
 chk("T6.7 空相对路径 = 根目录本身（交给 send_file 判 404）", f(root, "") == os.path.normpath(root))
 
 print()
