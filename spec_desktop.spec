@@ -19,9 +19,10 @@ SRC = a(".")
 DIST = a(os.path.join(SRC, "dist"))
 
 # 变体打包开关（默认 = 原来的 web/ 与原来的产物名）：
-#   COV_WEB_SRC=web_nopass  → 打「不含过境预报」那套前端（_make_nopass.py 生成）
+#   COV_WEB_SRC=…          → 换一套前端目录（默认 web/）
 #   COV_EXE_NAME=…          → 改产物名
 #   COV_RUNTIME_HOOK=…      → 运行时钩子脚本（SpaceTrack 版用它注入 COV_DATA_SRC=spacetrack）
+#   ★ 2026-12-09：「不含过境预报」变体已下线，web_nopass/ 与 _make_nopass.py 已删除。
 WEB_SRC = os.environ.get("COV_WEB_SRC", "web")
 EXE_NAME = os.environ.get("COV_EXE_NAME", "星座轨道实时查看器_桌面版")
 RUNTIME_HOOK = os.environ.get("COV_RUNTIME_HOOK", "")

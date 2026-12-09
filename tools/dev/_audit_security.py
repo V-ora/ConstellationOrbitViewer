@@ -133,8 +133,8 @@ try:
     for p in ("/web/../data/sat_hist.json", "/web/..%2fdata/sat_hist.json",
               "/web/%2e%2e/%2e%2e/data/sat_hist.json", "/data/../../server.py",
               # 同级目录：曾经 startswith(WEB_DIR) 的写法会让 web_evil/ 这类同级目录被当成
-              # web/ 的子路径放行；现用 commonpath 判边界。web_nopass/（不含过境预报的
-              # 那份前端，2026-10-07 加）与 web/ 同级，正好当场验证这条边界。
+              # web/ 的子路径放行；现用 commonpath 判边界。下面两条用「不存在的同级目录
+              # web_nopass/」（曾是不含过境预报的变体前端，2026-12-09 下线）验证这条边界。
               "/web_nopass/index.html", "/web_nopass/../web/index.html"):
         c = http.client.HTTPConnection("127.0.0.1", PORT + 1, timeout=10)
         try:

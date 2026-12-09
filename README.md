@@ -162,7 +162,6 @@ web/
   satellite.min.js        satellite.js v5.0.0（MIT）
   world.js                Natural Earth 海岸线（公有领域）
   raise/                  两张轨道爬升交互大图（生成的，随仓库发布）
-web_nopass/               「不含过境预报」变体前端（由 _make_nopass.py 生成，不入库）
 data/
   sat_hist.json           逐日高度历史快照
   qianfan_analysis.json   千帆逐星元信息（倾角 / 就位日期 / 状态口径）

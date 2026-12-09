@@ -22,15 +22,12 @@ build/
 build_*/
 build.log*
 dist/
+dist_*/
 *.exe
 *.lnk
 *.spec.bak
-# 变体前端由 _make_nopass.py 生成（= web/ 的整份拷贝，只换 index.html），不入库
-web_nopass/
 # exe 的大图覆盖层，运行时由 refresh_deliverables.py 同步过去
 web_live/
-# 「不含过境预报」的两个 exe 成品
-不含过境预报版/
 
 # ---------------------------------------------------------------- 备份 / 快照
 .整理备份/
@@ -86,3 +83,6 @@ desktop.ini
 # 运行时急停标记（本地，不入库）
 ST_PAUSED
 spacetrack.pause
+
+# 本机运行期设置（局域网开关等；源码运行时落在工程根目录）
+settings.json

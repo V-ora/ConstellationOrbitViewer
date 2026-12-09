@@ -159,7 +159,7 @@ for name, subdir in EXES:
         print("  缺失副本：", [p for p in paths if not os.path.exists(p)])
     md5s = [__import__("hashlib").md5(open(p, "rb").read()).hexdigest() for p in exist]
     size = os.path.getsize(exist[0]) if exist else 0
-    tag = "dist+根" if subdir == os.path.join(HERE, "") else "dist+不含过境预报版"
+    tag = "dist+根"
     chk("E-exe %s 两处副本 MD5 一致（%s）" % (name, tag),
         len(exist) == 2 and len(set(md5s)) == 1,
         "%s  %d B" % (md5s[0][:12] if md5s else "-", size))

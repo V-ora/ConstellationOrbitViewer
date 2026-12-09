@@ -5,18 +5,17 @@
 会自己调用本脚本一次（见 server.py 的 maybe_start_deliverables_refresh）。
 本文件也支持手动双击 refresh_deliverables.bat 立即更新一次。
 
-做六件事（任一步失败不影响后面，最后统一汇报）：
+做五件事（任一步失败不影响后面，最后统一汇报）：
   1. local_backfill.py   —— 用批量 GP 根数把逐日历史末点追平到今天
   2. make_qf_html.py     —— 重生成《千帆星座轨道爬升交互大图》（双写 web/raise + 交付物/01）
   3. make_gw_html.py     —— 重生成《国网低轨卫星轨道爬升交互大图》（同上）
   4. _sync_live.py       —— ★ 2026-10-15 补：把两张新大图同步到 web_live\raise\，
                             让**打包好的 exe**（web/ 打进包、打包即冻结）也能读到最新大图，
                             不用重打包（见 server.py 的 live_first()）
-  5. _make_nopass.py     —— 把 web/ 拷成 web_nopass/（★ 2026-10-10 补：此前漏了这步，
-                            于是自动更新只刷新 web/raise，变体 web_nopass/raise 里的大图会
-                            静默停留在旧数据/旧代码，而 _audit_consistency 不查它，没人会发现）
-  6. _shot.mjs ×2        —— 用 Edge 无头模式给两张图各截一张整页 PNG 进 交付物/01
+  5. _shot.mjs ×2        —— 用 Edge 无头模式给两张图各截一张整页 PNG 进 交付物/01
                             ★ 2026-10-19：两张**并行**（各自独立 CDP 端口 9341/9342）
+  ★ 2026-12-09：「不含过境预报」变体已下线，_make_nopass.py 与 web_nopass/ 已删除，
+     本流程不再同步变体。
 
 用法：
   python refresh_deliverables.py            # 全流程（优化后约 14 秒，原 28 秒）
@@ -138,8 +137,8 @@ def sync_live():
       （_MEIPASS），**打包那一刻就冻结** —— 之后这里把 web/raise 刷多少次，包内那份都不会变，
       用户看到的爬升大图永远停在打包日。server.py 的 live_first() 让 /web/raise/ 优先读
       web_live\\raise\\，于是「打了包没重打包」也能显示最新大图。
-    ★ 只覆盖 raise\\ 两个文件：web_nopass 与 web 只差一个 index.html、raise\\ 内容完全一致，
-      所以这份覆盖对「含 / 不含过境预报」四个变体都安全，不会把变体的页面换掉。
+    ★ 只覆盖 raise\\ 两个文件：这两张图是纯数据/图表页、不含变体逻辑，覆盖它们不会换掉页面本身。
+      （「不含过境预报」变体已于 2026-12-09 下线，不再需要同步 web_nopass\。）
     """
     dst = os.path.join(LIVE_DIR, "raise")
     os.makedirs(dst, exist_ok=True)
@@ -211,7 +210,7 @@ def main():
     say("开始更新交付物%s" % ("（dry-run）" if dry else ""))
 
     if dry:
-        say("将执行：local_backfill.py → make_qf_html.py → make_gw_html.py → 同步 web_live → _make_nopass.py" +
+        say("将执行：local_backfill.py → make_qf_html.py → make_gw_html.py → 同步 web_live" +
             ("" if no_png else " → _shot.mjs ×2"))
         return 0
 
@@ -221,21 +220,18 @@ def main():
         return 1
 
     okall = True
-    okall &= run("1/6 追平逐日历史末点", [py, "local_backfill.py"])
-    okall &= run("2/6 重生成千帆爬升大图", [py, "make_qf_html.py"])
-    okall &= run("3/6 重生成国网爬升大图", [py, "make_gw_html.py"])
-    okall &= run("4/6 同步到 web_live（让 exe 也吃到新大图）", sync_live)
-    # ★ 2026-10-10 补：web_nopass/ 是 web/ 的整份拷贝（只换 index.html），
-    #   前四步改了 web/raise/*.html 之后必须同步，否则「无过境预报」变体里的大图会停在旧版本。
-    okall &= run("5/6 同步 web_nopass 变体", [py, "_make_nopass.py"])
+    okall &= run("1/5 追平逐日历史末点", [py, "local_backfill.py"])
+    okall &= run("2/5 重生成千帆爬升大图", [py, "make_qf_html.py"])
+    okall &= run("3/5 重生成国网爬升大图", [py, "make_gw_html.py"])
+    okall &= run("4/5 同步到 web_live（让 exe 也吃到新大图）", sync_live)
 
     if no_png:
-        say("6/6 已跳过截图（--no-png）")
+        say("5/5 已跳过截图（--no-png）")
     else:
         node = pick("REFRESH_NODE", NODE_FALLBACKS, "node")
         edge = next((p for p in EDGE_PATHS if os.path.exists(p)), None)
         if not node or not edge:
-            say("6/6 跳过截图：%s 缺失" % ("node" if not node else "Edge/Chrome"))
+            say("5/5 跳过截图：%s 缺失" % ("node" if not node else "Edge/Chrome"))
         else:
             okall &= shoot_all(node)
 

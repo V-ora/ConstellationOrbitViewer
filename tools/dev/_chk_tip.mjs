@@ -44,10 +44,6 @@ const SCAN_FILES = [
   path.join(ROOT, 'raise_batch_panel.html'),
   path.join(ROOT, 'gw_template.html'),
   path.join(ROOT, 'make_qf_html.py'),
-  path.join(ROOT, 'web_nopass/raise/batch.html'),
-  path.join(ROOT, 'web_nopass/raise/sat.html'),
-  path.join(ROOT, 'web_nopass/raise/千帆星座轨道爬升交互大图.html'),
-  path.join(ROOT, 'web_nopass/raise/国网低轨卫星轨道爬升交互大图.html'),
   path.join(ROOT, '..', '交付物/01_卫星轨道核查/千帆星座轨道爬升交互大图.html'),
   path.join(ROOT, '..', '交付物/01_卫星轨道核查/国网低轨卫星轨道爬升交互大图.html'),
 ];

@@ -14,7 +14,7 @@
 //
 // 用法：node _chk_subpt.mjs [URL] [源文件] [--no-ab]
 //   URL     默认 http://127.0.0.1:8770/（源码版服务）
-//   源文件  默认 web/index.html；测「不含过境预报」版时传 web_nopass/index.html
+//   源文件  默认 web/index.html
 //   --no-ab 打包版没有可写的 web 目录（A/B 页 404）时跳过 A/B 项——
 //           测量方法的有效性已由源码版那次 A/B 证明，不算失败。
 import { spawn } from 'node:child_process';

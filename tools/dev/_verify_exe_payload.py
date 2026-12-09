@@ -32,7 +32,7 @@ def norm(b):
     """文本资源比较前把 CRLF 归一成 LF。
 
     仓库里 .gitattributes 写的是 `* text=auto eol=lf`，但 disk 上的文件可能是
-    CRLF（比如更早生成的 web_nopass/）—— 内容一样、字节不同。这里统一口径，
+    CRLF（比如更早生成的副本目录）—— 内容一样、字节不同。这里统一口径，
     避免把「换行符风格」误报成「内容不一致」。
     """
     return b.replace(b"\r\n", b"\n") if isinstance(b, (bytes, bytearray)) else b
@@ -178,22 +178,6 @@ for exe_name, want_pass, ref in CASES:
         else:
             print("  FAIL 内嵌大图缺失%s：%s" % ("" if has_live else "或与磁盘不一致", big))
             bad += 1
-
-print()
-print("=" * 70)
-print("覆盖层安全性：web\\raise\\ 与 web_nopass\\raise\\ 必须逐字节一致")
-print("=" * 70)
-for big in BIG_HTMLS:
-    a = open(os.path.join(HERE, "web", "raise", big), "rb").read()
-    p2 = os.path.join(HERE, "web_nopass", "raise", big)
-    b = open(p2, "rb").read() if os.path.exists(p2) else b""
-    same = bool(b) and md5b(a) == md5b(b)
-    print("  %-28s %s" % (big, "一致" if same else "不一致 / 缺失"))
-    if same:
-        ok += 1
-    else:
-        print("  FAIL web_nopass\\raise\\ 缺失或与 web\\raise\\ 不一致（覆盖层会换错变体页）")
-        bad += 1
 
 print()
 print("=" * 70)
