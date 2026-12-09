@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-08T10:27:27Z",
+ "ts": "2026-12-09T10:34:07Z",
  "sources": {
   "huijiwiki": {
    "ok": false,
@@ -8,32 +8,29 @@
    "url": "https://sat.huijiwiki.com/api.php?action=query&meta=siteinfo&format=json"
   },
   "zh_wikipedia": {
-   "ok": true,
-   "http": 200,
-   "bytes": 9639,
-   "secs": 0.2,
-   "sample": "{\"batchcomplete\":\"\",\"continue\":{\"sroffset\":10,\"continue\":\"-||\"},\"query\":{\"searchinfo\":{\"totalhits\":9111},\"search\":[{\"ns\"",
+   "ok": false,
+   "http": 429,
+   "secs": 0.1,
    "url": "https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=%E5%8D%83%E5%B8%86&format=json"
   },
   "gcat_launch": {
    "ok": true,
    "http": 200,
    "bytes": 13822883,
-   "secs": 1.0,
+   "secs": 0.4,
    "sample": "#Launch_Tag\tLaunch_JD\tLaunch_Date\tLV_Type\tVariant\tFairing\tFlight_ID\tFlight\tMission\tFlightCode\tPlatform\tLaunch_Site\tLaunc",
    "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
   },
   "jina_wiki": {
    "ok": true,
    "http": 200,
-   "bytes": 505,
-   "secs": 4.3,
-   "sample": "Title: Just a moment...  URL Source: https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7  Warning: This ",
+   "bytes": 373,
+   "secs": 1.4,
+   "sample": "Title: 灰机Wiki · 维护中  URL Source: https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7  Warning",
    "url": "https://r.jina.ai/https://sat.huijiwiki.com/wiki/%E5%8D%83%E5%B8%86%E6%98%9F%E5%BA%A7"
   }
  },
  "reachable": [
-  "zh_wikipedia",
   "gcat_launch",
   "jina_wiki"
  ]
