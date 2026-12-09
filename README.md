@@ -78,8 +78,8 @@ Windows 上也可以直接双击 `start.bat`（会自己找 Python 并打开浏�
 
 **代价只有一个**：数据是**快照**，不能点按钮即时刷新（按钮会变成「⏸ 数据快照」）；位置仍按快照那批
 根数实时推算、地球照样转。不过仓库里的 `.github/workflows/update-data.yml` 会让 **GitHub Actions
-每天一次（UTC 00:00 = 北京 08:00）自动重烘 `docs/` 并提交**，所以线上数据不会一直
-停在发布那天。
+每天一次（UTC 00:00 = 北京 08:00）自动重烘 `docs/` 并推到 `auto-data` 分支**（Pages 就是从这个分支发的），
+所以线上数据不会一直停在发布那天。
 
 <p align="center">
   <img src="预览_在线版.png" width="86%" alt="在线版（GitHub Pages 静态快照）">
@@ -93,9 +93,13 @@ python build_pages.py      # 生成 docs/（约 5.5 MB，16 个文件）
 
 然后 **不用命令行**，在 GitHub 网页上点：
 
-> Settings → Pages → Source: **Deploy from a branch** → Branch: **main** / Folder: **/docs** → Save
+> Settings → Pages → Source: **Deploy from a branch** → Branch: **auto-data** / Folder: **/docs** → Save
 
 等 1~2 分钟即可。
+
+> ★ 2026-12-09 起分支是 **auto-data** 不是 main：每天的自动重烘由 Actions **force-push 到 `auto-data`**，
+> `main` 上的数据快照不再被机器人改写（main 只放代码 + 人工提交的那份快照，提交历史干净、不会被刷屏）。
+> 第一次用要先建分支：`git push origin main:refs/heads/auto-data`，再去 Settings 里选它。
 
 `build_pages.py` 做了四件事（细节见脚本头部注释）：
 

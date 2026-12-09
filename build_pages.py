@@ -23,8 +23,13 @@
 发布（GitHub 网页上点几下，不需要命令行）
 ------------------------------------------
     Settings → Pages → Source: Deploy from a branch
-                      → Branch: main  /  Folder: /docs  → Save
+                      → Branch: auto-data  /  Folder: /docs  → Save
     等 1~2 分钟：https://<你的用户名>.github.io/<仓库名>/
+
+    ★ 2026-12-09：分支用 auto-data 而不是 main —— .github/workflows/update-data.yml
+      每天重烘 docs/ 后是 force-push 到 auto-data，main 上的数据快照不再被机器人自动改写
+      （main 只放代码 + 人工提交的数据快照，提交历史干净）。首次使用先建分支：
+      git push origin main:refs/heads/auto-data，再去 Settings 里选它。
 """
 import argparse
 import io
@@ -360,7 +365,7 @@ def main():
         log("快照：%s　共 %d 颗（%s）" % (meta["date"], meta["total"],
                                       " / ".join("%s %d" % (k, counts[k]) for k in keys)))
         log("")
-        log("发布：仓库 Settings → Pages → Deploy from a branch")
+        log("发布：仓库 Settings → Pages → Deploy from a branch → Branch: auto-data / Folder: /docs")
         log("      → Branch: main / Folder: /docs → Save")
         log("      1~2 分钟后访问 https://<用户名>.github.io/<仓库名>/")
         log("=" * 62)
