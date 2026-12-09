@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 DST = os.path.join(HERE, "web_nopass")
 ORIG = os.path.join(HERE, "_features", "index_original.html")
-ORIG_MD5 = "4f81ac1d084f73c1e2edf20be180fbad"
+ORIG_MD5 = "c3ecba20ee2cf10b68da94eac0820ecd"
 
 
 def md5(path):
