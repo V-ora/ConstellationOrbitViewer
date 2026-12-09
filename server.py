@@ -3512,9 +3512,16 @@ UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
 
 
 def _ver_tuple(s):
-    """'v2026.12.09' → (2026, 12, 9)；解析不出来返回 None。"""
+    """'v2026.12.09' → (2026, 12, 9)；解析不出来返回 None。
+
+    ★ 2026-12-09：不截断到 3 段 —— 以后若出 'v2026.12.09.1' 这种补丁号，
+      截断后会和 'v2026.12.09' 比成相等，用户永远收不到更新提示。
+      段数不同的元组 Python 本来就能按字典序比（(2026,12,9,1) > (2026,12,9)）。"""
     try:
-        return tuple(int(x) for x in str(s).strip().lstrip("vV").split(".")[:3])
+        parts = [p for p in str(s).strip().lstrip("vV").split(".") if p != ""]
+        if not parts:
+            return None
+        return tuple(int(p) for p in parts)
     except Exception:
         return None
 
