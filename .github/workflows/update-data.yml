@@ -2,7 +2,9 @@ name: 自动更新轨道数据
 
 # 为什么要有这个：GitHub Pages 只发静态文件，自己不会去抓 TLE。
 # 这个工作流每 24 小时（每天一次）在 GitHub 的服务器上跑一遍「追平历史 → 重生成两张爬升大图 →
-# 重新烘一份 docs/ 快照」，然后提交回仓库；Pages 检测到 main 有变化会自动重新发布。
+# 重新烘一份 docs/ 快照」，然后把结果推到机器人专属分支 auto-data（Pages 从它的 /docs 发布）。
+#
+# ★ 2026-12-09：结果不再提交回 main —— 每天的自动提交会和本地开发撞车，main 只留代码。
 #
 # 手动触发：仓库页 Actions → 左侧「自动更新轨道数据」→ Run workflow
 
@@ -79,7 +81,7 @@ jobs:
       - name: 10/10 重新生成静态站 docs/
         run: python build_pages.py
 
-      - name: 提交并推送
+      - name: 提交并推送到 auto-data 分支
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -89,4 +91,8 @@ jobs:
             exit 0
           fi
           git commit -m "自动更新轨道数据 $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push
+          # ★ 2026-12-09：不再直接提交到 main —— 每天的自动提交会和本地开发撞车
+          #   （这次就因为远端 main 被它推进而推不上去）。改为强制推到一个只属于机器人的
+          #   分支 auto-data（= 当前 main + 这一条数据提交），GitHub Pages 从它的 /docs 发布；
+          #   main 只留代码，本地开发再也不会被自动提交打断。
+          git push --force origin HEAD:refs/heads/auto-data

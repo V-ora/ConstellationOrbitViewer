@@ -1,0 +1,56 @@
+name: 自检
+
+# push / PR 时跑一遍「不依赖浏览器、不依赖 Windows」的检查：
+#   · 所有 Python 源文件能编译；
+#   · 前端与自检脚本的 JS 语法没问题；
+#   · 历史增量格式的离线单测；
+#   · docs/ 里的适配层与源文件一致（防止改完忘了重新烘页面）。
+# 浏览器类自检（_selfcheck.mjs 等）依赖本机 Edge，不在这里跑。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 取出仓库
+        uses: actions/checkout@v4
+
+      - name: 装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python 源文件编译检查
+        run: python -m compileall -q server.py desktop.py build_pages.py refresh_deliverables.py st_source.py tools
+
+      - name: JS 语法检查
+        run: |
+          for f in pages_shim.js web/mobile.js; do node --check "$f"; done
+          for f in tools/dev/*.mjs; do node --check "$f"; done
+
+      - name: 历史增量格式离线单测
+        run: python tools/dev/_unit_hist.py
+
+      - name: docs/ 适配层与源文件一致
+        run: |
+          fail=0
+          for pair in "pages_shim.js docs/pages_shim.js" "web/mobile.js docs/web/mobile.js" "web/mobile.css docs/web/mobile.css"; do
+            set -- $pair
+            if ! cmp -s "$1" "$2"; then
+              echo "!! $2 与 $1 不一致 —— 请重跑 python build_pages.py"
+              fail=1
+            fi
+          done
+          grep -q "pages_shim.js" docs/index.html || { echo "!! docs/index.html 没有加载适配层"; fail=1; }
+          grep -q "__COV_STATIC__" docs/index.html || { echo "!! docs/index.html 没有静态元信息"; fail=1; }
+          exit $fail

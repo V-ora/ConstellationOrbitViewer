@@ -614,8 +614,8 @@ def static_target(base, rel):
 #   于是用户看到的爬升大图永远停在打包日（实测 exe 里是 2026-10-10，磁盘上已是 10-14）。
 #   对策：exe 同目录下允许放一份 web_live\raise\，/web/raise/ 的请求优先读它；
 #   没有就回落到包内那份（exe 单独拷给别人也照常能跑）。
-#   ★ 覆盖范围**故意只限 raise/**：web_nopass（「不含过境预报」变体）与 web 只差一个
-#     index.html、raise/ 内容完全一致，所以这份覆盖对四个变体都安全，不会把变体页换错。
+#   ★ 覆盖范围**故意只限 raise/**：这两张图是纯数据/图表页，覆盖它们不会换掉页面本身
+#     （曾经的「不含过境预报」变体已下线，不再有换错变体页的风险）。
 WEB_LIVE = os.path.join(APP_DIR, "web_live")
 WEB_LIVE_RAISE = os.path.join(WEB_LIVE, "raise")
 
@@ -3246,6 +3246,9 @@ class Handler(BaseHTTPRequestHandler):
                     "deliv": DELIV_STATE,
                     # 发射任务表同步到哪一步了（上次尝试 / 上次成功 / 结果 / 新增批次）
                     "launch_sync": launch_sync_status(),
+                    # ★ 2026-12-09：界面「数据状态」用 —— 有新版本 / SpaceTrack 缺凭据
+                    "update": UPDATE_STATE,
+                    "st": {"cred_missing": bool(ST_CRED_MISSING), "hint": ST_CRED_HINT},
                     "cache": {
                         k: (read_json(cache_paths(k)[1]) or {}) for k in GROUPS
                     },
@@ -3369,21 +3372,45 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def do_POST(self):
-        """只用于状态变更端点（目前只有 /quit）。
-        三重门槛：Host 必须是本机 → 不能是跨站发起的 → 才是真退出。
+        """只用于状态变更端点（/quit 退出、/api/lan 局域网开关）。
+        三重门槛：Host 必须是本机 → 不能是跨站发起的 → 才执行。
         POST + Origin 校验能挡住 <img>/<script>/表单跨站提交这些 CSRF 手法。"""
         u = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(u.path)
         try:
             if not self.host_ok():
                 return self.send_json({"error": "bad host"}, 403)
-            if path != "/quit":
+            if path not in ("/quit", "/api/lan"):
                 return self.send_json({"error": "not found", "path": path}, 404)
             if not self.origin_ok():
-                log("已拒绝一个跨站退出请求（来源 %s / Sec-Fetch-Site=%s）"
-                    % (self.headers.get("Origin") or "-",
+                log("已拒绝一个跨站请求（%s，来源 %s / Sec-Fetch-Site=%s）"
+                    % (path, self.headers.get("Origin") or "-",
                        self.headers.get("Sec-Fetch-Site") or "-"))
                 return self.send_json({"error": "cross-site request rejected"}, 403)
+
+            if path == "/api/lan":
+                # 局域网开关：只写设置（settings.json），真正生效要重启 —— 端口已占用时
+                # 没法原地换绑定地址。restart=true 时由本进程自己重启。
+                n = int(self.headers.get("Content-Length") or 0)
+                try:
+                    j = json.loads((self.rfile.read(n) if n > 0 else b"{}")
+                                   .decode("utf-8", "replace") or "{}")
+                except Exception:
+                    j = {}
+                on = bool(j.get("on"))
+                ok = write_settings({"lan": on})
+                log("局域网访问已%s（%s）"
+                    % ("开启" if on else "关闭", "已写入设置" if ok else "写入设置失败"))
+                try:
+                    self.send_json({"ok": ok, "lan": on,
+                                    "restarting": bool(j.get("restart")) and ok,
+                                    "note": "重启后生效"})
+                except Exception:
+                    pass
+                if j.get("restart") and ok:
+                    threading.Timer(0.6, restart_self).start()
+                return
+
             log("收到退出请求，程序即将结束。")
             try:
                 self.send_json({"ok": True})
@@ -3472,6 +3499,163 @@ def banner(url, port, from_default_port):
     print(line, flush=True)
 
 
+# ================================================================ 版本 / 检查新版本
+# ★ 2026-12-09：exe 自带「检查新版本」。硬性约束（用户明确要求）：
+#   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
+#   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
+#   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，6 小时内不重复联网。
+APP_VERSION = "2026.12.09"
+UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
+UPDATE_INTERVAL = 6 * 3600
+UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
+                "has_new": False, "checked_at": "", "error": ""}
+
+
+def _ver_tuple(s):
+    """'v2026.12.09' → (2026, 12, 9)；解析不出来返回 None。"""
+    try:
+        return tuple(int(x) for x in str(s).strip().lstrip("vV").split(".")[:3])
+    except Exception:
+        return None
+
+
+def _update_cache_path():
+    return os.path.join(CACHE_DIR, "update_check.json")
+
+
+def check_update_once():
+    """查一次 GitHub Releases latest，写进 UPDATE_STATE 与缓存；异常一律吞掉。"""
+    try:
+        url = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
+        raw = http_get(url, proxy=_cli_proxy, timeout=8, retries=1,
+                       headers={"Accept": "application/vnd.github+json"})
+        j = json.loads(raw.decode("utf-8", "replace"))
+        tag = str(j.get("tag_name") or "").strip()
+        if not tag:
+            raise ValueError("响应里没有 tag_name")
+        cur, new = _ver_tuple(APP_VERSION), _ver_tuple(tag)
+        has_new = (new > cur) if (cur and new) else (tag.lstrip("vV") != APP_VERSION)
+        UPDATE_STATE.update({
+            "latest": tag,
+            "url": str(j.get("html_url")
+                       or "https://github.com/%s/releases/latest" % UPDATE_REPO),
+            "has_new": bool(has_new),
+            "checked_at": iso_local(now_local()),
+            "error": "",
+        })
+    except Exception as e:
+        UPDATE_STATE["error"] = "%s: %s" % (type(e).__name__, str(e)[:120])
+        UPDATE_STATE["checked_at"] = iso_local(now_local())
+    try:
+        write_json(_update_cache_path(), dict(UPDATE_STATE))
+    except Exception:
+        pass
+
+
+def start_update_check(delay=15.0):
+    """后台查新版本：缓存够新（6 小时内）就直接用，不联网。"""
+    def _run():
+        try:
+            time.sleep(delay)
+            c = read_json(_update_cache_path()) or {}
+            if isinstance(c, dict) and c.get("latest"):
+                for k in ("latest", "url", "has_new", "checked_at", "error"):
+                    if k in c:
+                        UPDATE_STATE[k] = c[k]
+                ts = 0.0
+                try:
+                    ts = datetime.fromisoformat(str(c.get("checked_at"))).timestamp()
+                except Exception:
+                    ts = 0.0
+                if ts and (time.time() - ts) < UPDATE_INTERVAL:
+                    return                      # 缓存够新，本次不联网
+            check_update_once()
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True, name="update-check").start()
+
+
+# ================================================================ SpaceTrack 凭据自检
+ST_CRED_MISSING = False
+ST_CRED_HINT = ""
+
+
+def probe_st_credentials():
+    """SpaceTrack 版启动时确认凭据；缺了就把「怎么办」摆到界面上（不只写日志）。
+
+    ★ 2026-12-09：原先只在日志里警告，界面只有一条「数据获取失败」红条 ——
+      用户完全不知道要去注册账号、文件该放哪。
+    """
+    global ST_CRED_MISSING, ST_CRED_HINT
+    if DATA_SRC != "spacetrack":
+        ST_CRED_MISSING, ST_CRED_HINT = False, ""
+        return
+    try:
+        ident, pw = st_source.credentials()
+    except Exception:
+        ident = pw = None
+    if ident and pw:
+        ST_CRED_MISSING, ST_CRED_HINT = False, ""
+        log("数据来源：Space-Track.org（凭据已就绪；官方限额 30 次/分钟、300 次/小时，"
+            "已内置会话复用 + 全局限流）")
+    else:
+        ST_CRED_MISSING = True
+        ST_CRED_HINT = ("未找到 spacetrack.txt —— Space-Track 需要先免费注册账号，"
+                        "再把两行 identity=注册邮箱 / password=密码 写进 spacetrack.txt，"
+                        "放在 exe 同目录（或用户主目录）。没有账号请改用 CelesTrak 版。")
+        log("警告：" + ST_CRED_HINT)
+
+
+# ================================================================ 局域网开关（默认只听本机）
+# ★ 2026-12-09：默认改成只监听 127.0.0.1。原先默认绑 0.0.0.0 —— 同一个 Wi-Fi 下任何设备
+#   都能访问本机服务，甚至 POST /quit 把程序关掉。要让手机看：页面「数据状态 → 手机访问」
+#   里显式打开（写进 settings.json，下次启动生效；点「立即重启」可当场生效）。
+SETTINGS_PATH = os.path.join(os.path.dirname(CACHE_DIR), "settings.json")
+
+
+def read_settings():
+    j = read_json(SETTINGS_PATH)
+    return j if isinstance(j, dict) else {}
+
+
+def write_settings(obj):
+    try:
+        cur = read_settings()
+        cur.update(obj or {})
+        write_json(SETTINGS_PATH, cur)
+        return True
+    except Exception:
+        return False
+
+
+def lan_enabled_setting():
+    """局域网开关：环境变量 COV_LAN（1/0）优先，其次 settings.json，默认关。"""
+    env = (os.environ.get("COV_LAN") or "").strip().lower()
+    if env in ("1", "true", "yes", "on"):
+        return True
+    if env in ("0", "false", "no", "off"):
+        return False
+    return bool(read_settings().get("lan"))
+
+
+def restart_self():
+    """原地重启进程（让「局域网开关」这类启动期设置当场生效）。"""
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    args = list(sys.argv[1:])
+    try:
+        if FROZEN:
+            os.execv(sys.executable, [sys.executable] + args)
+        else:
+            os.execv(sys.executable,
+                     [sys.executable, os.path.abspath(sys.argv[0])] + args)
+    except Exception as e:
+        log("重启失败：%s（设置已保存，手动重开程序即可生效）" % e)
+
+
 def main():
     ap = argparse.ArgumentParser(description="星座轨道实时查看器")
     ap.add_argument("--port", type=int, default=8770)
@@ -3488,7 +3672,12 @@ def main():
 
     host = a.host
     if host is None:
-        host = "0.0.0.0" if a.lan else "127.0.0.1"
+        if a.lan:
+            host = "0.0.0.0"
+        else:
+            # ★ 2026-12-09：默认只听本机。要让手机看：页面「数据状态 → 手机访问」里打开，
+            #   或用 --lan / COV_LAN=1 启动（设置写进 settings.json 后以后自动生效）。
+            host = "0.0.0.0" if lan_enabled_setting() else "127.0.0.1"
     if a.no_lan:
         host = "127.0.0.1"
 
@@ -3498,14 +3687,7 @@ def main():
         log("使用指定代理：%s" % a.proxy)
 
     init_allowed_hosts(host)            # Host 头白名单：回环名 +（局域网模式下）私有网段 IP
-    if DATA_SRC == "spacetrack":
-        _ident, _pw = st_source.credentials()
-        if not _ident:
-            log("警告：未找到 spacetrack.txt（两行 identity=注册邮箱 / password=密码，"
-                "放在 exe 同目录或用户主目录）——Space-Track 模式联网取数将失败，只能用本地缓存")
-        else:
-            log("数据来源：Space-Track.org（凭据已就绪；官方限额 30 次/分钟、300 次/小时，"
-                "已内置会话复用 + 全局限流）")
+    probe_st_credentials()      # SpaceTrack 版：缺凭据就把「怎么办」摆到界面上，不只写日志
     load_launches()
     # 大图覆盖层状态：有就说「用的是磁盘最新版」，没有就明说「用包内快照」——
     # 免得「exe 里大图停在打包日」这种事再靠用户发现（★ 恒空数据不报错是坑，见 README）。
@@ -3523,6 +3705,7 @@ def main():
     maybe_start_wiki_sync(delay=20.0)   # 启动即同步卫星百科任务表，之后每 24 小时一次
     start_hist_backfill(delay=90.0)     # 并入本地补抓历史 + 每 3 小时自动补齐缺历史的新星
     maybe_start_deliverables_refresh(delay=60.0)   # 每 12 小时重生成两张爬升大图（HTML+PNG）
+    start_update_check(delay=15.0)      # 后台查新版本：不阻塞启动、失败静默、6 小时最多查一次
     srv, port = bind_server(a.port, host)
     # 浏览器地址永远写回环：绑 0.0.0.0 时 `http://0.0.0.0:8770/` 部分浏览器会直接拒绝
     url = "http://127.0.0.1:%d/" % port
@@ -3545,7 +3728,7 @@ def main():
             print("  局域网模式已开启，但没探测到本机 IP（电脑未联网？）", flush=True)
             log("局域网模式已开启，但未探测到本机 IP")
     else:
-        log("仅本机可访问；要让手机看，用 --lan 启动（start.bat 已默认开启）")
+        log("仅本机可访问；要让手机看，在页面「数据状态 → 手机访问」里打开（或用 --lan 启动）")
 
     # 预取（2026-09-29 提速）：启动瞬间自动开后台线程——出口判定 + 过期缓存刷新
     # 与「开浏览器」并行进行，不再等页面打开才触发。缓存新鲜时秒回、不发请求；

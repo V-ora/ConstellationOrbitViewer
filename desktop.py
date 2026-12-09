@@ -34,25 +34,27 @@ import webview
 
 def start_backend(port=8770):
     """把 HTTP 服务跑起来（等价于 server.main() 去掉浏览器/剪贴板部分）。返回 url。"""
-    # ★ 2026-10-20：默认绑 0.0.0.0，手机 / 平板连同一个 Wi-Fi 就能打开
-    #   （地址由页面的「手机访问」卡片显示，也写进 run.log）。
-    #   只开本机：启动前设环境变量 COV_LAN=0。
-    lan = (os.environ.get("COV_LAN", "1") or "1").strip().lower() not in ("0", "false", "no", "off")
+    # ★ 2026-12-09：默认只监听本机。原先默认绑 0.0.0.0 —— 同一个 Wi-Fi 下任何设备都能访问
+    #   本机服务、甚至 POST /quit 把程序关掉。要让手机看：页面「数据状态 → 手机访问」里
+    #   显式打开（写进 settings.json，以后自动生效），或启动前设环境变量 COV_LAN=1。
+    lan = server.lan_enabled_setting()
     host = "0.0.0.0" if lan else "127.0.0.1"
     server.init_allowed_hosts(host)      # 同步 Host 白名单，否则手机访问会被 403
     srv, real_port = server.bind_server(port, host)
     url = "http://127.0.0.1:%d/" % real_port
     server.load_launches()
+    server.probe_st_credentials()        # SpaceTrack 版缺凭据时，界面直接给出说明
     server.maybe_start_wiki_sync(delay=20.0)
     server.start_hist_backfill(delay=90.0)   # 并入本地补抓历史 + 每 3 小时自动补齐缺历史的新星
     server.maybe_start_deliverables_refresh(delay=60.0)   # 每 12 小时重生成两张爬升大图
+    server.start_update_check(delay=15.0)   # 后台查新版本：不阻塞启动、失败静默
     if real_port != port:
         server.log("提示：端口 %d 被占用，已改用 %d" % (port, real_port))
     if lan:
         _urls = server.lan_urls(real_port)
         server.log("局域网模式：%s" % (", ".join(_urls) if _urls else "未探测到本机 IP"))
     else:
-        server.log("仅本机模式（COV_LAN=0）：手机无法访问")
+        server.log("仅本机模式：手机无法访问（页面「数据状态 → 手机访问」里可开启）")
 
     # 预取线程：与 server.main() 相同（出口判定 + 过期缓存刷新）
     def _prefetch_all():

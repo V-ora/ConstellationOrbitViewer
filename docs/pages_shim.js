@@ -50,6 +50,8 @@
     }
     if (!d.fetched_at) d.fetched_at = META.date;
     checkFresh(d);
+    var _t = Date.parse(String(d.fetched_at).replace(" ", "T"));
+    if (_t && !isNaN(_t)) paintAge(_t);
     return d;
   }
 
@@ -83,6 +85,23 @@
     x.onclick = function () { el.remove(); };
     el.appendChild(x);
     document.body.appendChild(el);
+  }
+
+  /* ★ 2026-12-09：顶栏直接写「数据截至 X 小时前」，不必等 48 小时告警才发现自动更新停了。
+     时间取 TLE 快照里的 fetched_at（带时分），比 META.date（只有日期）准。 */
+  function ageText(t) {
+    var h = (Date.now() - t) / 3600000;
+    if (h < 0) return "";
+    if (h < 1) return "不到 1 小时前";
+    if (h < 48) return "约 " + Math.floor(h) + " 小时前";
+    return "已 " + Math.floor(h / 24) + " 天没更新";
+  }
+  function paintAge(t) {
+    var sub = document.querySelector("header .brand span");
+    if (!sub) return;                      // 大图子页没有顶栏
+    var txt = ageText(t);
+    if (!txt) return;
+    sub.textContent = "千帆 · 中国星网　数据快照 " + META.date + "（" + txt + "）";
   }
 
   /* ---------------------------------------------------------------- 路由解析 */

@@ -1837,8 +1837,46 @@ function renderStatus() {
   }
   const sb = syncBlock();
   if (sb) rows.push(sb);
+  // ★ 2026-12-09：有新版本 / SpaceTrack 缺凭据 —— 由后端 /api/status 给出，界面如实显示
+  const up = (_status && _status.update) || null;
+  if (up && up.has_new) {
+    rows.push("<div style='margin-top:6px;padding:6px 8px;border:1px solid var(--pri,#3b82f6);border-radius:6px'>" +
+      "发现新版本 <b>" + esc(up.latest || "") + "</b>（当前 " + esc(up.current || "") + "）" +
+      (up.url ? "　<a href='" + esc(up.url) + "' target='_blank' rel='noopener' style='color:var(--pri,#3b82f6)'>⬇ 去下载</a>" : "") +
+      "</div>");
+  }
+  const stc = (_status && _status.st) || null;
+  if (stc && stc.cred_missing) {
+    rows.push("<div style='margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:#fdecea'>" +
+      "<b>Space-Track 账号未配置</b><br>" + esc(stc.hint || "") + "</div>");
+    showStCredModal(stc.hint || "");
+  }
   $("#status").innerHTML = rows.join("");
   loadStatusState();        // 首次调用时异步取一次，回来后自己重画；之后每 30 秒刷一次
+}
+
+// ★ 2026-12-09：SpaceTrack 版没找到凭据时弹一次说明：去哪儿注册、文件怎么放、没有账号怎么办。
+//   只弹一次（renderStatus 每 30 秒会重画一次）。
+let _stModalShown = false;
+function showStCredModal(hint) {
+  if (_stModalShown || document.getElementById("stCredModal")) return;
+  _stModalShown = true;
+  const m = document.createElement("div");
+  m.id = "stCredModal";
+  m.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center";
+  m.innerHTML = "<div style='max-width:min(560px,92vw);background:var(--panel,#fff);color:var(--fg,#111);border:1px solid var(--line,#ccc);border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.75;box-shadow:0 12px 40px rgba(0,0,0,.45)'>"
+    + "<div style='font-size:15px;font-weight:600;margin-bottom:6px'>这个版本需要 Space-Track 账号</div>"
+    + "<div>" + esc(hint) + "</div>"
+    + "<div style='margin-top:8px'>① 到 <a href='https://www.space-track.org/auth/createAccount' target='_blank' rel='noopener' style='color:var(--pri,#3b82f6)'>space-track.org</a> 免费注册；<br>"
+    + "② 在 exe 同目录建一个 <code>spacetrack.txt</code>，写两行：<br>"
+    + "<code>identity=注册邮箱</code><br><code>password=密码</code>；<br>"
+    + "③ 重开程序。</div>"
+    + "<div style='margin-top:8px;color:var(--muted2)'>没有账号？改用 CelesTrak 版（无需账号，数据同样实时）："
+    + "<a href='https://github.com/V-ora/ConstellationOrbitViewer/releases/latest' target='_blank' rel='noopener' style='color:var(--pri,#3b82f6)'>下载桌面版</a></div>"
+    + "<div style='margin-top:12px;text-align:right'><button class='btn' id='stCredClose'>知道了</button></div></div>";
+  document.body.appendChild(m);
+  const c = m.querySelector("#stCredClose");
+  if (c) c.onclick = () => m.remove();
 }
 
 function updateList(rebuild) {

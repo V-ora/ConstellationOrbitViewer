@@ -65,15 +65,14 @@ echo   A browser tab should open by itself in a few seconds.
 echo   If it does not, the address is printed below - copy it
 echo   into your browser. It is also copied to the clipboard.
 echo.
-echo   PHONE / TABLET: on the same Wi-Fi, open the LAN address
-echo   printed below (also shown in the page: right panel ->
-echo   data status -> phone access). Add --no-lan below to keep
-echo   it local-only.
+echo   PHONE / TABLET: local-only by default. To allow it, open the
+echo   page: right panel -> data status -> phone access -> turn on
+echo   (the program restarts). Or add --lan to the command below.
 echo.
 echo   KEEP THIS WINDOW OPEN. Closing it stops the program.
 echo.
 
-%PYEXE% server.py --port 8770 --lan
+%PYEXE% server.py --port 8770
 
 echo.
 echo   The server has stopped.

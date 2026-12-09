@@ -167,6 +167,38 @@
     });
   }
 
+  /* ★ 2026-12-09：局域网开关。默认只听本机（同 Wi-Fi 的其他设备访问不到本机服务），
+     要手机访问就在这里显式打开；端口已占用时没法原地换绑定地址，
+     所以保存后由程序自己重启一次。 */
+  function lanToggleBtn(on) {
+    var b = document.createElement("button");
+    b.className = "btn sm";
+    b.style.cssText = "margin-top:7px";
+    b.textContent = (on ? "开启手机访问" : "关闭手机访问") + "（会重启程序）";
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      b.textContent = "正在保存…";
+      fetch("/api/lan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on: on, restart: true })
+      }).then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok) {
+            b.textContent = j.restarting ? "已保存，程序正在重启…" : "已保存，重开程序后生效";
+          } else {
+            b.textContent = "保存失败，请重试";
+            b.disabled = false;
+          }
+        })
+        .catch(function () {
+          b.textContent = "保存失败，请重试";
+          b.disabled = false;
+        });
+    });
+    return b;
+  }
+
   function renderNet(d) {
     var host = document.getElementById("mbNet");
     if (!host) return;
@@ -177,8 +209,9 @@
       return;
     }
     if (!d || !d.lan_enabled) {
-      host.innerHTML = '<div class="mb-hint">局域网访问未开启 —— 手机连不上。'
-        + '用 <code>--lan</code> 启动（<code>start.bat</code> 已默认开启）即可。</div>';
+      host.innerHTML = '<div class="mb-hint">局域网访问<b>未开启</b> —— 手机连不上。'
+        + '（默认只听本机：同一个 Wi-Fi 下的其他设备也访问不到本机服务。）</div>';
+      host.appendChild(lanToggleBtn(true));
       return;
     }
     var urls = (d.lan || []).filter(Boolean);
@@ -195,6 +228,7 @@
       }).join("")
       + '<div class="mb-hint" style="margin-top:5px;color:var(--muted2)">'
       + '端口 ' + esc(d.port) + '；电脑上这个程序（或这个黑窗口）关掉就断。</div>';
+    host.appendChild(lanToggleBtn(false));
     Array.prototype.forEach.call(host.querySelectorAll("button[data-u]"), function (b) {
       b.addEventListener("click", function () {
         var t = b.getAttribute("data-u");
