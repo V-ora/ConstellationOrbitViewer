@@ -290,6 +290,10 @@ def main():
                "%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff'"
                " stroke-width='2' transform='rotate(-30 16 16)'/%3E"
                "%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E\">\n")
+        # ★ 2026-12-09：web/index.html 自己已经带了 <link rel="icon">（浏览器版 / 桌面版
+        #   也要图标），这里就不再重复注入，避免页面里出现两个图标声明。
+        if 'rel="icon"' in html:
+            fav = ""
         # ★ 2026-10-25：分享卡片。静态站是纯前端，爬虫不会执行 JS，
         #   所以标题/描述/预览图必须写死在 HTML 里，否则发到群里只有一条裸链接。
         site = "https://v-ora.github.io/ConstellationOrbitViewer/"

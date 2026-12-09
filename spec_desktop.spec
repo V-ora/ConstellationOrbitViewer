@@ -46,6 +46,15 @@ datas += collect_data_files("webview")      # WebView2Loader.dll 等运行库
 datas += collect_data_files("clr_loader")   # Python.Runtime.dll / 运行时配置
 datas += collect_data_files("pythonnet")
 
+# 图标：与网站 favicon 同一套设计（assets/logo.svg 的多尺寸 .ico）。
+# ① 打进 exe 资源 → 资源管理器 / 任务栏 / 快捷方式显示的图标；
+# ② 随包带一份到 _MEIPASS/assets/ → desktop.py 用它设窗口图标。
+ICON = os.path.join(SRC, "assets", "logo.ico")
+if os.path.isfile(ICON):
+    datas.append((ICON, "assets"))
+else:
+    print("!! 找不到 assets/logo.ico，exe 将使用默认图标")
+
 hiddenimports = (
     collect_submodules("webview")           # webview.platforms.edgechromium / winforms 等
     + collect_submodules("clr_loader")
@@ -85,5 +94,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon=ICON if os.path.isfile(ICON) else None,
 )

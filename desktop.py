@@ -71,6 +71,13 @@ def start_backend(port=8770):
     return url
 
 
+def _icon_path():
+    """窗口图标：与 exe 图标同一个文件（打包时随 assets/ 一起进 _MEIPASS）。"""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    p = os.path.join(base, "assets", "logo.ico")
+    return p if os.path.isfile(p) else None
+
+
 def main():
     url = start_backend(8770)
     server.log("桌面版窗口启动：%s（关闭窗口即退出程序）" % url)
@@ -81,7 +88,16 @@ def main():
         min_size=(1000, 620),
         background_color="#0b1020",
     )
-    webview.start()   # 阻塞到窗口关闭
+    icon = _icon_path()
+    try:
+        # 新版 pywebview 的 start() 支持 icon=；老版本没有这个参数 → 退回无图标启动。
+        # exe 自身的图标已由 PyInstaller 写进资源，这里只是让窗口标题栏也用同一个。
+        if icon:
+            webview.start(icon=icon)
+        else:
+            webview.start()
+    except TypeError:
+        webview.start()
     server.log("窗口已关闭，程序退出。")
 
 
