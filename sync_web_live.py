@@ -18,10 +18,37 @@ SRC = os.path.join(HERE, "web", "raise")
 DST = os.path.join(HERE, "web_live", "raise")
 
 
-def main():
+def _check():
+    """只比对、不写盘：覆盖层缺失或落后就返回 1（打包前 / CI 里用）。"""
+    bad = 0
+    for fn in sorted(os.listdir(SRC)):
+        if not fn.lower().endswith((".html", ".js", ".css")):
+            continue
+        s, d = os.path.join(SRC, fn), os.path.join(DST, fn)
+        if not os.path.isfile(d):
+            print("  缺失：web_live/raise/%s" % fn)
+            bad += 1
+            continue
+        with open(s, "rb") as f1, open(d, "rb") as f2:
+            same = f1.read() == f2.read()
+        if not same:
+            print("  落后：web_live/raise/%s（web/raise %d B / 覆盖层 %d B）"
+                  % (fn, os.path.getsize(s), os.path.getsize(d)))
+            bad += 1
+    if bad:
+        print("web_live/raise 有 %d 个文件落后于 web/raise —— 跑 python sync_web_live.py 同步" % bad)
+        return 1
+    print("web_live/raise 与 web/raise 一致")
+    return 0
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
     if not os.path.isdir(SRC):
         print("!! 找不到 web/raise：%s" % SRC)
         return 1
+    if "--check" in argv:
+        return _check()
     os.makedirs(DST, exist_ok=True)
     n = 0
     for fn in sorted(os.listdir(SRC)):

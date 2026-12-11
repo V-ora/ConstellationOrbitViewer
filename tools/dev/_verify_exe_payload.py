@@ -5,6 +5,8 @@
 必须用带 PyInstaller 的解释器跑（默认 python 没装 PyInstaller）：
     C:/Users/t2007/.workbuddy/binaries/python/envs/default/Scripts/python.exe _verify_exe_payload.py
 
+CI 里（检出没有 web_live/ 覆盖层）加 `--ci`，跳过覆盖层那一段。
+
 为什么要这一步：spec 用环境变量切 web 源目录，打错一次就会把「不带过境预报」的页面
 装进正式版（或反过来）—— 文件级 MD5 一样能对上，因为三处副本确实一致。
 只有拆包看内容才能证明**内容对不对**。
@@ -53,13 +55,18 @@ def member(cr, name):
 
 CASES = [
     # exe 名, 期望含过境预报, 期望对应的磁盘页面
+    # ★ 2026-12-09：「非桌面版」（spec_onefile）已下线，现在只打这两个桌面版；
+    #   旧脚本里那两条 *_桌面版.exe 之外的用例找不到文件会直接判 FAIL，已删。
     ("星座轨道实时查看器_CelesTrak版.exe", True, os.path.join(HERE, "web", "index.html")),
-    ("星座轨道实时查看器_CelesTrak版_桌面版.exe", True, os.path.join(HERE, "web", "index.html")),
     # SpaceTrack 版与 CelesTrak 版**共用同一份 web/**，差异只在 runtime hook 注入的数据源，
     # 所以页面/历史库必须与 web/ 完全一致（2026-10-15 补：原先漏核这两个）
     ("星座轨道实时查看器_SpaceTrack版.exe", True, os.path.join(HERE, "web", "index.html")),
-    ("星座轨道实时查看器_SpaceTrack版_桌面版.exe", True, os.path.join(HERE, "web", "index.html")),
 ]
+
+# ★ 2026-12-11：CI 里跑时加 --ci。web_live/ 是 exe 同目录的磁盘覆盖层，被 .gitignore 忽略，
+#   检出的仓库里没有它 —— 这时不能判 FAIL，反而要**严格**要求包内大图与 web/raise 逐字节一致
+#   （没有覆盖层兜底，包里是旧的就真的旧了）。
+CI_MODE = "--ci" in sys.argv
 
 # SpaceTrack 版归档里的 runtime hook 条目名（有=注入 spacetrack，无=CelesTrak）
 ST_HOOK = "_st_data_src_hook"
@@ -180,20 +187,24 @@ for exe_name, want_pass, ref in CASES:
             bad += 1
 
 print()
-print("=" * 70)
-print("磁盘覆盖层：web_live\\raise\\ 必须与 web\\raise\\ 逐字节一致（否则线上大图会退回旧版）")
-print("=" * 70)
-for big in BIG_HTMLS:
-    a = open(os.path.join(HERE, "web", "raise", big), "rb").read()
-    p3 = os.path.join(HERE, "web_live", "raise", big)
-    c = open(p3, "rb").read() if os.path.exists(p3) else b""
-    same = bool(c) and md5b(a) == md5b(c)
-    print("  %-28s %s" % (big, "一致" if same else "不一致 / 缺失（跑 refresh_deliverables.py 补）"))
-    if same:
-        ok += 1
-    else:
-        print("  FAIL web_live\\raise\\ 缺失或落后于 web\\raise\\")
-        bad += 1
+if CI_MODE:
+    print("（--ci：检出里没有 web_live/ 磁盘覆盖层，本段跳过；"
+          "包内大图已按「无覆盖层」严格核对过）")
+else:
+    print("=" * 70)
+    print("磁盘覆盖层：web_live\\raise\\ 必须与 web\\raise\\ 逐字节一致（否则线上大图会退回旧版）")
+    print("=" * 70)
+    for big in BIG_HTMLS:
+        a = open(os.path.join(HERE, "web", "raise", big), "rb").read()
+        p3 = os.path.join(HERE, "web_live", "raise", big)
+        c = open(p3, "rb").read() if os.path.exists(p3) else b""
+        same = bool(c) and md5b(a) == md5b(c)
+        print("  %-28s %s" % (big, "一致" if same else "不一致 / 缺失（跑 refresh_deliverables.py 补）"))
+        if same:
+            ok += 1
+        else:
+            print("  FAIL web_live\\raise\\ 缺失或落后于 web\\raise\\")
+            bad += 1
 
 print()
 print("== 拆包核对小结: %d 通过 / %d 失败 ==" % (ok, bad))

@@ -3,8 +3,11 @@ name: 自检
 # push / PR 时跑一遍「不依赖浏览器、不依赖 Windows」的检查：
 #   · 所有 Python 源文件能编译；
 #   · 前端与自检脚本的 JS 语法没问题；
-#   · 历史增量格式的离线单测；
-#   · docs/ 里的适配层与源文件一致（防止改完忘了重新烘页面）。
+#   · 三组离线单测（历史增量格式 / 运行时逻辑 / 词条表格解析）；
+#   · docs/ 里的适配层与源文件一致（防止改完忘了重新烘页面）；
+#   · web_live/ 磁盘覆盖层（如果检出里有）不能落后于 web/raise。
+# 另有 exe 作业：真正打包一次再拆包核对 —— 增量打包把旧 web/ 打进 exe 这类问题，
+# 只有真打一遍才抓得到（见 2026-11 的踩坑记录）。
 # 浏览器类自检（_selfcheck.mjs 等）依赖本机 Edge，不在这里跑。
 
 on:
@@ -41,6 +44,20 @@ jobs:
       - name: 历史增量格式离线单测
         run: python tools/dev/_unit_hist.py
 
+      - name: 运行时逻辑离线单测（版本号 / 局域网开关 / SpaceTrack 凭据）
+        run: python tools/dev/_unit_runtime.py
+
+      - name: 词条表格解析离线单测
+        run: python tools/dev/_unit_dev.py
+
+      - name: web_live 覆盖层（若存在）必须与 web/raise 一致
+        run: |
+          if [ -d web_live/raise ]; then
+            python sync_web_live.py --check
+          else
+            echo "（检出里没有 web_live/ —— 它是 exe 同目录的磁盘覆盖层，被 .gitignore 忽略，跳过）"
+          fi
+
       - name: docs/ 适配层与源文件一致
         run: |
           fail=0
@@ -54,3 +71,41 @@ jobs:
           grep -q "pages_shim.js" docs/index.html || { echo "!! docs/index.html 没有加载适配层"; fail=1; }
           grep -q "__COV_STATIC__" docs/index.html || { echo "!! docs/index.html 没有静态元信息"; fail=1; }
           exit $fail
+
+  exe:
+    name: 打包并拆包核对
+    runs-on: windows-latest
+    timeout-minutes: 25
+    # 打包一次要几分钟，PR 上不跑；推 main 或手动触发时跑。
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: 取出仓库
+        uses: actions/checkout@v4
+
+      - name: 装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: 打包 CelesTrak 版
+        shell: pwsh
+        run: |
+          $env:COV_EXE_NAME = "星座轨道实时查看器_CelesTrak版"
+          $env:COV_RUNTIME_HOOK = "_ct_data_src_hook.py"
+          python -m PyInstaller --noconfirm --workpath build/wp_ct spec_desktop.spec
+
+      - name: 打包 SpaceTrack 版
+        shell: pwsh
+        run: |
+          $env:COV_EXE_NAME = "星座轨道实时查看器_SpaceTrack版"
+          $env:COV_RUNTIME_HOOK = "_st_data_src_hook.py"
+          python -m PyInstaller --noconfirm --workpath build/wp_st spec_desktop.spec
+
+      - name: 拆包核对（包内 web/ 与仓库一致、变体归属正确）
+        run: python tools/dev/_verify_exe_payload.py --ci

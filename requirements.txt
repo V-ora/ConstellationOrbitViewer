@@ -1,0 +1,25 @@
+# 星座轨道实时查看器 —— Python 依赖
+#
+# 后端 server.py 只用标准库（urllib / json / http.server …），源码方式运行不需要装任何东西：
+#
+#     python server.py
+#
+# 下面这些只在两种场合需要：
+#   · 桌面版（desktop.py，pywebview 独立窗口）
+#   · 自己打包 exe（spec_desktop.spec）
+#
+#     pip install -r requirements.txt
+#
+# 普通用户不用装：发布页的 exe 双击即用。
+# 版本号按 2026-12 的打包环境固定（Python 3.13.14）；3.12 跑后端与单测没问题。
+
+# 桌面版窗口（desktop.py: import webview）
+pywebview==6.2.1
+
+# pywebview 在 Windows 上走 WebView2 / .NET 后端；
+# spec_desktop.spec 里还要显式收集这两个包的数据文件（Python.Runtime.dll 等）
+pythonnet==3.2.0
+clr_loader==0.3.1
+
+# 打包 exe（可选；只用后端的话可以不装）
+pyinstaller==6.22.3
