@@ -17,8 +17,13 @@
 
 用法
 ----
-    python build_pages.py             # 生成 docs/
+    python build_pages.py             # 生成 docs/（任一组取不到新根数即中止，不发旧数据）
     python build_pages.py --keep      # 保留 docs/ 里已有文件（默认先清空）
+    python build_pages.py --allow-stale   # 显式允许按旧缓存发布（调试/上游长故障时用）
+
+    ★ 2026-12-14：默认**取不到新根数就不发布**。静态站是每天覆盖式发布，
+      今天不发，Pages 保留的仍是上一次成功的快照；把旧数据当新数据发出去，
+      用户会看到错的数据还以为是最新的 —— 比晚一天更新严重得多。
 
 发布（GitHub 网页上点几下，不需要命令行）
 ------------------------------------------
@@ -156,22 +161,87 @@ def wait_fresh(base, g, d, timeout=180):
     原样烘下去 = 把「正在刷新」这一帧永久冻进静态站：线上页面顶部常驻
     「正在后台刷新数据…」、状态卡永远「缓存兜底」，用户以为数据没更新（其实历元已经是最新）。
     所以烘快照之前必须等这批数据真的落地（refreshing=false 且 stale=false），最多等 timeout 秒；
-    等不到就按缓存烘，但要把 error 文案换成静态站说得通的说法。"""
+    等不到就按缓存烘，但要把 error 文案换成静态站说得通的说法。
+
+    ★ 2026-12-14：等不到**不再直接认命**。原来这里超时后只是打个 ⚠ 然后照常烘，
+    12-13 那次千帆组就是这样把 4 天前的旧快照连同「构建时未取到最新根数」横幅一起
+    发了出去（星网两组正常，唯独千帆超时）。现在超时只是第一道，等待失败后
+    由 fetch_fresh() 接手显式强刷。"""
     t0 = time.time()
     while (d.get("refreshing") or d.get("stale")) and time.time() - t0 < timeout:
         time.sleep(1.5)
         d = http_json(base + "/api/tle?group=" + urllib.parse.quote(g))
     dt = time.time() - t0
     if d.get("refreshing") or d.get("stale"):
-        log("  \u26a0 %s \u7b49\u4e86 %.0fs \u4ecd\u672a\u5237\u65b0\u5b8c\u6210\uff0c\u53ea\u80fd\u6309\u7f13\u5b58\u70d8" % (g, dt))
+        log("  \u26a0 %s \u7b49\u4e86 %.0fs \u4ecd\u672a\u5237\u65b0\u5b8c\u6210\uff0c\u51c6\u5907\u5f3a\u5237" % (g, dt))
     elif dt >= 1.5:
         log("  \u00b7 %s \u7b49\u5230\u540e\u53f0\u5237\u65b0\u5b8c\u6210\uff0c\u7528\u65f6 %.1fs" % (g, dt))
     return d
 
 
+# ★ 2026-12-14：按组给等待预算。千帆走 NAME=qianfan 名字检索且 backfill=True
+#   （要逐颗 CATNR 补抓），比星网的 GROUP=hulianwang 一次拿全慢得多，
+#   用同一个 180 秒窗口必然是它先被击穿 —— 12-13 那次就是这么翻车的。
+POLL_TIMEOUT = {"qianfan": 180, "gw": 120, "gaogui": 60}
+FORCE_TIMEOUT = {"qianfan": 600, "gw": 300, "gaogui": 180}
+DEFAULT_POLL = 120
+DEFAULT_FORCE = 300
+# 历元超过这么多天就算「取到的不是新根数」。活跃星座的最新历元通常在 1 天内，
+# 3 天已经很宽松；宁可判失败不发，也别把旧数据当新数据发出去。
+MAX_EPOCH_AGE_DAYS = 3.0
+
+
+def fetch_fresh(base, g):
+    """拿一组**真的新鲜**的 TLE。三级递进：正常请求 → 轮询等后台刷新 → 显式强刷。
+
+    返回 (payload, ok)。ok=False 表示这组确实没取到新根数（网络/上游问题），
+    由调用方决定是硬失败还是（--allow-stale 时）降级烘缓存。
+    """
+    url = base + "/api/tle?group=" + urllib.parse.quote(g)
+    d = http_json(url)
+    if not (d.get("stale") or d.get("refreshing")):
+        return d, _fresh_enough(g, d)
+
+    # 第一级：后台刷新已经在跑，轮询等它落地（最省事，不重复打上游）
+    d = wait_fresh(base, g, d, timeout=POLL_TIMEOUT.get(g, DEFAULT_POLL))
+    if not (d.get("stale") or d.get("refreshing")):
+        return d, _fresh_enough(g, d)
+
+    # 第二级：显式强刷。force=1 会绕过「无出口」的 5 分钟冷却重新探一次出口并真去联网，
+    # 成功才覆盖缓存、失败退回旧缓存（不会把空结果写回去）。
+    for attempt in (1, 2):
+        log("  \u21bb %s \u5f3a\u5237\u7b2c %d \u6b21\uff08\u6700\u591a 600s\uff09" % (g, attempt))
+        try:
+            d = http_json(url + "&force=1", timeout=FORCE_TIMEOUT.get(g, DEFAULT_FORCE))
+        except Exception as e:
+            log("    \u5f3a\u5237\u8bf7\u6c42\u5931\u8d25\uff1a%s: %s" % (type(e).__name__, e))
+            continue
+        if not (d.get("stale") or d.get("refreshing")):
+            return d, _fresh_enough(g, d)
+        log("    \u4ecd\u662f stale\uff1a%s" % (d.get("error") or "\u65e0\u9519\u8bef\u6587\u6848"))
+        time.sleep(5)
+
+    return d, False
+
+
+def _fresh_enough(g, d):
+    """取到了 ≠ 取到的是新的。epoch_age_days 是「数据自己的时间」，唯一可信判据。"""
+    age = d.get("epoch_age_days")
+    if age is None:
+        log("  \u26a0 %s \u62ff\u4e0d\u5230 epoch_age_days\uff0c\u65e0\u6cd5\u5224\u65b0\u9c9c\u5ea6" % g)
+        return False
+    if age > MAX_EPOCH_AGE_DAYS:
+        log("  \u26a0 %s \u5386\u5143 %.1f \u5929\u524d\uff08\u8d85 %.1f \u5929\uff09\uff0c\u4e0d\u7b97\u65b0\u6839\u6570"
+            % (g, age, MAX_EPOCH_AGE_DAYS))
+        return False
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description="生成 GitHub Pages 静态站（docs/）")
     ap.add_argument("--keep", action="store_true", help="保留 docs/ 已有文件")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="取不到新根数时仍按旧缓存发布（默认中止构建，不发旧数据）")
     a = ap.parse_args()
 
     root_index = os.path.join(HERE, "web", "index.html")
@@ -187,19 +257,40 @@ def main():
         keys = list(groups.keys())
         log("分组：%s" % ", ".join(keys))
 
-        tle, counts = {}, {}
+        tle, counts, stale_groups = {}, {}, []
         for g in keys:
-            d = http_json(base + "/api/tle?group=" + urllib.parse.quote(g))
-            d = wait_fresh(base, g, d)      # ★ 等后台刷新落地，别把「刷新中」烘进去
+            d, is_fresh = fetch_fresh(base, g)
             # 静态站没有后台：把 SWR 的瞬时状态洗掉，否则页面会永远说自己正在刷新
             d["refreshing"] = False
-            if d.get("stale"):
+            if not is_fresh:
+                stale_groups.append(g)
                 d["error"] = "构建时未取到最新根数，本页为缓存快照（每天自动重烘一次）"
             tle[g] = d
             counts[g] = len(d.get("sats") or d.get("objects") or [])
             log("  /api/tle?group=%-8s  %d 颗  %.0f KB  历元 %s  数据龄 %.2f 天  stale=%s"
                 % (g, counts[g], len(json.dumps(d, ensure_ascii=False)) / 1024.0,
                    d.get("epoch_max") or "-", d.get("epoch_age_days") or -1, d.get("stale")))
+
+        # ★ 2026-12-14：**没取到新根数就不发**。
+        #   12-13 那次是「千帆超时 → 按 4 天前的缓存烘 → 连横幅一起推到 auto-data」，
+        #   而数据闸（check_data.py）不查新鲜度，所以整条流水线全绿、没人发现。
+        #   静态站是「每天覆盖式发布」，今天不发，Pages 保留的仍是昨天那份**好的**快照；
+        #   把旧数据当新数据发出去，代价是用户看到错的数据还以为是最新的 —— 那比晚一天更新严重得多。
+        #   临时需要（本地调试/上游确实长时间故障）可加 --allow-stale 显式放行。
+        if stale_groups and not a.allow_stale:
+            log("")
+            log("!" * 62)
+            for g in stale_groups:
+                d = tle[g]
+                log("  ✗ %s：没取到新根数（历元 %s，数据龄 %s 天，%s）"
+                    % (g, d.get("epoch_max") or "-", d.get("epoch_age_days"),
+                       d.get("error") or "无错误文案"))
+            raise SystemExit(
+                "%d 组没取到新根数（%s）—— 中止构建，不发布旧快照。"
+                "Pages 会继续显示上一次成功的快照。确认要发旧数据请加 --allow-stale。"
+                % (len(stale_groups), "、".join(stale_groups)))
+        if stale_groups:
+            log("  ⚠ 已按 --allow-stale 降级发布，以下分组是旧缓存：%s" % "、".join(stale_groups))
 
         # 逐日历史：一次装齐，供 iframe 子页现场切片
         hist_path = os.path.join(HERE, "data", "sat_hist.json")
