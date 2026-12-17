@@ -34,7 +34,17 @@ GROUPS = {
     "qianfan": {"tle": "qianfan.tle", "src": "qianfan", "target": 1068.5,
                 "label": "千帆", "name": "qianfan"},
     "gw": {"tle": "gw.tle", "src": "gw", "target": 1149.3,
-            "label": "星网", "name": "hulianwang digui"},
+            "label": "星网", "name": "hulianwang digui",
+            # ★ 2026-12-17：星网必须再走一遍**编目组接口**。2026 下半年新批次在 CelesTrak
+            #   上先叫「GUOWANG NN OBJECT X」，NAME=hulianwang digui 名字检索抓不到
+            #   （server.py 2026-10-07 就为此改用 GROUP=hulianwang），于是 12-13/14/15
+            #   三次自动更新都报「没有发现新批次」：第 31 批（2026-284）的 9 颗星进了轨道图，
+            #   却没进历史库和发射表。两个口径取并集 —— GROUP 偶尔比 NAME 少一颗
+            #   （2026-260 就少 1 颗），只留一个都会漏。
+            "group": "hulianwang",
+            # 与 server.py 同口径：高轨三星归 gaogui、技术试验星不进业务表
+            "cospar_skip": {"2024-040", "2024-135", "2024-181"},
+            "drop_name_contains": ("TEST", "JISHU SHIYAN")},
 }
 
 UA = "Mozilla/5.0 ConstellationOrbitViewer/1.0"
@@ -159,38 +169,54 @@ def fetch_rows(group):
     """主动向 CelesTrak 取**最新 OMM(JSON)**（新批次只有新数据里才有；缓存一定过时）。
 
     JSON 而不是 TLE：FORMAT=tle 会漏星（本工程 2026-10-21 已踩过，见 omm_to_tle 注释）。
+    ★ 2026-12-17：配了 group 的星座（星网）额外用编目组接口再取一遍，两边求并集 ——
+      改名成「GUOWANG NN OBJECT X」的新批次只有 GROUP 抓得到，而 GROUP 偶尔比 NAME
+      少一颗（2026-260），所以两个都要，不能只留一个。
     失败时退回本地 TLE 缓存，保证不阻断管线。
     """
     cfg = GROUPS[group]
-    url = ("https://celestrak.org/NORAD/elements/gp.php?NAME=%s&FORMAT=json"
-           % urllib.request.quote(cfg["name"]))
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
-        with urllib.request.urlopen(req, timeout=240) as r:
-            arr = json.loads(r.read().decode("utf-8", "replace"))
-        rows = []
+    urls = [("NAME", "https://celestrak.org/NORAD/elements/gp.php?NAME=%s&FORMAT=json"
+             % urllib.request.quote(cfg["name"]))]
+    if cfg.get("group"):
+        urls.append(("GROUP", "https://celestrak.org/NORAD/elements/gp.php?GROUP=%s&FORMAT=json"
+                     % urllib.request.quote(cfg["group"])))
+    rows, seen, got = [], set(), []
+    for kind, url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
+            with urllib.request.urlopen(req, timeout=240) as r:
+                arr = json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as e:
+            print("  !! %s 取 OMM(%s) 失败：%s" % (group, kind, e))
+            continue
+        n0 = len(rows)
         for x in arr if isinstance(arr, list) else []:
             oid = (x.get("OBJECT_ID") or "").strip()
+            norad = str(x.get("NORAD_CAT_ID") or "").strip()
+            name = (x.get("OBJECT_NAME") or "").strip()
+            if not oid or not norad or norad in seen:
+                continue
+            if oid[:8] in (cfg.get("cospar_skip") or ()):
+                continue
+            if any(k in name for k in (cfg.get("drop_name_contains") or ())):
+                continue
             try:
                 mm = float(x.get("MEAN_MOTION") or 0)
             except Exception:
                 mm = 0
-            if not oid:
-                continue
             try:
                 inc = float(x.get("INCLINATION") or 0)
             except Exception:
                 inc = 0.0
-            rows.append({"name": (x.get("OBJECT_NAME") or "").strip(),
-                         "norad": str(x.get("NORAD_CAT_ID") or "").strip(),
-                         "intdes": oid,
-                         "alt": alt_from_mm(mm),
-                         "inc": inc,
+            seen.add(norad)
+            rows.append({"name": name, "norad": norad, "intdes": oid,
+                         "alt": alt_from_mm(mm), "inc": inc,
                          "epoch": (x.get("EPOCH") or "").strip()})
-        if rows:
-            return rows, "CelesTrak 最新"
-    except Exception as e:
-        print("  !! %s 取 OMM 失败（改用缓存）：%s" % (group, e))
+        if len(rows) > n0:
+            got.append("%s %d 颗" % (kind, len(rows) - n0))
+    if rows:
+        return rows, "CelesTrak 最新（%s）" % " + ".join(got)
+    print("  !! %s 上游都没取到，改用本地 TLE 缓存" % group)
     p = os.path.join(CACHE, cfg["tle"])
     if os.path.isfile(p):
         try:

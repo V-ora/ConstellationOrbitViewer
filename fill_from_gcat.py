@@ -12,6 +12,10 @@
 规则：
   · 只填**空字段**，绝不覆盖人工表（data/launches.json）与卫星百科已有的值
   · 写入 cache/launches_auto.json（自动层），人工表优先级仍最高
+  · ★ 2026-12-17：派生占位层（cache/launches_derived.json，enroll_new_batches.py
+    发现的新批次）也一起补。这类行整行都是占位（组次/火箭/场站/时刻都空或只有日期），
+    允许 GCAT 覆盖占位值 —— 否则新批次在发射表里永远只有个 COSPAR，
+    千帆大图按 group 显示组次、星网大图只收 mission 含「低轨」的发射，新批次等于凭空消失。
   · UTC → 北京时间（+8）后写 "YYYY-MM-DD HH:MM"
   · 型号/场站按字典翻译，认不出就保留 GCAT 原值（不猜）
 """
@@ -27,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 CACHE = os.path.join(HERE, "cache")
 AUTO = os.path.join(CACHE, "launches_auto.json")
+DERIVED = os.path.join(CACHE, "launches_derived.json")
 TSV = os.path.join(CACHE, "gcat_launch.tsv")
 URL = "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -209,6 +214,9 @@ def main():
     auto = read_json(AUTO, {})
     if not isinstance(auto, dict):
         auto = {}
+    derived = read_json(DERIVED, {})
+    if not isinstance(derived, dict):
+        derived = {}
     hand = {}
     for fn in ("launches.json", "gw_launches.json"):
         for r in read_json(os.path.join(DATA, fn), []) or []:
@@ -216,46 +224,61 @@ def main():
             if cs:
                 hand[cs] = r
 
-    filled = {"rocket": 0, "site": 0, "time": 0, "mission": 0}
-    for gk, rows in (auto or {}).items():
-        for r in rows or []:
-            cs = str(r.get("cospar") or "")[:8]
-            g = gcat.get(cs)
-            if not g:
-                continue
-            h = hand.get(cs) or {}
-            # 人工表已有非空值 → 不再改（人工优先）
-            def blank(k):
-                return not (r.get(k) or "").strip() and not (h.get(k) or "").strip()
+    filled = {"rocket": 0, "site": 0, "time": 0, "mission": 0, "group": 0}
+    # ★ 2026-12-17：派生占位层也补（原因见模块说明）。派生行整行都是占位，允许 GCAT 覆盖；
+    #   自动层（卫星百科同步来的）仍然只填空字段。
+    for store in (derived, auto):
+        for gk, rows in (store or {}).items():
+            for r in rows or []:
+                cs = str(r.get("cospar") or "")[:8]
+                g = gcat.get(cs)
+                if not g:
+                    continue
+                h = hand.get(cs) or {}
+                is_derived = bool(r.get("derived"))
 
-            if blank("mission"):
-                v = cn_mission(g)
-                if v:
-                    r["mission"] = v
-                    filled["mission"] += 1
-            if blank("rocket"):
-                v = cn_lv(g)
-                if v and v != "-":
-                    r["rocket"] = v
-                    filled["rocket"] += 1
-            if blank("site"):
-                v = cn_site(g)
-                if v and v != "-":
-                    r["site"] = v
-                    filled["site"] += 1
-            if blank("time"):
-                v = utc_to_bjt(g.get("date_utc"))
-                if v:
-                    r["time"] = v
-                    filled["time"] += 1
-            if not (r.get("gcat") or ""):
-                r["gcat"] = g.get("date_utc") or ""
-            if not (r.get("plane") or "") and g.get("inc") not in ("", "-"):
-                r["plane"] = "%s°" % g["inc"]
+                # 人工表已有非空值 → 不再改（人工优先）
+                def blank(k):
+                    if (h.get(k) or "").strip():
+                        return False
+                    return True if is_derived else not (r.get(k) or "").strip()
+
+                if blank("mission"):
+                    v = cn_mission(g)
+                    if v:
+                        r["mission"] = v
+                        filled["mission"] += 1
+                # 千帆大图按 group 显示组次；派生行的 group 只是「QIANFAN 17 / 新批次」占位标签
+                if blank("group"):
+                    v = cn_mission(g)
+                    if v:
+                        r["group"] = v
+                        filled["group"] += 1
+                if blank("rocket"):
+                    v = cn_lv(g)
+                    if v and v != "-":
+                        r["rocket"] = v
+                        filled["rocket"] += 1
+                if blank("site"):
+                    v = cn_site(g)
+                    if v and v != "-":
+                        r["site"] = v
+                        filled["site"] += 1
+                if blank("time"):
+                    v = utc_to_bjt(g.get("date_utc"))
+                    if v:
+                        r["time"] = v
+                        filled["time"] += 1
+                if not (r.get("gcat") or ""):
+                    r["gcat"] = g.get("date_utc") or ""
+                if not (r.get("plane") or "") and g.get("inc") not in ("", "-"):
+                    r["plane"] = "%s°" % g["inc"]
 
     write_json(AUTO, auto)
-    log("补全：型号 %d / 场站 %d / 时刻 %d / 组次 %d"
-        % (filled["rocket"], filled["site"], filled["time"], filled["mission"]))
+    if derived:
+        write_json(DERIVED, derived)
+    log("补全：型号 %d / 场站 %d / 时刻 %d / 组次 %d / 占位组次 %d"
+        % (filled["rocket"], filled["site"], filled["time"], filled["mission"], filled["group"]))
     return 0
 
 
