@@ -1085,6 +1085,12 @@ function setBatchFocus(g, bk) {
   renderGroupCards();
   renderBatchBar();
   if (S.batchFilter && S.view === "3d") { try { $("#btnFit").click(); } catch (e) { } }
+  // 2026-12-21 用户要求：在组次面板里选中某一批 → 直接跳到「轨道爬升图」页，
+  // 并显示该组次的单独爬升图（不用再手动切页签）。
+  if (S.batchFilter && S.setView && S.view !== "raise") {
+    S.setView("raise");          // setView 内部会走 loadRaiseBatch()，按 S.batchFilter 加载
+    return;
+  }
   // 正处于爬升视图时，聚焦/退出组次都要即时切换叠加图
   if (S.view === "raise") {
     if (S.batchFilter) loadRaiseBatch();
