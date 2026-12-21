@@ -202,10 +202,10 @@
   function renderNet(d) {
     var host = document.getElementById("mbNet");
     if (!host) return;
-    // 静态站（GitHub Pages）：没有本地服务，也就没有局域网地址这回事
+    // 静态站（GitHub Pages）：没有本地服务，也就没有局域网地址这回事。
+    // 2026-12-21 用户要求：这里不再放「静态演示版…」说明，直接留空。
     if (d && d.static) {
-      host.innerHTML = '<div class="mb-hint">本页是<b>静态演示版</b>（托管在 GitHub Pages），'
-        + '数据为发布时的快照，没有后端服务，所以既不需要、也没有「局域网访问」。</div>';
+      host.innerHTML = '';
       return;
     }
     if (!d || !d.lan_enabled) {
