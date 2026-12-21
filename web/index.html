@@ -355,6 +355,10 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <canvas id="cv3d"></canvas>
     <canvas id="cv2d"></canvas>
     <iframe id="raiseFrame" title="轨道爬升图" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff"></iframe>
+    <!-- 单星爬升图时的返回按钮（左上角）：点一下回到发射任务表 + 总览大图 -->
+    <div class="overlay" id="raiseBack" style="display:none;left:12px;top:12px;right:auto;pointer-events:auto">
+      <button class="btn sm" id="raiseBackBtn" title="退出单星爬升图，回到发射任务表与总览大图">← 返回</button>
+    </div>
     <div class="overlay" id="raiseBar" style="display:none;right:12px;top:12px;left:auto;pointer-events:auto">
       <button class="btn sm on" data-r="qianfan">千帆</button>
       <button class="btn sm" data-r="gw">星网</button>
@@ -2041,6 +2045,20 @@ const RAISE_SRC = {
   gw: "/web/raise/国网低轨卫星轨道爬升交互大图.html",
 };
 
+// 从「单星爬升图」退回「发射任务表 + 总览大图」（2026-12-21 用户要求）
+function exitRaiseSel() {
+  S._raiseSelNorad = null;
+  const back = $("#raiseBack");
+  if (back) back.style.display = "none";
+  const btn = $("#raiseSelBtn");
+  if (btn) btn.style.display = "none";
+  const g = (S.selected && S.selected.group === "gw") ? "gw" : "qianfan";
+  for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) {
+    x.classList.toggle("on", x.dataset.r === g);
+  }
+  $("#raiseFrame").src = RAISE_SRC[g] || RAISE_SRC.qianfan;
+}
+
 // 选中卫星 → 爬升图页直出该星的单星历史曲线（数据源头为 CelesTrak 逐日积累）
 function loadRaiseSel() {
   const s = S.selected;
@@ -2667,6 +2685,11 @@ function bindUI() {
     if (v === "pass") { updateObs3d(); renderObsNow(); renderPassList(); }
     $("#raiseFrame").style.display = (v === "raise") ? "block" : "none";
     $("#raiseBar").style.display = (v === "raise") ? "flex" : "none";
+    // 「← 返回」只在「爬升图视图 + 当前是单星图」时出现，切走其他视图要一起藏掉
+    (function () {
+      const rb = $("#raiseBack");
+      if (rb) rb.style.display = (v === "raise" && S._raiseSelNorad) ? "" : "none";
+    })();
     if (v === "raise") {
       // 首次进入优先级：组次聚焦 → 整组叠加图；选中卫星 → 单星爬升图；否则千帆总览
       if (!loadRaiseBatch()) {
@@ -2705,7 +2728,9 @@ function bindUI() {
     const b = e.target.closest("button[data-r]"); if (!b) return;
     if (b.dataset.r === "sel") { loadRaiseSel(); return; }
     for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) x.classList.toggle("on", x === b);
-    $("#raiseFrame").src = RAISE_SRC[b.dataset.r] || RAISE_SRC.qianfan;
+    const _back = $("#raiseBack");
+  if (_back) _back.style.display = "none";
+  $("#raiseFrame").src = RAISE_SRC[b.dataset.r] || RAISE_SRC.qianfan;
   });
 
   // 过境预报：观测点输入 / 定位 / 地图选点 / 配置 / 计算
@@ -2907,6 +2932,7 @@ function bindUI() {
   });
 
   // 顶部按钮
+  $("#raiseBackBtn").addEventListener("click", () => exitRaiseSel());
   $("#btnQuit").addEventListener("click", async () => {
     if (!confirm("退出星座轨道实时查看器？\n（结束后台服务，卫星推算将停止）")) return;
     // 必须是 POST：服务端只认 POST /quit，这样任意网页的 <img src="…/quit"> 关不掉程序
