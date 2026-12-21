@@ -25,6 +25,24 @@ def norm_rocket(s):
     return re.sub(r"\s*[Yy](\d+)$", r" Y\1", s)
 
 
+# ---------------------------------------------------------------- 批次名归一（2026-12-21）
+# 卫星百科「星网」词条里业务星批次的官方写法是「卫星互联网低轨NN组」，但程序界面
+# 自 2024-240 起一直简写成「星网低轨NN组」（27 条历史数据都是简称）。自动同步带来的
+# 新批次（2026-243 起）带全称，混在同一张表里就从「低轨27组」直接跳到
+# 「卫星互联网低轨28组」，一眼就能看出不齐（用户 2026-12-21 反馈）。
+# 这里统一回简称；试验星（星网试验NN组）与高轨（星网高轨0N星）的写法不动。
+_MISSION_GW_LO = re.compile(r"^卫星互联网低轨\s*(\d+)\s*组$")
+
+
+def norm_mission(s, group_key=""):
+    s = (s or "").strip()
+    if group_key == "gw":
+        m = _MISSION_GW_LO.match(s)
+        if m:
+            return "星网低轨%s组" % m.group(1)
+    return s
+
+
 def load_merged(group_key, hand_fp):
     # 三层优先级（低 → 高）：自动识别占位 < 卫星百科同步 < 人工表
     #   · derived：enroll_new_batches.py 发现的新批次（只有 cospar/日期是确定的）
@@ -70,6 +88,7 @@ def load_merged(group_key, hand_fp):
         out[k] = base
     rows = []
     for r in out.values():
+        r["mission"] = norm_mission(r.get("mission"), group_key)
         r["rocket"] = norm_rocket(r.get("rocket"))
         r["site"] = norm_site(r.get("site"))
         rows.append(r)

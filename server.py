@@ -1749,11 +1749,49 @@ FILE_GROUPS = {    # 内置发射表 → 分组归属
 AUTO_LAUNCH_FILE = "launches_auto.json"   # 卫星百科自动同步的任务表（在缓存目录，可写）
 
 
+# ---- 星网批次行的写法统一（2026-12-21）----
+# 卫星百科「星网」词条里业务星批次 official 写法是「卫星互联网低轨NN组」，
+# 但界面自 2024-240 起一直用简称「星网低轨NN组」（27 条历史数据都是简称）。
+# 自动同步来的新批次（2026-243 起）带全称，混在同一张表里从「低轨27组」
+# 直接跳到「卫星互联网低轨28组」，一眼就能看出不齐（用户 2026-12-21 反馈）。
+# 同一批数据里还有三种写法漂移，一起在**入口处**收口，两个来源都过一遍：
+#   批次名  卫星互联网低轨28组 → 星网低轨28组
+#   火箭    长征十二号Y11      → 长征十二号 Y11      （中文与遥号之间补空格）
+#   火箭    长征二号丙Y52/YZ-1S Y3 → 长征二号丙 Y52 / YZ-1S Y3 （斜杠两侧留空格）
+#   场站    海商 LCC-1         → 海南商发 LCC-1
+_GW_MISSION_ALIAS = re.compile(r"^卫星互联网低轨\s*(\d+)\s*组$")
+_GW_ROCKET_GAP = re.compile(r"([\u4e00-\u9fff])(Y\d+)(?![\d])")
+_GW_SITE_ALIAS = (("海商 ", "海南商发 "),)
+
+
+def _norm_gw_row(row):
+    """把星网批次行统一到界面一直在用的写法（就地改，返回同一对象）。"""
+    if not isinstance(row, dict):
+        return row
+    m = (row.get("mission") or "").strip()
+    mm = _GW_MISSION_ALIAS.match(m)
+    if mm:
+        row["mission"] = "星网低轨%s组" % mm.group(1)
+    rk = (row.get("rocket") or "").strip()
+    if rk:
+        rk = _GW_ROCKET_GAP.sub(r"\1 \2", rk)
+        rk = re.sub(r"\s*/\s*", " / ", rk).strip()
+        row["rocket"] = rk
+    s = (row.get("site") or "").strip()
+    for a, b in _GW_SITE_ALIAS:
+        if s.startswith(a):
+            row["site"] = b + s[len(a):]
+            break
+    return row
+
+
 def _upsert_launch(cos, row, groups):
     """按 (分组, COSPAR) 去重写入任务表索引；同键后到者覆盖（自动同步的较新数据优先）。"""
     cos = (cos or "").strip()
     if not cos:
         return False
+    if "gw" in groups:
+        _norm_gw_row(row)
     prev = None
     for lr in LAUNCH_ROWS:
         if lr["cos"] == cos and set(lr["groups"]) & set(groups):
