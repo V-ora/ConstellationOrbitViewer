@@ -496,7 +496,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div class="pane">
       <h3>图例与说明</h3>
       <div class="legend">
-        <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
+        <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · 89° 壳层</div>
         <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
         <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
@@ -2195,14 +2195,21 @@ function obsSanitize() {
 function obsSave() {
   try {
     localStorage.setItem(OBS_KEY, JSON.stringify({
-      lat: OBS.lat, lon: OBS.lon, minEl: OBS.minEl, scope: OBS.scope, hours: OBS.hours,
+      lat: OBS.lat, lon: OBS.lon, set: OBS.lat != null, minEl: OBS.minEl, scope: OBS.scope, hours: OBS.hours,
     }));
   } catch (e) { }
 }
 function obsRestore() {
   try {
     const o = JSON.parse(localStorage.getItem(OBS_KEY) || "{}") || {};
-    if (isFinite(o.lat) && isFinite(o.lon) && Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180) {
+    // ★ 2026-12-21：isFinite(null) 是 true（Number(null)===0），旧代码会把「从没设过观测点」
+    //   恢复成 (0,0)，于是 3D 地球正中凭空出现一个「观测点 0.0°N 0.0°E」的标记。
+    //   先要求 lat/lon 确实非 null；另外旧存档没有 set 字段，这里把「都恰好是 0」视作未设置
+    //   （观测点精确落在 0,0 这种可能极小，且用户重设一次就会带上 set:true）。
+    const hasSetFlag = (o.set === true) || (o.set === false);
+    const looksUntouched = (o.lat === 0 && o.lon === 0);
+    if (o.lat != null && o.lon != null && !(looksUntouched && (!hasSetFlag || o.set !== true))
+        && isFinite(o.lat) && isFinite(o.lon) && Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180) {
       OBS.lat = Number(o.lat); OBS.lon = Number(o.lon);
     }
     if (o.minEl != null) OBS.minEl = Number(o.minEl);
