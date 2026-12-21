@@ -326,11 +326,11 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       </div>
       <div class="chips" id="presets">
         <button class="chip on" data-p="all">全部</button>
-        <button class="chip" data-p="raise">爬升中 &lt;1000 km</button>
-        <button class="chip" data-p="stuck">未正常升轨</button>
-        <button class="chip" data-p="work">低轨工作轨道</button>
+        <button class="chip" data-p="raise">爬升中</button>
+        <button class="chip" data-p="stuck">抬升中止</button>
+        <button class="chip" data-p="work">工作轨道</button>
       </div>
-      <input type="text" id="q" placeholder="搜索：名称 / NORAD / 国际卫星标识符 / 组次">
+      <input type="text" id="q" placeholder="搜索：名称 / NORAD / COSPAR">
     </div>
     <div class="pane grow" style="border-bottom:0;display:flex;flex-direction:column;padding-bottom:0">
       <h3>卫星列表 <span class="r" id="listNote"></span></h3>
@@ -447,7 +447,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
         <div class="li" title="中国星网按倾角分两个壳层：86.5° 蓝、50° 红；两种颜色都属于中国星网"><span class="dot" style="background:#257ddd"></span><span class="dot" style="background:#ef4444;margin-left:-3px"></span>中国星网 · 86.5°（<b style="color:#257ddd">蓝</b>）/ 50°（<b style="color:#ef4444">红</b>）壳层</div>
         <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
-        <div class="li" style="margin-top:1px">「未正常升轨」＝ 发射超 1 年仍低于 1000 km，否则记「爬升中」。</div>
+        <div class="li" style="margin-top:1px">「抬升中止」＝ 发射超 1 年仍低于 1000 km；其余低于 1000 km 的记「爬升中」（含入轨停泊），≥1000 km 记「工作轨道」（含在轨调整）。</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
@@ -894,7 +894,7 @@ function buildSats() {
         s.shell = shellOf(r.incl);
         s.color = SHELL_COLORS[s.shell] || s.color;
       }
-      // 距发射天数：用于判定「爬升中 / 未正常升轨」
+      // 距发射天数：用于判定「爬升中 / 抬升中止」
       const m = r.meta || {};
       const dt = m.launch_time || m.launch_date || m.batch_date || "";
       const mm = /(\d{4})-(\d{2})-(\d{2})/.exec(dt);
@@ -1904,7 +1904,7 @@ function updateList(rebuild) {
     if (hasAlt) {
       if (s.alt >= 20000) { badge = "同步轨道"; cls = "ok"; }
       else if (s.alt >= 1000) { badge = "工作轨道"; cls = "ok"; }
-      else if (s.launchDays != null && s.launchDays > 365) { badge = "未正常升轨"; }
+      else if (s.launchDays != null && s.launchDays > 365) { badge = "抬升中止"; }
       else { badge = "爬升中"; cls = "mid"; }
     }
     d.innerHTML = "<span class='dot' style='background:rgb(" + s.color.join(",") + ")'></span>" +
@@ -2639,8 +2639,8 @@ function bindUI() {
     const b = e.target.closest(".chip"); if (!b) return;
     S.preset = b.dataset.p;
     for (const c of $("#presets").children) c.classList.toggle("on", c === b);
-    // 「未正常升轨」按发射天数判定，不能只用高度区间表达
-    const p = { all: [0, 40000], raise: [0, 999], stuck: [0, 999], work: [1000, 2000], geo: [20000, 40000] }[S.preset];
+    // 「抬升中止」按发射天数判定，不能只用高度区间表达
+    const p = { all: [0, 40000], raise: [0, 999], stuck: [0, 999], work: [1000, 40000] }[S.preset];
     $("#altMin").value = p[0]; $("#altMax").value = p[1];
     applyFilters();
   });
@@ -2700,7 +2700,7 @@ function bindUI() {
       if (s.alt != null) {
         if (s.alt >= 20000) st = "同步轨道";
         else if (s.alt >= 1000) st = "工作轨道";
-        else if (s.launchDays != null && s.launchDays > 365) st = "未正常升轨";
+        else if (s.launchDays != null && s.launchDays > 365) st = "抬升中止";
         else st = "爬升中";
       }
       tip.innerHTML = "<b>" + esc(s.name) + "</b> · " + num(s.alt, 1) + " km" +
