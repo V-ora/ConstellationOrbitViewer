@@ -3072,7 +3072,19 @@ async function boot() {
   if (S.view === "prog") { try { pgRender(); } catch (e) { console.warn("组网进度重绘失败", e); } }
   // 从 URL 带来的组次：数据就绪后再聚焦，否则 updateList 会被 loadAll 覆盖
   if (S._bootBatch) {
-    try { setBatchFocus(S._bootBatch.group, S._bootBatch.batch); } catch (e) { console.warn("恢复组次失败", e); }
+    // 2026-12-21 修复：原来走 setBatchFocus()，但它内部要 renderBatchBar/propagateAll，
+    // boot 阶段这些前置没齐，异常被 catch 吞掉 → 面板永远不打开。
+    // 这里直接把带 ?batch= 的主大图塞进 iframe，绕开整条链路。
+    try {
+      const _g = S._bootBatch.group, _cs = S._bootBatch.batch;
+      S.batchFilter = { group: _g, batch: _cs };
+      S.enabled[_g] = true;
+      const _u = (RAISE_SRC[_g] || RAISE_SRC.qianfan) + "?batch=" + encodeURIComponent(_cs);
+      S._raiseBatchKey = _u;
+      const _f = document.getElementById("raiseFrame");
+      if (_f) _f.src = _u;
+      updateList(true);
+    } catch (e) { console.warn("恢复组次失败", e); }
     S._bootBatch = null;
   }
   updateVlabel();   // 初始无选中/无组次 → 隐藏轨迹/覆盖圆开关
