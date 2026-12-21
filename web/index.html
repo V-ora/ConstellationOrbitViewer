@@ -3034,6 +3034,7 @@ async function boot() {
   const mBoost = location.hash.match(/raise\/batch\/([A-Za-z0-9_-]+)\/([A-Za-z0-9-]+)/i);
   if (mBoost) { S._bootBatch = { group: mBoost[1], batch: mBoost[2] }; S.view = "raise"; }
   if (/pass/i.test(location.hash)) S.view = "pass";
+  if (/prog/i.test(location.hash)) S.view = "prog";
   try { initGL(); } catch (e) { console.warn("WebGL 初始化失败，退回 2D：", e); GL.ok = false; S.view = "2d"; }
   if (!GL.ok) S.view = "2d";
   // 默认视角对准向阳面偏东一点，保证一打开就能看清地球
@@ -3056,6 +3057,9 @@ async function boot() {
   if (S.setView) S.setView(S.view);
   await loadGroups();
   await loadAll(false);
+  // 2026-12-21 修复：直接以 #prog 打开时，setView 早于 loadAll 执行，
+  // PG.data 还是空的 → 两张图一直卡在「正在加载」。数据到齐后必须重绘一次。
+  if (S.view === "prog") { try { pgRender(); } catch (e) { console.warn("组网进度重绘失败", e); } }
   // 从 URL 带来的组次：数据就绪后再聚焦，否则 updateList 会被 loadAll 覆盖
   if (S._bootBatch) {
     try { setBatchFocus(S._bootBatch.group, S._bootBatch.batch); } catch (e) { console.warn("恢复组次失败", e); }

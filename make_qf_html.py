@@ -274,7 +274,8 @@ HTML = r"""<!DOCTYPE html>
   table.lau tbody tr.s0 td:first-child{border-left:4px solid #22c55e}
   table.lau tbody tr.s1 td:first-child{border-left:4px solid #22c55e}
   .grp{font-weight:bold}
-  .rk{font-weight:bold;color:#1b2430}
+  .rk{font-weight:bold;color:#1b2430;white-space:nowrap}
+  .st{white-space:nowrap;font-size:12px;color:#4a5563}
   .sn{display:inline-block;background:#eef3fa;border:1px solid #cfdcec;border-radius:4px;padding:0 6px;color:#2f5597;font-weight:bold}
   .foot{padding:0 28px 26px;font-size:11.5px;color:#7a8595;line-height:1.7}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
@@ -289,13 +290,14 @@ HTML = r"""<!DOCTYPE html>
   /* 手机宽度下原来的 28px 边距 + 150px 卡片 + 24px 标题会把首屏全吃掉，
      图表要滚过 4 屏才看得到；这里统一收紧，保证「标题 → 卡片 → 图」一屏内可见。 */
   @media (max-width: 640px){
+    html,body{overflow-x:hidden;max-width:100%}
     header{padding:6px 12px 6px}
     h1{font-size:17px;line-height:1.32}
     .sub{font-size:11.5px;margin-top:5px;line-height:1.6}
     .bar{padding:0 12px 10px;gap:6px}
     button{font-size:11.5px;padding:5px 11px;border-radius:16px}
     /* 用 grid 而不是 flex+calc：手机上 flex 的 calc 基准算不准，第三列会被挤出视口 */
-    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 12px 12px;gap:7px}
+    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 12px 12px;gap:7px}
     .card{min-width:0;padding:7px 9px;border-radius:8px}
     .card .k{font-size:10px;letter-spacing:0}
     .card .v{font-size:16px;margin-top:1px}
@@ -304,7 +306,7 @@ HTML = r"""<!DOCTYPE html>
     .panel{margin:0 12px 12px;padding:10px 10px 8px;border-radius:10px}
     .panel h2{font-size:14px}
     .panel p.note{font-size:10.5px;line-height:1.6;margin:2px 0 8px}
-    .tbs{max-height:320px;border-radius:8px}
+    .tbs{max-height:320px;border-radius:8px;width:100%;max-width:100%;overflow-x:auto}
     table.tb{font-size:11px}
     table.tb th{font-size:10.5px;padding:6px 7px}
     table.tb td{padding:5px 7px}
@@ -415,7 +417,7 @@ DATA.launches.forEach(x => {
     '<td class="grp">' + x.grp + '</td><td class="num">' + x.bjt + '</td>' +
     '<td class="rk">' + x.rocket + '</td>' +
     '<td class="dv">' + (x.dev || '—') + '</td>' +
-    '<td>' + x.site_s + '</td>' +
+    '<td class="st">' + x.site_s + '</td>' +
     '<td class="c">' + (x.n > 0 ? x.n : '<span style="color:#a05a44;font-size:12px">待编目</span>') + '</td><td class="mono">' + (x.cospar || '—') + '</td>' +
     '<td class="c">' + (x.plane || '—') + '</td>' +
     '<td>' + pills + '</td>';
@@ -886,6 +888,7 @@ resize();
   })();
 })();
 </script>
+
 </body>
 </html>
 """
