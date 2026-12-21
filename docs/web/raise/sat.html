@@ -60,7 +60,7 @@ async function load(){
   try {
     const r = await fetch("/api/sat_hist?norad=" + m[1]);
     if (r.status === 404) { fail("暂无这颗卫星（NORAD " + m[1] + "）的爬升历史。<br>" +
-      "数据目前覆盖千帆与国网低轨共 443 颗；高轨卫星不适用爬升图。"); return; }
+      "数据目前覆盖千帆星座与中国星网（低轨）的在编卫星；高轨/试验星不适用爬升图。"); return; }
     if (!r.ok) throw new Error("HTTP " + r.status);
     H = await r.json();
   } catch (e) { fail("加载失败：" + e.message); return; }

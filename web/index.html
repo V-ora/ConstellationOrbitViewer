@@ -3126,6 +3126,9 @@ async function boot() {
       S._raiseBatchKey = _u;
       const _f = document.getElementById("raiseFrame");
       if (_f) _f.src = _u;
+      // 2026-12-21 复查 P2：设了 batchFilter 后要先 propagateAll 重算 S.visible，
+      // 否则左侧列表还是 loadAll 的全量 533 颗，与左栏「组次资料 14+4 颗」对不上。
+      try { propagateAll(new Date(S.simTime)); } catch (e) { }
       updateList(true);
     } catch (e) { console.warn("恢复组次失败", e); }
     S._bootBatch = null;
