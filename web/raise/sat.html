@@ -103,7 +103,7 @@ function render(){
   if (H.target) chips += "<span class='chip'>工作轨道 <b>" + H.target.toFixed(1) + " km</b></span>";
   if (rd != null) chips += "<span class='chip " + (ok ? "ok" : "rising") + "'>" +
     (ok ? "已抵达工作轨道" : "进入工作轨道高度") + " <b>" + esc(fmtDate(tToDate(rd))) + "</b></span>";
-  else if (daysSinceLaunch > 365) chips += "<span class='chip stuck'>未正常升轨（发射已 " + Math.round(daysSinceLaunch) + " 天）</span>";
+  else if (daysSinceLaunch > 365) chips += "<span class='chip stuck'>抬升中止（发射已 " + Math.round(daysSinceLaunch) + " 天）</span>";
   else chips += "<span class='chip rising'>爬升中</span>";
   $("stats").innerHTML = chips;
 
