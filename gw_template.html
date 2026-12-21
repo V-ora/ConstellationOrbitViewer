@@ -548,8 +548,6 @@ cv.addEventListener('wheel', e => {
 
 document.getElementById('b0').onclick = e => { SHOW[0] = !SHOW[0]; e.target.classList.toggle('on', SHOW[0]); draw(); };
 document.getElementById('b1').onclick = e => { SHOW[1] = !SHOW[1]; e.target.classList.toggle('on', SHOW[1]); draw(); };
-const b2 = document.getElementById('b2');
-b2.onclick = () => { onlyLast = !onlyLast; b2.classList.toggle('on', onlyLast); draw(); };
 const b3 = document.getElementById('b3');
 b3.onclick = () => { showLaunch = !showLaunch; b3.classList.toggle('on', showLaunch); draw(); };
 const b4 = document.getElementById('b4');

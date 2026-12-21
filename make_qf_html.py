@@ -773,8 +773,6 @@ cv.addEventListener('wheel', e => {
   draw();
 }, { passive: false });
 
-const b2 = document.getElementById('b2');
-b2.onclick = () => { onlyLast = !onlyLast; b2.classList.toggle('on', onlyLast); draw(); };
 const b3 = document.getElementById('b3');
 b3.onclick = () => { showLaunch = !showLaunch; b3.classList.toggle('on', showLaunch); draw(); };
 const b4 = document.getElementById('b4');

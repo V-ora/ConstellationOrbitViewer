@@ -443,6 +443,34 @@
       placeTip(tipEl, e.clientX, e.clientY);
     }
   });
+/* 滚轮缩放时间轴（与大图同手感：以鼠标位置为中心，1.18 倍/格）+ 双击复位 */
+  bpCv.addEventListener('wheel', function (e) {
+    var g = BP.geom;
+    if (!g || !BP.slim) return;
+    e.preventDefault();
+    var r = bpCv.getBoundingClientRect();
+    var mx = e.clientX - r.left;
+    var f = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+    var full = BP.slim[1] - BP.slim[0];
+    var minW = Math.max(2, full * 0.04);
+    var t = g.t0 + (mx - g.L) / g.pw * (g.t1 - g.t0);
+    var nw = (BP.tmax - BP.tmin) * f;
+    nw = Math.max(minW, Math.min(full, nw));
+    var ratio = (BP.tmax - BP.tmin) > 0 ? (t - BP.tmin) / (BP.tmax - BP.tmin) : 0.5;
+    ratio = Math.max(0, Math.min(1, ratio));
+    BP.tmin = t - nw * ratio;
+    BP.tmax = t + nw * (1 - ratio);
+    bpClampT();
+    bpDraw();
+  }, { passive: false });
+
+  bpCv.addEventListener('dblclick', function () {
+    if (!BP.slim) return;
+    BP.tmin = BP.slim[0];
+    BP.tmax = BP.slim[1];
+    bpDraw();
+  });
+
   bpCv.addEventListener('mouseleave', function () {
     BP.hoverT = null; BP.hoverS = null; if (tipEl) tipEl.style.display = 'none'; bpDraw();
   });
