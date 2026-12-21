@@ -951,6 +951,10 @@ function resize() {
   // 一块死高的板，屏幕一半是图、另一半是空白。
   const h = _MOBILE ? Math.max(340, Math.min(560, Math.round(window.innerHeight * 0.58)))
                     : Math.max(520, Math.min(980, w * 0.52));
+  // 2026-12-21 修：原来只设 style.height，没设 style.width ——
+  // cv.width 已经是 w*dpr（手机 DPR=3 就是 3 倍），CSS 宽度缺省按缓冲宽度显示，
+  // 于是手机上整张图被放大 3 倍、坐标轴巨大、曲线挤成一团。桌面 DPR=1 所以一直没暴露。
+  cv.style.width = w + 'px';
   cv.style.height = h + 'px';
   cv.width = w * dpr; cv.height = h * dpr;
   W = w; H = h;

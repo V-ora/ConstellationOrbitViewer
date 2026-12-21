@@ -2352,6 +2352,11 @@ function obsRowStyle(s) {
 function renderObsNow() {
   const box = $("#pvNow"), note = $("#pvNowNote");
   if (!box) return;
+  // 2026-12-21 修：恢复会话时 OBS.lat/lon 从 localStorage 回来了，但 OBS.geom 没算，
+  // 于是「此刻头顶」一直是空壳（「未来过境」只用 lat 就出了结果，看着像过境全跑到那栏去了）。
+  if (OBS.lat != null && !OBS.geom) {
+    try { OBS.geom = observerEcef(OBS.lat, OBS.lon, 0); } catch (e) { }
+  }
   if (OBS.lat == null || !OBS.geom) {
     box.innerHTML = "<div class='pv-empty'>填入观测点经纬度后，这里显示此刻仰角高于设定值的卫星。</div>";
     note.textContent = ""; return;
@@ -2702,7 +2707,15 @@ function pgDrawOne(cvId, d, color, label) {
   }
 
   // 阶梯线
-  g.strokeStyle = color; g.lineWidth = 2.4; g.lineJoin = 'round';
+  // 2026-12-21：颜色可以传数组 → 用线性渐变，线本身仍是一条
+  if (Array.isArray(color)) {
+    const gr = g.createLinearGradient(L, 0, L + pw, 0);
+    color.forEach((c, i) => gr.addColorStop(color.length === 1 ? 0 : i / (color.length - 1), c));
+    g.strokeStyle = gr;
+  } else {
+    g.strokeStyle = color;
+  }
+  g.lineWidth = 2.4; g.lineJoin = 'round';
   g.beginPath();
   let prevY = null;
   rows.forEach((r, i) => {
@@ -2718,15 +2731,17 @@ function pgDrawOne(cvId, d, color, label) {
   const last = rows[rows.length - 1];
   const lx = X(Date.parse(last.date + 'T00:00:00Z'));
   const ly = Y(perMode ? last.n : last.cum);
-  g.fillStyle = color; g.beginPath(); g.arc(lx, ly, 4, 0, 6.2832); g.fill();
+  g.fillStyle = Array.isArray(color) ? color[color.length - 1] : color;
+  g.beginPath(); g.arc(lx, ly, 4, 0, 6.2832); g.fill();
   g.textAlign = 'right'; g.textBaseline = 'top';
-  g.fillStyle = color; g.font = 'bold 13px system-ui';
+  g.fillStyle = Array.isArray(color) ? color[color.length - 1] : color;
+  g.font = 'bold 13px system-ui';
   g.fillText(perMode ? (last.n + ' \u9897/\u6b21') : (last.cum + ' \u9897'), L + pw - 2, T + 2);
 }
 
 function pgDraw() {
   pgDrawOne('pgCvQf', PG.data && PG.data.qianfan, '#22c55e', '\u5343\u5e06\u661f\u5ea7');
-  pgDrawOne('pgCvGw', PG.data && PG.data.gw, '#3b9dff', '\u4e2d\u56fd\u661f\u7f51');
+  pgDrawOne('pgCvGw', PG.data && PG.data.gw, ['#ef4444', '#2563eb'], '\u4e2d\u56fd\u661f\u7f51');
   const note = document.getElementById('pgNote');
   if (note) {
     note.textContent = '当前为「累计在轨」：每次发射后阶梯上升，数值是编目里当前仍在轨的卫星累计。';
