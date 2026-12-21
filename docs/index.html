@@ -148,7 +148,8 @@ main.vraise #cv3d,main.vraise #cv2d{display:none}
 /* 爬升图视图：彻底隐藏轨迹/覆盖圆按钮排——跟随选中/适配视野只对 3D/2D 有意义，
    爬升图里出现只会叠在页面上碍事（用户反馈 2026-09-30） */
 main.vraise #vlabel{display:none}
-#raiseBar{left:auto;display:none;gap:6px;align-items:center}
+#raiseBar{display:none;gap:6px;align-items:center}
+  #raiseBar .grow{flex:1}
 main.vraise #hud{display:none}
 main{cursor:grab}
 main.dragging{cursor:grabbing}
@@ -368,17 +369,16 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
   <main id="stage" role="tabpanel" aria-label="轨道视图">
     <canvas id="cv3d"></canvas>
     <canvas id="cv2d"></canvas>
-    <iframe id="raiseFrame" title="轨道爬升图" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff"></iframe>
-    <!-- 单星爬升图时的返回按钮（左上角）：点一下回到发射任务表 + 总览大图 -->
-    <div class="overlay" id="raiseBack" style="display:none;left:12px;top:12px;right:auto;pointer-events:auto">
-      <button class="btn sm" id="raiseBackBtn" title="退出单星爬升图，回到发射任务表与总览大图">← 返回</button>
-    </div>
-    <div class="overlay" id="raiseBar" style="display:none;right:12px;top:12px;left:auto;pointer-events:auto">
+    <!-- 顶部工具条：占 44px 真实高度，iframe 从它下面开始，不再遮挡图表内容 -->
+    <div class="overlay" id="raiseBar" style="display:none;top:0;left:0;right:0;height:44px;padding:0 12px;background:#fff;border-bottom:1px solid var(--line);pointer-events:auto;z-index:9">
+      <button class="btn sm" id="raiseBackBtn" style="display:none" title="退出单星爬升图，回到发射任务表与总览大图">← 返回</button>
       <button class="btn sm on" data-r="qianfan">千帆</button>
       <button class="btn sm" data-r="gw">星网</button>
       <button class="btn sm" data-r="sel" id="raiseSelBtn" style="display:none">选中星</button>
-      <span style="color:var(--muted);font-size:11px;margin-left:6px">历史曲线为当时分析快照，实时位置请回 3D / 2D 视图</span>
+      <span class="grow"></span>
+      <span style="color:var(--muted);font-size:11px">历史曲线为当时分析快照，实时位置请回 3D / 2D 视图</span>
     </div>
+    <iframe id="raiseFrame" title="轨道爬升图" style="position:absolute;top:44px;left:0;right:0;bottom:0;width:100%;height:auto;border:0;display:none;background:#fff"></iframe>
     <div class="overlay" id="hud"></div>
     <div class="overlay" id="banner"></div>
     <div class="overlay" id="updBar" title="点击立即刷新">🔄 程序已更新，点击这里刷新页面使用新版</div>
@@ -2065,7 +2065,7 @@ const RAISE_SRC = {
 // 从「单星爬升图」退回「发射任务表 + 总览大图」（2026-12-21 用户要求）
 function exitRaiseSel() {
   S._raiseSelNorad = null;
-  const back = $("#raiseBack");
+  const back = $("#raiseBackBtn");
   if (back) back.style.display = "none";
   const btn = $("#raiseSelBtn");
   if (btn) btn.style.display = "none";
@@ -2083,7 +2083,7 @@ function loadRaiseSel() {
   const btn = $("#raiseSelBtn");
   btn.style.display = "";
   // 左上角「← 返回」：单星图时出现（2026-12-21）
-  const back = $("#raiseBack");
+  const back = $("#raiseBackBtn");
   if (back) back.style.display = "";
   const nm = String(s.name || ("NORAD " + s.norad));
   btn.textContent = "★ " + (nm.length > 12 ? nm.slice(0, 11) + "…" : nm);
@@ -2116,7 +2116,7 @@ function updateRaiseForSel() {
   if (!S.selected) {
     btn.style.display = "none";
     S._raiseSelNorad = null;
-    const rb = $("#raiseBack"); if (rb) rb.style.display = "none";   // 取消选中 → 也收起「← 返回」
+    const rb = $("#raiseBackBtn"); if (rb) rb.style.display = "none";   // 取消选中 → 也收起「← 返回」
     return;
   }
   if (S.view === "raise") loadRaiseSel();
@@ -2719,7 +2719,7 @@ function bindUI() {
     $("#raiseBar").style.display = (v === "raise") ? "flex" : "none";
     // 「← 返回」只在「爬升图视图 + 当前是单星图」时出现，切走其他视图要一起藏掉
     (function () {
-      const rb = $("#raiseBack");
+      const rb = $("#raiseBackBtn");
       if (rb) rb.style.display = (v === "raise" && S._raiseSelNorad) ? "" : "none";
     })();
     if (v === "raise") {
@@ -2760,7 +2760,7 @@ function bindUI() {
     const b = e.target.closest("button[data-r]"); if (!b) return;
     if (b.dataset.r === "sel") { loadRaiseSel(); return; }
     for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) x.classList.toggle("on", x === b);
-    const _back = $("#raiseBack");
+    const _back = $("#raiseBackBtn");
   if (_back) _back.style.display = "none";
   $("#raiseFrame").src = RAISE_SRC[b.dataset.r] || RAISE_SRC.qianfan;
   });
