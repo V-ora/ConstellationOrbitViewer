@@ -1941,11 +1941,13 @@ function showStCredModal(hint) {
 
 function updateList(rebuild) {
   const box = $("#list");
-  // 2026-12-21 用户要求：按「发射顺序」排，而不是按组号。
-  // 组号是按任务编号给的，实际发射日期未必与组号一致
-  //（例：极轨26组 2026-09-16 发射，极轨21组 2026-11-03 发射，21 在 26 之后）。
-  // 先比发射日期，同一天（同一批）再按名字里的 A/B/C 顺序。
+  // 2026-12-21 用户要求：**按星座分开排**——千帆整体在前、星网整体在后，
+// 各自内部再按发射顺序（先发射日，同批按名字里的 A/B/C）。
+  const GROUP_RANK = { qianfan: 0, gw: 1 };
   const arr = S.visible.slice().sort((a, b) => {
+    const ga = GROUP_RANK[a.group] != null ? GROUP_RANK[a.group] : 9;
+    const gb = GROUP_RANK[b.group] != null ? GROUP_RANK[b.group] : 9;
+    if (ga !== gb) return ga - gb;
     const da = a.launchDate || "9999-99-99";
     const db = b.launchDate || "9999-99-99";
     if (da !== db) return da < db ? -1 : 1;
