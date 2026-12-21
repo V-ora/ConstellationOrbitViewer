@@ -2776,6 +2776,32 @@ function bindUI() {
     if (v === "2d") CTX2D = null;
   };
   S.setView = setView;
+  // 2026-12-21 复查：hash 路由原来只在首次加载生效，页面内改 #raise/batch 之类的
+  // 分享链接不会切视图（用户点书签/手改地址栏会以为坏了）。这里补 hashchange。
+  if (!window._hashChangeHooked) {
+    window._hashChangeHooked = true;
+    window.addEventListener("hashchange", () => {
+      const h = location.hash || "";
+      if (!S.setView) return;
+      const mb = h.match(/raise\/batch\/([A-Za-z0-9_-]+)\/([A-Za-z0-9-]+)/i);
+      if (mb) {
+        S.batchFilter = { group: mb[1], batch: mb[2] };
+        S.enabled[mb[1]] = true;
+        S.setView("raise");
+        const u = (RAISE_SRC[mb[1]] || RAISE_SRC.qianfan) + "?batch=" + encodeURIComponent(mb[2]);
+        S._raiseBatchKey = u;
+        const f = document.getElementById("raiseFrame");
+        if (f) f.src = u;
+        try { updateList(true); } catch (e) { }
+        return;
+      }
+      if (/prog/i.test(h)) { S.setView("prog"); return; }
+      if (/pass/i.test(h)) { S.setView("pass"); return; }
+      if (/2d/i.test(h)) { S.setView("2d"); return; }
+      if (/3d/i.test(h)) { S.setView("3d"); return; }
+      if (/raise/i.test(h)) { S.setView("raise"); }
+    });
+  }
   // 给 mobile.js 的双指捏合用（它管不到这里的闭包）
   S.zoom2D = zoom2D; S.pan2D = pan2D; S.reset2D = reset2D;
   $("#viewSeg").addEventListener("click", (e) => {
