@@ -230,7 +230,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
   #progView .pg-head .pg-kpi b{color:var(--text);font-size:14px}
 #passView{position:absolute;inset:0;background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default}
 #passView.on{display:block}
-#passView .pv-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}
+#passView .pv-wrap{padding:15px 20px 28px;max-width:1680px;margin:0 auto}   /* 2026-12-21 复查：1220px 太窄，两栏各 583px 装不下过境行，右侧时间被裁 */
 #passView h2{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:7px}
 #passView .pv-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.65}
 #passView .pv-sub b{color:var(--accent)}
@@ -250,16 +250,17 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
 /* 列宽自适应容器（左/右栏常占走 620px，中间只有 ~660px）：340px 以下自动并成一列，
    不依赖媒体查询，避免窄窗口下两列被挤到横向溢出 */
-#passView .pv-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-top:13px}
+#passView .pv-body{display:grid;grid-template-columns:1fr;gap:12px;margin-top:13px}   /* 2026-12-21 复查：两栏各 583px 装不下过境行（时间被裁），改上下单栏全宽 */
 #passView .pv-col{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:110px;min-width:0}
 #passView .pv-col h3{margin:0 0 9px;font-size:13.5px;display:flex;align-items:center;gap:8px}
 #passView .pv-col h3 .r{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
 #passView .pv-list{display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto;overflow-x:hidden}
+#passView .pv-list .pv-row{width:100%;box-sizing:border-box}   /* 2026-12-21 复查：flex column 下没撑满，导致时间列被裁 */
 #passView .pv-row{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px;min-width:0;overflow:hidden}
 #passView .pv-row.now{border-color:#f0b429;background:#fffaef}
 #passView .pv-row .nm{flex:1 1 auto;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #passView .pv-row .mt{flex:0 1 auto;min-width:0;max-width:42%;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#passView .pv-row .rt{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:110px}
+#passView .pv-row .rt{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #passView .pv-row .rt b{font-size:13px}
 #passView .pv-row .rt .mt2{display:block;font-size:11px;color:var(--muted);line-height:1.3}
 #passView .pv-row[data-norad]{cursor:pointer}
@@ -2457,7 +2458,6 @@ function renderPassList() {
     return "<div class='pv-row" + (live ? " now" : "") + "' data-norad='" + esc(p.sat.norad) +
       "' style='border-left:3px solid " + st.col + "'>" +
       "<span class='nm'>" + esc(p.sat.name) + "</span>" +
-      "<span class='mt'>" + esc(st.label) + " · " + num(p.sat.alt, 0) + " km</span>" +
       "<span class='rt'><b>" + when + "</b><span class='mt2'>" + num(p.maxEl, 1) + "° · " +
       mins + " 分</span></span></div>";
   }).join("");
