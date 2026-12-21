@@ -365,9 +365,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div class="overlay" id="banner"></div>
     <div class="overlay" id="updBar" title="点击立即刷新">🔄 程序已更新，点击这里刷新页面使用新版</div>
     <div class="overlay" id="vlabel">
-      <button class="btn sm" id="btnTrail">轨迹：关</button>
-      <button class="btn sm" id="btnCover">覆盖圆：关</button>
-      <select class="btn sm" id="coverEl" title="覆盖圆按这个最低仰角计算；与「过境预报」共用同一个取值（默认 10°）"></select>
       <button class="btn sm" id="btnFollow">跟随选中：关</button>
       <button class="btn sm" id="btnFit" title="自动调整视野，把当前可见卫星全部装进来">适配视野</button>
     </div>
@@ -1065,8 +1062,6 @@ function setBatchFocus(g, bk) {
   else {
     S.batchFilter = { group: g, batch: bk };
     S.enabled[g] = true;
-    // 聚焦时自动开轨迹，凸显这一组次的轨道形态（一批最多十几颗，不会超轨迹上限）
-    if (!S.trailOn) $("#btnTrail").click();
   }
   propagateAll(new Date(S.simTime));
   updateList(true);
@@ -1114,16 +1109,7 @@ function renderBatchBar() {
 // 轨迹/覆盖圆开关只在「有上下文」时出现：选中某颗星或聚焦某组次（用户要求 2026-09-29）。
 // 看全部卫星时隐藏开关并自动复位——473 颗全画圈画线太杂，而且按钮藏着但状态开着会让人困惑。
 function updateVlabel() {
-  const scoped = !!(S.selected || S.batchFilter);
-  const bt = $("#btnTrail"), bc = $("#btnCover"), be = $("#coverEl");
-  if (bt) bt.style.display = scoped ? "" : "none";
-  if (bc) bc.style.display = scoped ? "" : "none";
-  if (be) be.style.display = scoped ? "" : "none";
-  if (!scoped && (S.trailOn || S.coverOn)) {
-    S.trailOn = false; S.coverOn = false;
-    if (bt) bt.textContent = "轨迹：关";
-    if (bc) bc.textContent = "覆盖圆：关";
-  }
+  // 2026-12-21：轨迹 / 覆盖圆两个开关已移除（用户口径：都不用），这里不再需要显隐控制。
 }
 
 // 组次聚焦时，左栏「星座数据源」位置切换为该组的任务资料（用户要求 2026-09-29）：
@@ -2735,7 +2721,6 @@ function bindUI() {
   }
   $("#pvMinEl").addEventListener("change", (e) => {
     OBS.minEl = Number(e.target.value); OBS.passes = []; obsSave(); renderObsNow(); renderPassList();
-    if (covSel) covSel.value = String(OBS.minEl);   // 同步「覆盖圆」那一处控件
   });
   $("#pvScope").addEventListener("change", (e) => {
     OBS.scope = e.target.value; OBS.passes = []; obsSave(); renderObsNow(); renderPassList();
@@ -2745,18 +2730,7 @@ function bindUI() {
   });
   obsRestore();
   $("#pvMinEl").value = String(OBS.minEl);
-  // 覆盖圆的最低仰角：与「过境预报」共用 OBS.minEl，两处控件互相同步（口径统一）。
-  // 用 var 声明以便上面那个 handler 提前引用（hoisting）。
-  var covSel = $("#coverEl");
-  if (covSel) {
-    covSel.innerHTML = OBS_MINEL.map((v) => '<option value="' + v + '">≥' + v + '°</option>').join("");
-    covSel.value = String(OBS.minEl);
-    covSel.addEventListener("change", (e) => {
-      OBS.minEl = Number(e.target.value); OBS.passes = []; obsSave();
-      $("#pvMinEl").value = String(OBS.minEl);
-      renderObsNow(); renderPassList();
-    });
-  }
+  // 2026-12-21：覆盖圆开关已移除，这里不再有 coverEl 需要联动（最低仰角仍由「过境预报」的 pvMinEl 控制）
   $("#pvScope").value = OBS.scope;
   $("#pvHours").value = String(OBS.hours);
   if (OBS.lat != null) applyObserver(false, true);
@@ -2933,18 +2907,12 @@ function bindUI() {
   });
 
   // 顶部按钮
-  $("#btnTrail").addEventListener("click", () => {
-    S.trailOn = !S.trailOn;
-    $("#btnTrail").textContent = "轨迹：" + (S.trailOn ? "开" : "关");
-    if (S.trailOn) seedTrails();   // 立即回推历史，开开关马上能看到线
-  });
   $("#btnQuit").addEventListener("click", async () => {
     if (!confirm("退出星座轨道实时查看器？\n（结束后台服务，卫星推算将停止）")) return;
     // 必须是 POST：服务端只认 POST /quit，这样任意网页的 <img src="…/quit"> 关不掉程序
     try { await fetch("/quit", { method: "POST" }); } catch (e) { }
     document.body.innerHTML = "<div style='display:grid;place-items:center;height:100vh;font:15px/1.8 sans-serif;color:#888;background:#f7f9fc'>程序已退出，可以关闭此标签页了。<br>下次双击 exe 重新打开。</div>";
   });
-  $("#btnCover").addEventListener("click", () => { S.coverOn = !S.coverOn; $("#btnCover").textContent = "覆盖圆：" + (S.coverOn ? "开" : "关"); });
   $("#btnFollow").addEventListener("click", () => {
     S.followOn = !S.followOn;
     $("#btnFollow").textContent = "跟随选中：" + (S.followOn ? "开" : "关");
@@ -3010,7 +2978,6 @@ async function boot() {
     applyObserver(false, true);
   }
   if (S.setView) S.setView(S.view);
-  if (/trail/i.test(location.hash)) { S.trailOn = true; $("#btnTrail").textContent = "轨迹：开"; }
   await loadGroups();
   await loadAll(false);
   updateVlabel();   // 初始无选中/无组次 → 隐藏轨迹/覆盖圆开关
