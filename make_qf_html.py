@@ -234,8 +234,8 @@ HTML = r"""<!DOCTYPE html>
        padding:10px 13px;border-radius:8px;display:none;z-index:50;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.25)}
   #tip b{font-size:13.5px}
   #tip .lv{color:#ffd479;font-weight:bold}
-  .cards{display:flex;gap:12px;flex-wrap:wrap;margin:0 28px 16px}
-  .card{background:#fff;border:1px solid #e2e8f2;border-radius:10px;padding:11px 16px;min-width:150px;
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 28px 16px}
+  .card{background:#fff;border:1px solid #e2e8f2;border-radius:10px;padding:9px 14px;min-width:0;
         box-shadow:0 2px 12px rgba(20,40,80,.06)}
   .card .k{font-size:12px;color:#6b7a94;letter-spacing:.4px}
   .card .v{font-size:22px;font-weight:700;margin-top:3px}
@@ -250,7 +250,7 @@ HTML = r"""<!DOCTYPE html>
   .panel h2{font-size:16px;margin:2px 0 3px;font-weight:700}
   .panel p.note{font-size:12.5px;color:#6b7a94;margin:2px 0 10px;line-height:1.7}
   .panel p.note em{font-style:normal;font-weight:bold;color:#2f5597}
-  .tbs{overflow:auto;max-height:520px}
+  .tbs{overflow:auto;max-height:400px}
   table.tb{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:2px}
   table.tb th{background:#f0f4fa;color:#41506b;font-weight:700;text-align:left;padding:8px 9px;
     border-bottom:1px solid #e2e8f2;white-space:nowrap}
