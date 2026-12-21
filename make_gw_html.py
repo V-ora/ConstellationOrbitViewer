@@ -149,6 +149,10 @@ STATUS_ORDER = [S_OK, S_CLIMB, S_PARK, S_STOP]
 STATUS_CLASS = {S_OK: 'green', S_CLIMB: 'red', S_PARK: 'amber', S_STOP: 'grey'}
 REACHED = (S_OK,)
 
+# 「抬升中止」要求发射至少这么多天：入轨后先停泊几周再抬升是正常流程，
+# 不足这个天数的稳定低轨批次归入「入轨停泊」，不能算中止（2026-12-21）
+STOP_MIN_DAYS = 45
+
 sats = []
 for norad, e in H['sats'].items():
     if e.get('src') != 'gw' or not e.get('pts'):
@@ -187,9 +191,19 @@ for norad, e in H['sats'].items():
     stable = enough and span14 < 0.6 and abs(cur - a14) < 0.4
     rate30 = (cur - a30) / 30.0
 
+    # ★ 2026-12-21：**刚发射的批次不算「抬升中止」**。
+    #   中止的语义是「等了很久还没抬升」，而入轨后先停泊几天到几周是正常流程。
+    #   上面 enough 只要求「≥5 点、跨度≥7 天」，刚发射 7 天、稳定停在 920 km 的批次
+    #   正好满足 → 全批被判「抬升中止」（低轨31组 2026-284 就是这样被误标 5 颗）。
+    #   这里加一道发射天数门槛：不足 STOP_MIN_DAYS 天一律按「入轨停泊」处理。
+    try:
+        _ld = (NOW.date() - dt.date.fromisoformat(e.get('launch') or '')).days
+    except Exception:
+        _ld = None
+
     if stable and abs(gap) <= TOL:
         st = S_OK
-    elif stable and gap > TOL:
+    elif stable and gap > TOL and (_ld is None or _ld >= STOP_MIN_DAYS):
         st = S_STOP
     elif abs(gap) <= 8.0 or rate30 > 0.005:
         st = S_CLIMB

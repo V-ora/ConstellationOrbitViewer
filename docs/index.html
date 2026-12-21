@@ -201,7 +201,27 @@ main.dragging{cursor:grabbing}
 
 /* ============================= 过境预报（第 4 个视图） ============================= */
 main.vpass #cv3d,main.vpass #cv2d{display:none}
+  main.vprog #cv3d,main.vprog #cv2d{display:none}
+  main.vprog #vlabel,main.vprog #hud,main.vprog #tip{display:none}
 main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
+  /* ---- 组网进度（2026-12-21）：与过境预报同款全屏面板 ---- */
+  #progView{position:absolute;inset:0;background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default}
+  #progView.on{display:block}
+  #progView .pg-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}
+  #progView h2{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:7px}
+  #progView .pg-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.65}
+  #progView .pg-sub b{color:var(--accent)}
+  #progView .pg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+  #progView .pg-kpi{background:var(--panel2,#f7f9fc);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+  #progView .pg-kpi s{display:block;text-decoration:none;color:var(--muted);font-size:11px;margin-bottom:2px}
+  #progView .pg-kpi b{font-size:19px;font-variant-numeric:tabular-nums}
+  #progView .pg-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  #progView canvas{display:block;width:100%;height:clamp(320px,52vh,560px)}
+  #progView .pg-note{color:var(--muted);font-size:11.5px;line-height:1.7;margin-top:9px}
+  #progView .pg-seg{display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap}
+  #progView .pg-seg button{border:1px solid var(--line);background:#fff;border-radius:16px;
+    padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text)}
+  #progView .pg-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #passView{position:absolute;inset:0;background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default}
 #passView.on{display:block}
 #passView .pv-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}
@@ -283,12 +303,13 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
   <header>
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="星座轨道实时查看器"><rect width="32" height="32" rx="7" fill="#2f6fed"/><ellipse cx="16" cy="16" rx="11" ry="5.2" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-30 16 16)"/><circle cx="16" cy="16" r="4.2" fill="#fff"/></svg></div>
-      <div><b>星座轨道实时查看器</b><span>千帆 QIANFAN · 中国星网 GW</span></div>
+      <div><b>星座轨道实时查看器</b><span>千帆星座 · 中国星网</span></div>
     </div>
     <div class="seg" id="viewSeg" role="tablist" aria-label="视图切换">
       <button role="tab" data-v="3d" class="on" aria-selected="true" aria-controls="stage" tabindex="0">3D 地球</button>
       <button role="tab" data-v="2d" aria-selected="false" aria-controls="stage" tabindex="-1">2D 地面轨迹</button>
       <button role="tab" data-v="raise" aria-selected="false" aria-controls="stage" tabindex="-1">轨道爬升图</button>
+      <button role="tab" data-v="prog" aria-selected="false" aria-controls="stage" tabindex="-1">组网进度</button>
       <button role="tab" data-v="pass" aria-selected="false" aria-controls="stage" tabindex="-1">过境预报</button>
     </div>
     <div class="grow"></div>
@@ -363,6 +384,20 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div class="overlay" id="batchBar"></div>
     <div id="batchPanel"></div>
     <div id="obs3d"><div class="pin"></div><div class="lb" id="obs3dLb">观测点</div></div>
+    <section id="progView" aria-label="组网进度">
+      <div class="pg-wrap">
+        <h2>📈 组网进度</h2>
+        <p class="pg-sub">按<b>发射日期</b>累计已入轨的卫星数（阶梯线）。中段若有下沉，是编目里已标注再入的卫星被扣除。</p>
+        <div class="pg-seg" id="pgMetric">
+          <button data-m="cum" class="on">累计在轨</button>
+          <button data-m="per">单次发射颗数</button>
+        </div>
+        <div class="pg-kpis" id="pgKpis"></div>
+        <div class="pg-box"><canvas id="pgCv"></canvas></div>
+        <div class="pg-note" id="pgNote"></div>
+      </div>
+    </section>
+
     <section id="passView" aria-label="过境预报">
       <div class="pv-wrap">
         <h2>🛰 过境预报</h2>
@@ -446,8 +481,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <div class="legend">
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
         <div class="li" title="中国星网按倾角分两个壳层：86.5° 蓝、50° 红；两种颜色都属于中国星网"><span class="dot" style="background:#257ddd"></span><span class="dot" style="background:#ef4444;margin-left:-3px"></span>中国星网 · 86.5°（<b style="color:#257ddd">蓝</b>）/ 50°（<b style="color:#ef4444">红</b>）壳层</div>
-        <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
-        <div class="li" style="margin-top:1px">「抬升中止」＝ 发射超 1 年仍低于 1000 km；其余低于 1000 km 的记「爬升中」（含入轨停泊），≥1000 km 记「工作轨道」（含在轨调整）。</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
@@ -1760,12 +1793,18 @@ function renderGroupCards() {
       if (p.no_tle > 0) kv += "<span>另 <b>" + p.no_tle + "</b> 颗暂无公开根数</span>";
       kv += "<span>历元 <b>" + (p.epoch_max ? p.epoch_max.replace("T", " ").replace("Z", "") : "—") + "</b></span>" +
         "<span class='epoch-age" + (stale ? " old" : "") + "'>数据龄 <b>" + num(age, 2) + "</b> 天</span>";
-      // 星网：按倾角壳层统计
+      // 星网：按倾角壳层统计（86.5° 显示一位小数；50° 保持整数）
       if (g === "gw") {
         const c = {};
         for (const s of (p.sats || [])) if (s.incl != null) { const k = shellOf(s.incl); c[k] = (c[k] || 0) + 1; }
         kv += "<span>" + Object.keys(c).sort().map(k =>
-          "<span class='dot' style='display:inline-block;width:7px;height:7px;background:" + SHELL_CSS[k] + "'></span> " + k + "° <b>" + c[k] + "</b>").join("　") + "</span>";
+          "<span class='dot' style='display:inline-block;width:7px;height:7px;background:" + SHELL_CSS[k] + "'></span> "
+          + (k == 86 ? "86.5" : k) + "° <b>" + c[k] + "</b>").join("　") + "</span>";
+      }
+      // 千帆：单一 89° 壳层（2026-12-21 与星网卡片看齐）。新批次还没进分析表，incl 为空也按 89° 计。
+      if (g === "qianfan") {
+        const n89 = (p.sats || []).filter(s => s.incl == null || s.incl >= 60).length;
+        kv += "<span><span class='dot' style='display:inline-block;width:7px;height:7px;background:#22c55e'></span> 89° <b>" + n89 + "</b></span>";
       }
     }
     d.innerHTML =
@@ -2470,6 +2509,162 @@ function updateObs3d() {
     num(Math.abs(OBS.lon), 1) + "°" + (OBS.lon >= 0 ? "E" : "W");
 }
 
+/* ================= 组网进度（2026-12-21） =================
+   数据来源：内存里已加载的 TLE payload（每颗星 meta 带 batch / batch_date）。
+   · 按 COSPAR 批次聚合，取该批最早日期作为发射日
+   · 只统计「当前在轨」的星（已再入的不进曲线），所以曲线会如实反映净在轨数
+   ============================================================ */
+const PG = { metric: 'cum', data: null };
+
+function pgCollect(group) {
+  const p = (S.payload || {})[group];
+  if (!p || !p.sats) return null;
+  const by = {};
+  for (const r of p.sats) {
+    const m = r.meta || {};
+    const dt = String(m.batch_date || m.launch_date || m.launch_time || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
+    if (m.decay) continue;                       // 已再入不计入在轨曲线
+    const k = String(m.batch || dt);
+    if (!by[k]) by[k] = { date: dt, n: 0 };
+    by[k].n += 1;
+  }
+  const rows = Object.values(by).sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) return null;
+  let acc = 0;
+  for (const r of rows) { acc += r.n; r.cum = acc; }
+  return { rows: rows, total: acc, launches: rows.length };
+}
+
+function pgBuild() {
+  const qf = pgCollect('qianfan');
+  const gw = pgCollect('gw');
+  PG.data = { qianfan: qf, gw: gw };
+  const k = [];
+  for (const [key, label, color] of [['qianfan', '千帆星座', '#22c55e'], ['gw', '中国星网', '#3b9dff']]) {
+    const d = PG.data[key];
+    if (!d) { k.push('<div class="pg-kpi"><s>' + label + '</s><b>—</b></div>'); continue; }
+    k.push('<div class="pg-kpi"><s><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' +
+      color + ';margin-right:5px"></span>' + label + '</s><b>' + d.total + '</b> 颗 · ' + d.launches + ' 次发射</div>');
+  }
+  const el = document.getElementById('pgKpis');
+  if (el) el.innerHTML = k.join('');
+  pgDraw();
+}
+
+function pgDraw() {
+  const cv = document.getElementById('pgCv');
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  const series = [];
+  const COL = { qianfan: '#22c55e', gw: '#3b9dff' };
+  for (const key of ['qianfan', 'gw']) {
+    const d = PG.data && PG.data[key];
+    if (d) series.push({ key: key, rows: d.rows, color: COL[key] });
+  }
+  if (!series.length) {
+    g.fillStyle = '#8a94a6'; g.font = '13px system-ui'; g.textAlign = 'center';
+    g.fillText('正在加载星座数据…', W / 2, H / 2);
+    return;
+  }
+
+  const L = 62, R = 26, T = 18, B = 42;
+  const pw = W - L - R, ph = H - T - B;
+  // 时间范围：所有批次的发射日
+  let t0 = Infinity, t1 = -Infinity;
+  series.forEach(s => s.rows.forEach(r => {
+    const v = Date.parse(r.date + 'T00:00:00Z');
+    if (v < t0) t0 = v;
+    if (v > t1) t1 = v;
+  }));
+  if (!isFinite(t0)) return;
+  if (t1 <= t0) t1 = t0 + 86400000;
+  const padT = (t1 - t0) * 0.02;
+  t0 -= padT; t1 += padT;
+
+  const perMode = PG.metric === 'per';
+  let ymax = 0;
+  series.forEach(s => s.rows.forEach(r => { ymax = Math.max(ymax, perMode ? r.n : r.cum); }));
+  ymax = Math.max(ymax, 1);
+  const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; };
+  const yTop = nice(ymax * 1.08);
+
+  const X = t => L + (t - t0) / (t1 - t0) * pw;
+  const Y = v => T + ph - (v / yTop) * ph;
+
+  // 网格 + 纵轴刻度
+  g.font = '11.5px system-ui'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const v = yTop * i / 4, y = Y(v);
+    g.strokeStyle = '#eef2f7'; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillStyle = '#8a94a6'; g.textAlign = 'right';
+    g.fillText(Math.round(v), L - 8, y);
+  }
+  // 横轴日期
+  const NT = Math.min(7, Math.max(3, Math.floor(pw / 110)));
+  g.textBaseline = 'top';
+  for (let i = 0; i <= NT; i++) {
+    const t = t0 + (t1 - t0) * i / NT, x = X(t);
+    g.strokeStyle = '#f4f7fa'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
+    const dd = new Date(t);
+    g.fillStyle = '#8a94a6';
+    g.textAlign = i === 0 ? 'left' : (i === NT ? 'right' : 'center');
+    g.fillText((dd.getUTCFullYear()) + '-' + String(dd.getUTCMonth() + 1).padStart(2, '0'),
+      i === 0 ? L : (i === NT ? L + pw : x), T + ph + 9);
+  }
+
+  // 阶梯线
+  series.forEach(s => {
+    g.strokeStyle = s.color; g.lineWidth = 2.2; g.lineJoin = 'round';
+    g.beginPath();
+    let started = false, prevY = null, prevX = null;
+    s.rows.forEach(r => {
+      const x = X(Date.parse(r.date + 'T00:00:00Z'));
+      const v = perMode ? r.n : r.cum;
+      const y = Y(v);
+      if (!started) { g.moveTo(x, Y(0)); g.lineTo(x, y); started = true; }
+      else { g.lineTo(x, prevY); g.lineTo(x, y); }
+      prevY = y; prevX = x;
+    });
+    g.stroke();
+    // 末端标注数值
+    if (s.rows.length) {
+      const last = s.rows[s.rows.length - 1];
+      const lx = X(Date.parse(last.date + 'T00:00:00Z'));
+      const ly = Y(perMode ? last.n : last.cum);
+      g.fillStyle = s.color; g.beginPath(); g.arc(lx, ly, 3.4, 0, 6.2832); g.fill();
+    }
+  });
+
+  // 图例
+  g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '12.5px system-ui';
+  let lx = L + 6, ly = T + 10;
+  series.forEach(s => {
+    g.fillStyle = s.color; g.beginPath(); g.arc(lx + 5, ly, 5, 0, 6.2832); g.fill();
+    const label = s.key === 'qianfan' ? '千帆星座' : '中国星网';
+    g.fillStyle = '#4a5563';
+    g.fillText(label, lx + 15, ly);
+    lx += 15 + g.measureText(label).width + 22;
+  });
+  const note = document.getElementById('pgNote');
+  if (note) {
+    note.textContent = perMode
+      ? '当前为「单次发射颗数」：柱状高低＝这一发打上去多少颗。'
+      : '当前为「累计在轨」：每次发射后阶梯上升；数值为编目里当前仍在轨的卫星累计。';
+  }
+}
+
+function pgRender() {
+  pgBuild();
+}
+
 function bindUI() {
   // 视图切换
   const setView = (v) => {
@@ -2486,6 +2681,10 @@ function bindUI() {
     $("#stage").classList.toggle("v2d", v === "2d");
     $("#stage").classList.toggle("vraise", v === "raise");
     $("#stage").classList.toggle("vpass", v === "pass");
+    $("#stage").classList.toggle("vprog", v === "prog");
+    const pgv = $("#progView");
+    if (pgv) pgv.classList.toggle("on", v === "prog");
+    if (v === "prog") pgRender();
     const pv = $("#passView");
     if (pv) pv.classList.toggle("on", v === "pass");
     if (v !== "2d") OBS.pick = false;
@@ -2643,6 +2842,14 @@ function bindUI() {
     const p = { all: [0, 40000], raise: [0, 999], stuck: [0, 999], work: [1000, 40000] }[S.preset];
     $("#altMin").value = p[0]; $("#altMax").value = p[1];
     applyFilters();
+  });
+
+  const pgm = document.getElementById('pgMetric');
+  if (pgm) pgm.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-m]'); if (!b) return;
+    PG.metric = b.dataset.m;
+    for (const x of pgm.children) x.classList.toggle('on', x === b);
+    pgDraw();
   });
 
   // 列表选中
