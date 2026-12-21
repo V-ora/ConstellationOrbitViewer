@@ -431,8 +431,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <h3>图例与说明</h3>
       <div class="legend">
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
-        <div class="li"><span class="dot" style="background:#257ddd"></span>星网 GW · 86.5° 壳层</div>
-        <div class="li"><span class="dot" style="background:#ef4444"></span>星网 GW · 50° 壳层</div>
+        <div class="li" title="中国星网按倾角分两个壳层：86.5° 蓝、50° 红；两种颜色都属于中国星网"><span class="dot" style="background:#257ddd"></span><span class="dot" style="background:#ef4444;margin-left:-3px"></span>中国星网 · 86.5°（<b style="color:#257ddd">蓝</b>）/ 50°（<b style="color:#ef4444">红</b>）壳层</div>
         <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
         <div class="li" style="margin-top:1px">「未正常升轨」＝ 发射超 1 年仍低于 1000 km，否则记「爬升中」。</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
@@ -475,7 +474,7 @@ const RGBA = {
   gw_50: [239, 68, 68],
   gw_86: [37, 125, 225],
 };
-const SHELL_COLORS = { 50: [34, 197, 94], 86: [37, 125, 225] };   // 倾角壳层 → RGB
+const SHELL_COLORS = { 50: [239, 68, 68], 86: [37, 125, 225] };   // 倾角壳层 → RGB（50° 红 / 86.5° 蓝，与 RGBA 的 gw_50/gw_86 一致）
 const SHELL_CSS = { 50: "#ef4444", 86: "#257ddd" };
 function shellOf(incl) { return (incl != null && incl < 70) ? 50 : 86; }
 
@@ -876,7 +875,7 @@ function buildSats() {
         color: RGBA[g] || [80, 80, 80],
         satrec: null, ok: false, trail: [], lastTrail: -1e18,
       };
-      // 星网低轨按倾角壳层差分上色（50° 绿 / 86.5° 蓝）
+      // 星网低轨按倾角壳层差分上色（2026-12-21：50° 红 / 86.5° 蓝，两者都属于中国星网）
       if (g === "gw" && r.incl != null) {
         s.shell = shellOf(r.incl);
         s.color = SHELL_COLORS[s.shell] || s.color;

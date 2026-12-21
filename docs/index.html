@@ -2,18 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 532 颗（千帆 275 · 星网低轨 257）。免安装，浏览器直接看，手机也能开。">
+<meta name="description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 533 颗（千帆 275 · 星网低轨 258）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星座轨道实时查看器">
 <meta property="og:title" content="星座轨道实时查看器 · 千帆 / 中国星网">
-<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 532 颗（千帆 275 · 星网低轨 257）。免安装，浏览器直接看，手机也能开。">
+<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 533 颗（千帆 275 · 星网低轨 258）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:url" content="https://v-ora.github.io/ConstellationOrbitViewer/">
 <meta property="og:image" content="https://v-ora.github.io/ConstellationOrbitViewer/og.png">
 <meta property="og:image:width" content="1570">
 <meta property="og:image:height" content="838">
 <meta property="og:image:alt" content="星座轨道实时查看器 · 3D 地球视图">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.__COV_STATIC__={"date":"2026-12-21","counts":{"qianfan":275,"gw":257},"total":532};</script>
+<script>window.__COV_STATIC__={"date":"2026-12-21","counts":{"qianfan":275,"gw":258},"total":533};</script>
 <script src="pages_shim.js"></script>
 
 <!-- 图标：与 assets/logo.svg 同一套设计（蓝色圆角方块 + 白色轨道环 + 白点），内联成 data URI，
@@ -445,8 +445,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <h3>图例与说明</h3>
       <div class="legend">
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
-        <div class="li"><span class="dot" style="background:#257ddd"></span>星网 GW · 86.5° 壳层</div>
-        <div class="li"><span class="dot" style="background:#ef4444"></span>星网 GW · 50° 壳层</div>
+        <div class="li" title="中国星网按倾角分两个壳层：86.5° 蓝、50° 红；两种颜色都属于中国星网"><span class="dot" style="background:#257ddd"></span><span class="dot" style="background:#ef4444;margin-left:-3px"></span>中国星网 · 86.5°（<b style="color:#257ddd">蓝</b>）/ 50°（<b style="color:#ef4444">红</b>）壳层</div>
         <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
         <div class="li" style="margin-top:1px">「未正常升轨」＝ 发射超 1 年仍低于 1000 km，否则记「爬升中」。</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
@@ -489,7 +488,7 @@ const RGBA = {
   gw_50: [239, 68, 68],
   gw_86: [37, 125, 225],
 };
-const SHELL_COLORS = { 50: [34, 197, 94], 86: [37, 125, 225] };   // 倾角壳层 → RGB
+const SHELL_COLORS = { 50: [239, 68, 68], 86: [37, 125, 225] };   // 倾角壳层 → RGB（50° 红 / 86.5° 蓝，与 RGBA 的 gw_50/gw_86 一致）
 const SHELL_CSS = { 50: "#ef4444", 86: "#257ddd" };
 function shellOf(incl) { return (incl != null && incl < 70) ? 50 : 86; }
 
@@ -890,7 +889,7 @@ function buildSats() {
         color: RGBA[g] || [80, 80, 80],
         satrec: null, ok: false, trail: [], lastTrail: -1e18,
       };
-      // 星网低轨按倾角壳层差分上色（50° 绿 / 86.5° 蓝）
+      // 星网低轨按倾角壳层差分上色（2026-12-21：50° 红 / 86.5° 蓝，两者都属于中国星网）
       if (g === "gw" && r.incl != null) {
         s.shell = shellOf(r.incl);
         s.color = SHELL_COLORS[s.shell] || s.color;
