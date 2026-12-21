@@ -394,7 +394,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <section id="progView" aria-label="组网进度">
       <div class="pg-wrap">
         <h2>📈 组网进度</h2>
-        <p class="pg-sub">按<b>发射日期</b>累计已入轨的卫星数（阶梯线）。中段若有下沉，是编目里已标注再入的卫星被扣除。</p>
+        <p class="pg-sub">按<b>发射日期</b>累计当前仍在编的卫星数（阶梯线，只升不降；已再入的整颗不计入）。</p>
         <!-- 2026-12-21 用户要求：千帆与星网各画一张，纵轴独立（叠在一张图上会被数量大的那条压扁） -->
         <div class="pg-block">
           <div class="pg-head">
@@ -1812,7 +1812,7 @@ function renderGroupCards() {
       const stale = age != null && age > 3;
       kv = "<span>在轨 <b>" + p.count + "</b> 颗</span>";
       if (p.no_tle > 0) kv += "<span>另 <b>" + p.no_tle + "</b> 颗暂无公开根数</span>";
-      kv += "<span>历元 <b>" + (p.epoch_max ? p.epoch_max.replace("T", " ").replace("Z", "") : "—") + "</b></span>" +
+      kv += "<span>历元 <b>" + (p.epoch_max ? (p.epoch_max.replace("T", " ").replace("Z", "") + " UTC") : "—") + "</b></span>" +
         "<span class='epoch-age" + (stale ? " old" : "") + "'>数据龄 <b>" + num(age, 2) + "</b> 天</span>";
       // 星网：按倾角壳层统计（86.5° 显示一位小数；50° 保持整数）
       if (g === "gw") {
