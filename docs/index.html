@@ -406,7 +406,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
         <div class="pg-block">
           <div class="pg-head">
-            <span class="pg-dot" style="background:#3b9dff"></span><b>中国星网</b>
+            <span class="pg-dot" style="background:#ef4444"></span><span class="pg-dot" style="background:#2563eb;margin-left:3px"></span><b>中国星网</b>
             <span class="pg-kpi" id="pgKpiGw"></span>
           </div>
           <div class="pg-box"><canvas id="pgCvGw"></canvas></div>
@@ -1778,7 +1778,9 @@ function draw() {
 }
 function drawHUD() {
   const vis = S.visible;
-  const raising = vis.filter(s => s.alt < 1000).length;
+  // 2026-12-21：与列表/悬停同口径（原来按 alt<1000 硬算，和列表的「工作轨道」打架）
+  let raising = 0;
+  vis.forEach(s => { const b = satStatus(s).badge; if (b === "\u722c\u5347\u4e2d" || b === "\u62ac\u5347\u4e2d\u6b62") raising++; });
   const off = S.simTime - Date.now();
   $("#hud").innerHTML =
     "<div><span class='k'>可见卫星</span> <b>" + vis.length + "</b> / " + S.sats.length + "</div>" +
@@ -1981,15 +1983,8 @@ function updateList(rebuild) {
     let badge = "", cls = "";
     if (hasAlt) {
       // 个别卫星不适用高度判定（如技术试验星），由后端给 force_status
-      const _fs = (s.meta || {}).force_status;
-      if (_fs) { badge = _fs; cls = "ok"; }
-      else if (s.alt >= 20000) { badge = "同步轨道"; cls = "ok"; }
-      else if (s.alt >= 1000) { badge = "工作轨道"; cls = "ok"; }
-      // 2026-12-21：曾抵达工作轨道、后来主动降轨/离轨的星（如 QIANFAN-1），
-      // 当前高度虽已掉到 1000 以下，仍按「工作轨道」显示，不算抬升中止。
-      else if (((s.meta || {}).max_alt || 0) >= 1000) { badge = "工作轨道"; cls = "ok"; }
-      else if (s.launchDays != null && s.launchDays > 365) { badge = "抬升中止"; }
-      else { badge = "爬升中"; cls = "mid"; }
+      const _st = satStatus(s);
+      badge = _st.badge; cls = _st.cls;
     }
     d.innerHTML = "<span class='dot' style='background:rgb(" + s.color.join(",") + ")'></span>" +
       "<span class='n'>" + esc(s.name) + "</span>" +
@@ -2780,6 +2775,18 @@ function bindUI() {
     fitCanvas();
     if (v === "2d") CTX2D = null;
   };
+/* 2026-12-21：卫星状态判定只此一处，HUD / 列表 / 悬停提示共用，避免同屏数字打架 */
+function satStatus(s) {
+  const fs = (s.meta || {}).force_status;
+  if (fs) return { badge: fs, cls: "ok" };
+  if (s.alt == null) return { badge: "", cls: "" };
+  if (s.alt >= 20000) return { badge: "\u540c\u6b65\u8f68\u9053", cls: "ok" };
+  // 曾抵达工作轨道、后来主动降轨/离轨的，仍算工作轨道（2026-12-21 用户口径）
+  if (s.alt >= 1000 || ((s.meta || {}).max_alt || 0) >= 1000) return { badge: "\u5de5\u4f5c\u8f68\u9053", cls: "ok" };
+  if (s.launchDays != null && s.launchDays > 365) return { badge: "\u62ac\u5347\u4e2d\u6b62", cls: "" };
+  return { badge: "\u722c\u5347\u4e2d", cls: "mid" };
+}
+
   S.setView = setView;
   // 2026-12-21 复查：hash 路由原来只在首次加载生效，页面内改 #raise/batch 之类的
   // 分享链接不会切视图（用户点书签/手改地址栏会以为坏了）。这里补 hashchange。
@@ -2991,12 +2998,7 @@ function bindUI() {
       // 状态徽标：与左侧列表同一套判据
       let st = "";
       if (s.alt != null) {
-        const _fs2 = (s.meta || {}).force_status;
-        if (_fs2) st = _fs2;
-        else if (s.alt >= 20000) st = "同步轨道";
-        else if (s.alt >= 1000 || (((s.meta || {}).max_alt || 0) >= 1000)) st = "工作轨道";
-        else if (s.launchDays != null && s.launchDays > 365) st = "抬升中止";
-        else st = "爬升中";
+        st = satStatus(s).badge;
       }
       tip.innerHTML = "<b>" + esc(s.name) + "</b> · " + num(s.alt, 1) + " km" +
         (s.incl != null ? " · " + num(s.incl, 1) + "°" : "") +
