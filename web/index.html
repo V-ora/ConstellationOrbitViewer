@@ -1158,7 +1158,7 @@ function renderBatchInfo() {
   if (alts.length) rows.push(["轨道状态", "工作轨道 " + work + " 颗 · 爬升中/抬升中止 " + (alts.length - work) + " 颗", 1]);
   if (bi) {
     bi.innerHTML = "<h3 style='display:flex;justify-content:space-between;align-items:center;gap:8px'>组次资料" +
-      "<button class='btn sm' id='biOpenBatch' title='打开组次列表，换看其他组次'>组次 ▸</button></h3>" +
+      "</h3>" +
       "<div class='grid'>" + rows.map(r =>
         "<div class='cell" + (r[2] ? " wide" : "") + "'><div class='k'>" + r[0] + "</div>" +
         "<div class='v' style='font-size:12.5px'>" + esc(r[1]) + "</div></div>").join("") + "</div>";
@@ -2905,7 +2905,7 @@ function bindUI() {
 
   // 组次资料面板里的「组次 ▸」按钮（面板每 2s 重建 innerHTML，用委托绑定）
   $("#batchInfo").addEventListener("click", (e) => {
-    if (e.target.closest("#biOpenBatch") && S.batchFilter) showBatchPanel(S.batchFilter.group);
+  
   });
 
   // 分组卡片
