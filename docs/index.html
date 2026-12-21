@@ -2,18 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 532 颗（千帆 275 · 星网低轨 257）。免安装，浏览器直接看，手机也能开。">
+<meta name="description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 533 颗（千帆 275 · 星网低轨 258）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星座轨道实时查看器">
 <meta property="og:title" content="星座轨道实时查看器 · 千帆 / 中国星网">
-<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 532 颗（千帆 275 · 星网低轨 257）。免安装，浏览器直接看，手机也能开。">
+<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 533 颗（千帆 275 · 星网低轨 258）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:url" content="https://v-ora.github.io/ConstellationOrbitViewer/">
 <meta property="og:image" content="https://v-ora.github.io/ConstellationOrbitViewer/og.png">
 <meta property="og:image:width" content="1570">
 <meta property="og:image:height" content="838">
 <meta property="og:image:alt" content="星座轨道实时查看器 · 3D 地球视图">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.__COV_STATIC__={"date":"2026-12-21","counts":{"qianfan":275,"gw":257},"total":532};</script>
+<script>window.__COV_STATIC__={"date":"2026-12-21","counts":{"qianfan":275,"gw":258},"total":533};</script>
 <script src="pages_shim.js"></script>
 
 <!-- 图标：与 assets/logo.svg 同一套设计（蓝色圆角方块 + 白色轨道环 + 白点），内联成 data URI，
@@ -1941,7 +1941,16 @@ function showStCredModal(hint) {
 
 function updateList(rebuild) {
   const box = $("#list");
-  const arr = S.visible.slice().sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  // 2026-12-21 用户要求：按「发射顺序」排，而不是按组号。
+  // 组号是按任务编号给的，实际发射日期未必与组号一致
+  //（例：极轨26组 2026-09-16 发射，极轨21组 2026-11-03 发射，21 在 26 之后）。
+  // 先比发射日期，同一天（同一批）再按名字里的 A/B/C 顺序。
+  const arr = S.visible.slice().sort((a, b) => {
+    const da = a.launchDate || "9999-99-99";
+    const db = b.launchDate || "9999-99-99";
+    if (da !== db) return da < db ? -1 : 1;
+    return a.name.localeCompare(b.name, "en", { numeric: true });
+  });
   $("#listNote").textContent = arr.length + " 颗";
   $("#statNote").textContent = "命中 " + arr.length + " / " + S.sats.length;
   const LIMIT = 460;
