@@ -493,8 +493,8 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <h3>图例与说明</h3>
       <div class="legend">
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
+        <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
         <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层</div>
-          <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
@@ -1810,12 +1810,12 @@ function renderGroupCards() {
         kv += "<span><span class='dot' style='display:inline-block;width:7px;height:7px;background:#22c55e'></span> 89° <b>" + n89 + "</b></span>";
       }
     }
-    // 2026-12-21：中国星网有两个倾角壳层，标题前同时给蓝（86.5°）和红（50°）两个点，
+    // 2026-12-21：中国星网有两个倾角壳层，标题前同时给红（50°）和蓝（86.5°）两个点，
     // 与右侧图例口径一致；千帆是单一 89° 壳层，仍用一个组色点。
     const dotHtml = (g === "gw")
       ? "<span style='display:inline-flex;align-items:center;gap:3px'>" +
-        "<span class='dot' style='background:" + SHELL_CSS[86] + "'></span>" +
-        "<span class='dot' style='background:" + SHELL_CSS[50] + "'></span></span>"
+        "<span class='dot' style='background:" + SHELL_CSS[50] + "'></span>" +
+        "<span class='dot' style='background:" + SHELL_CSS[86] + "'></span></span>"
       : "<span class='dot' style='background:" + col + "'></span>";
     d.innerHTML =
       "<div class='top'>" + dotHtml +
