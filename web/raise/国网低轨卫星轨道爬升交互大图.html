@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>国网低轨卫星轨道爬升交互大图</title>
 <style>
   *{box-sizing:border-box}
@@ -72,6 +73,35 @@
   .th{position:absolute;top:4px;width:13px;height:22px;margin-left:-6.5px;background:#fff;border:2px solid #2f5597;
       border-radius:5px;cursor:ew-resize;box-shadow:0 1px 4px rgba(20,40,80,.28);z-index:2}
   .th:hover{background:#eaf2fb}
+  /* ================= 移动端（竖屏手机）2026-12-21 ================= */
+  /* 手机宽度下原来的 28px 边距 + 150px 卡片 + 24px 标题会把首屏全吃掉，
+     图表要滚过 4 屏才看得到；这里统一收紧，保证「标题 → 卡片 → 图」一屏内可见。 */
+  @media (max-width: 640px){
+    header{padding:12px 12px 8px}
+    h1{font-size:17px;line-height:1.32}
+    .sub{font-size:11.5px;margin-top:5px;line-height:1.6}
+    .bar{padding:0 12px 10px;gap:6px}
+    button{font-size:11.5px;padding:5px 11px;border-radius:16px}
+    /* 用 grid 而不是 flex+calc：手机上 flex 的 calc 基准算不准，第三列会被挤出视口 */
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 12px 12px;gap:7px}
+    .card{min-width:0;padding:7px 9px;border-radius:8px}
+    .card .k{font-size:10px;letter-spacing:0}
+    .card .v{font-size:16px;margin-top:1px}
+    .card .u{font-size:10px}
+    .wrap{margin:0 12px 12px;padding:6px;border-radius:10px}
+    .panel{margin:0 12px 12px;padding:10px 10px 8px;border-radius:10px}
+    .panel h2{font-size:14px}
+    .panel p.note{font-size:10.5px;line-height:1.6;margin:2px 0 8px}
+    .tbs{max-height:320px;border-radius:8px}
+    table.tb{font-size:11px}
+    table.tb th{font-size:10.5px;padding:6px 7px}
+    table.tb td{padding:5px 7px}
+    .pill{font-size:10px;padding:0 6px}
+    .foot{padding:0 12px 22px;font-size:10.5px;line-height:1.65}
+    #tip{font-size:11.5px;padding:7px 9px;max-width:78vw;white-space:normal}
+    .tbar{height:36px;margin:8px 0 0}
+    .th{width:15px;height:26px;top:2px}
+  }
 </style>
 </head>
 <body>
@@ -563,10 +593,13 @@ const SHOW = [true, true];
 // 默认即「适应全部高度范围」（y 取 YLIM_FULL 770~1210），b4 按钮初始带 on 类：
 // 与千帆图一致 —— 默认窗口只框住工作轨道（1075~1202）时，入轨/爬升段会被压扁看不见。
 let onlyLast = false, showLaunch = true, fullY = true;
+const _MOBILE = matchMedia('(max-width: 640px)').matches;
 // 初始时间窗贴合真实数据（首点/末点各留 6 天），别写死 -20 让左边空一大片
 const _T_FIRST = Math.min(...DATA.sats.map(s => s.p[0][0]));
 const _T_LAST = Math.max(...DATA.sats.map(s => s.p[s.p.length - 1][0]));
 let tMin = _T_FIRST - 6, tMax = _T_LAST + 6;
+// 竖屏手机：默认只看最近 96 天（全部跨度在 350px 宽里会挤成一条竖线）
+if (_MOBILE && tMax - tMin > 120) tMin = Math.max(tMin, tMax - 96);
 if (window.parent !== window) document.body.classList.add('emb');
 let yMin = 770, yMax = 1210;    // = YLIM_FULL，与「适应全部高度范围」按钮初始态一致
 let hoverLaunch = null, hoverCos = null, hover = null;
@@ -678,7 +711,10 @@ let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
 
 function resize() {
   const w = cv.parentElement.clientWidth - 20;
-  const h = Math.max(520, Math.min(980, w * 0.52));
+  // 竖屏手机：高度跟视口走。原来的 w*0.52 在 390px 宽下只有 180px，被 max(520) 顶成
+  // 一块死高的板，屏幕一半是图、另一半是空白。
+  const h = _MOBILE ? Math.max(340, Math.min(560, Math.round(window.innerHeight * 0.58)))
+                    : Math.max(520, Math.min(980, w * 0.52));
   cv.style.height = h + 'px';
   cv.width = w * dpr; cv.height = h * dpr;
   W = w; H = h;
@@ -833,12 +869,15 @@ function draw() {
       ctx.globalAlpha = 1;
       // 组号气泡（低轨 XX 组的序号）：四行贪心避让，密集处自动上移一行
       const num = (x.grp.replace(/[^0-9]/g, '').slice(-2)) || x.grp;
-      let row = 0, slack = -1e9;
+      // 窄屏：气泡直径占比大，四行也排不下；阈值放大到 22px，实在放不下就只留刻度线
+      const _gap = _MOBILE ? 22 : 17;
+      let row = -1, slack = -1e9, slackRow = 0;
       for (let i = 0; i < rowsX.length; i++) {
         const g = px - rowsX[i];
-        if (g > 17) { row = i; break; }
-        if (g > slack) { slack = g; row = i; }
+        if (g > _gap) { row = i; break; }
+        if (g > slack) { slack = g; slackRow = i; }
       }
+      if (row < 0) { if (_MOBILE) return; row = slackRow; }
       rowsX[row] = px;
       const by = B - 23 - row * 15.5;
       ctx.beginPath(); ctx.arc(px, by, 7.2, 0, Math.PI * 2);
