@@ -2113,7 +2113,8 @@ function loadRaiseSel() {
   btn.textContent = "★ " + (nm.length > 12 ? nm.slice(0, 11) + "…" : nm);
   btn.title = nm + "（NORAD " + s.norad + "）";
   // 用 query 而不是 hash：仅 hash 变化时浏览器视为同一文档、iframe 不会重新加载
-  const url = "web/raise/sat.html?norad=" + s.norad;
+  // 2026-12-21：把当前显示名一起带过去，单星图标题才不会退回 CelesTrak 原始名
+  const url = "web/raise/sat.html?norad=" + s.norad + "&name=" + encodeURIComponent(nm);
   if (S._raiseSelNorad === String(s.norad) &&
       $("#raiseFrame").src.indexOf("sat.html") >= 0) return;
   S._raiseSelNorad = String(s.norad);
@@ -2741,7 +2742,16 @@ function bindUI() {
     const pv = $("#passView");
     if (pv) pv.classList.toggle("on", v === "pass");
     if (v !== "2d") OBS.pick = false;
-    if (v === "pass") { updateObs3d(); renderObsNow(); renderPassList(); }
+    if (v === "pass") {
+      // 2026-12-21：首次进入且没存过观测点 → 用北京坐标预填并算一次，
+      // 免得两个卡片一直是「填入观测点经纬度后…」的空壳。
+      if (OBS.lat == null && !($("#pvLat").value || "").trim()) {
+        $("#pvLat").value = "39.9042";
+        $("#pvLon").value = "116.4074";
+        try { applyObserver(true, true); } catch (e) { console.warn("默认观测点计算失败", e); }
+      }
+      updateObs3d(); renderObsNow(); renderPassList();
+    }
     $("#raiseFrame").style.display = (v === "raise") ? "block" : "none";
     $("#raiseBar").style.display = (v === "raise") ? "flex" : "none";
     // 「← 返回」只在「爬升图视图 + 当前是单星图」时出现，切走其他视图要一起藏掉

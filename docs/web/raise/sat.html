@@ -89,7 +89,9 @@ function reachedDate(){
 
 function render(){
   const pts = H.pts;
-  const name = H.name || ("NORAD " + H.norad);
+  // 2026-12-21：优先用主页面传过来的显示名（千帆极轨01组A星），否则退回历史库原名
+  const _nm = (new URLSearchParams(location.search)).get("name");
+  const name = (_nm && _nm.trim()) || H.name || ("NORAD " + H.norad);
   document.title = name + " 轨道爬升图";
   $("title").innerHTML = esc(name) + "<span class='nn'>NORAD " + esc(H.norad) + "</span>";
   const grp = H.src === "qianfan" ? "千帆星座" : ("国网低轨" + (H.shell ? " · " + H.shell : ""));
