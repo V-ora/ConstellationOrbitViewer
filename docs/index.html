@@ -2597,39 +2597,57 @@ const PG = { metric: 'cum', data: null };
 function pgCollect(group) {
   const p = (S.payload || {})[group];
   if (!p || !p.sats) return null;
-  const by = {};
+  // 2026-12-21：星网按倾角壳层拆开统计（50° / 86.5°），千帆单层
+  const layers = {};
   for (const r of p.sats) {
     const m = r.meta || {};
     const dt = String(m.batch_date || m.launch_date || m.launch_time || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
     if (m.decay) continue;                       // 已再入不计入在轨曲线
+    const lk = (group === "gw") ? String(shellOf(r.incl)) : "all";
+    if (!layers[lk]) layers[lk] = {};
+    const by = layers[lk];
     const k = String(m.batch || dt);
     if (!by[k]) by[k] = { date: dt, n: 0 };
     by[k].n += 1;
   }
-  const rows = Object.values(by).sort((a, b) => a.date.localeCompare(b.date));
-  if (!rows.length) return null;
-  let acc = 0;
-  for (const r of rows) { acc += r.n; r.cum = acc; }
-  return { rows: rows, total: acc, launches: rows.length };
+  const out = {};
+  let total = 0;
+  const batchKeys = new Set();   // 用批次号去重（同一天两次发射也算两次）
+  for (const lk of Object.keys(layers)) {
+    const rows = Object.values(layers[lk]).sort((a, b) => a.date.localeCompare(b.date));
+    let acc = 0;
+    for (const r of rows) { acc += r.n; r.cum = acc; }
+    Object.keys(layers[lk]).forEach(k => batchKeys.add(k));
+    out[lk] = { rows: rows, total: acc, launches: rows.length };
+    total += acc;
+  }
+  if (!total) return null;
+  return { layers: out, total: total, launches: batchKeys.size };
 }
 
-function pgKpiText(d) {
+function pgKpiText(d, group) {
   if (!d) return '\u2014';
-  return '<b>' + d.total + '</b> \u9897 \u00b7 ' + d.launches + ' \u6b21\u53d1\u5c04';
+  const base = '<b>' + d.total + '</b> \u9897 \u00b7 ' + d.launches + ' \u6b21\u53d1\u5c04';
+  if (group === "gw" && d.layers["50"] && d.layers["86"]) {
+    return base +
+      '\u3000<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:3px"></span>50\u00b0 <b>' + d.layers["50"].total + '</b>' +
+      '\u3000<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563eb;margin-right:3px"></span>86.5\u00b0 <b>' + d.layers["86"].total + '</b>';
+  }
+  return base;
 }
 
 function pgBuild() {
   PG.data = { qianfan: pgCollect('qianfan'), gw: pgCollect('gw') };
   const qf = document.getElementById('pgKpiQf');
   const gw = document.getElementById('pgKpiGw');
-  if (qf) qf.innerHTML = pgKpiText(PG.data.qianfan);
-  if (gw) gw.innerHTML = pgKpiText(PG.data.gw);
+  if (qf) qf.innerHTML = pgKpiText(PG.data.qianfan, "qianfan");
+  if (gw) gw.innerHTML = pgKpiText(PG.data.gw, "gw");
   pgDraw();
 }
 
-/* 画一张（单个星座，纵轴独立） */
-function pgDrawOne(cvId, d, color, label) {
+/* 画一张（单个星座）。colorSpec 可以是颜色字符串，也可以是 {层: 颜色} 画多条线 */
+function pgDrawOne(cvId, d, colorSpec, label) {
   const cv = document.getElementById(cvId);
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
@@ -2640,33 +2658,48 @@ function pgDrawOne(cvId, d, color, label) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
 
-  if (!d || !d.rows.length) {
+  const series = [];
+  if (d && d.layers) {
+    if (typeof colorSpec === "string") {
+      const k = Object.keys(d.layers)[0];
+      if (k) series.push({ key: k, rows: d.layers[k].rows, color: colorSpec, label: label });
+    } else {
+      // 先蓝后红：红线数值大、后画压在上面（用户要求「红在上」）
+      for (const k of Object.keys(colorSpec).sort((a, b) => Number(a) - Number(b))) {
+        if (d.layers[k]) {
+          series.push({ key: k, rows: d.layers[k].rows, color: colorSpec[k],
+                        label: k === "50" ? "50\u00b0 \u58f3\u5c42" : (k === "86" ? "86.5\u00b0 \u58f3\u5c42" : label) });
+        }
+      }
+    }
+  }
+  if (!series.length) {
     g.fillStyle = '#8a94a6'; g.font = '13px system-ui'; g.textAlign = 'center';
     g.fillText('\u6b63\u5728\u52a0\u8f7d ' + label + ' \u6570\u636e\u2026', W / 2, H / 2);
     return;
   }
 
-  const perMode = false;   // 2026-12-21 用户要求删掉「单次发射颗数」，只画累计在轨
-  const rows = d.rows;
   const L = 62, R = 26, T = 18, B = 42;
   const pw = W - L - R, ph = H - T - B;
 
-  let t0 = Date.parse(rows[0].date + 'T00:00:00Z');
-  let t1 = Date.parse(rows[rows.length - 1].date + 'T00:00:00Z');
+  let t0 = Infinity, t1 = -Infinity, ymax = 1;
+  series.forEach(s => s.rows.forEach(r => {
+    const v = Date.parse(r.date + 'T00:00:00Z');
+    if (v < t0) t0 = v;
+    if (v > t1) t1 = v;
+    if (r.cum > ymax) ymax = r.cum;
+  }));
   if (!isFinite(t0) || !isFinite(t1)) return;
   if (t1 <= t0) t1 = t0 + 86400000;
   const padT = (t1 - t0) * 0.03;
   t0 -= padT; t1 += padT;
 
-  let ymax = 1;
-  rows.forEach(r => { ymax = Math.max(ymax, perMode ? r.n : r.cum); });
   const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; };
   const yTop = nice(ymax * 1.1);
 
   const X = t => L + (t - t0) / (t1 - t0) * pw;
   const Y = v => T + ph - (v / yTop) * ph;
 
-  // 横向网格 + 纵轴刻度
   g.font = '11.5px system-ui'; g.textBaseline = 'middle';
   for (let i = 0; i <= 4; i++) {
     const v = yTop * i / 4, y = Y(v);
@@ -2674,7 +2707,6 @@ function pgDrawOne(cvId, d, color, label) {
     g.fillStyle = '#8a94a6'; g.textAlign = 'right';
     g.fillText(Math.round(v), L - 8, y);
   }
-  // 横轴日期
   const NT = Math.min(7, Math.max(3, Math.floor(pw / 110)));
   g.textBaseline = 'top';
   for (let i = 0; i <= NT; i++) {
@@ -2687,35 +2719,42 @@ function pgDrawOne(cvId, d, color, label) {
       i === 0 ? L : (i === NT ? L + pw : x), T + ph + 9);
   }
 
-  // 阶梯线
-  g.strokeStyle = color; g.lineWidth = 2.4; g.lineJoin = 'round';
-  g.beginPath();
-  let prevY = null;
-  rows.forEach((r, i) => {
-    const x = X(Date.parse(r.date + 'T00:00:00Z'));
-    const y = Y(perMode ? r.n : r.cum);
-    if (i === 0) { g.moveTo(x, Y(0)); g.lineTo(x, y); }
-    else { g.lineTo(x, prevY); g.lineTo(x, y); }
-    prevY = y;
+  // 逐条画阶梯线（后画的在上层）
+  series.forEach(s => {
+    g.strokeStyle = s.color; g.lineWidth = 2.4; g.lineJoin = 'round';
+    g.beginPath();
+    let prevY = null;
+    s.rows.forEach((r, i) => {
+      const x = X(Date.parse(r.date + 'T00:00:00Z'));
+      const y = Y(r.cum);
+      if (i === 0) { g.moveTo(x, Y(0)); g.lineTo(x, y); }
+      else { g.lineTo(x, prevY); g.lineTo(x, y); }
+      prevY = y;
+    });
+    g.stroke();
+    const last = s.rows[s.rows.length - 1];
+    const lx = X(Date.parse(last.date + 'T00:00:00Z'));
+    const ly = Y(last.cum);
+    g.fillStyle = s.color; g.beginPath(); g.arc(lx, ly, 4, 0, 6.2832); g.fill();
   });
-  g.stroke();
 
-  // 末端圆点 + 数值
-  const last = rows[rows.length - 1];
-  const lx = X(Date.parse(last.date + 'T00:00:00Z'));
-  const ly = Y(perMode ? last.n : last.cum);
-  g.fillStyle = color; g.beginPath(); g.arc(lx, ly, 4, 0, 6.2832); g.fill();
-  g.textAlign = 'right'; g.textBaseline = 'top';
-  g.fillStyle = color; g.font = 'bold 13px system-ui';
-  g.fillText(perMode ? (last.n + ' \u9897/\u6b21') : (last.cum + ' \u9897'), L + pw - 2, T + 2);
+  // 末端数值标注（右上角）：多线时按层列出
+  g.textAlign = 'right'; g.textBaseline = 'top'; g.font = 'bold 13px system-ui';
+  let ty = T + 2;
+  series.slice().reverse().forEach(s => {
+    const last = s.rows[s.rows.length - 1];
+    g.fillStyle = s.color;
+    g.fillText(last.cum + ' \u9897' + (series.length > 1 ? '\uff08' + s.label + '\uff09' : ''), L + pw - 2, ty);
+    ty += 17;
+  });
 }
 
 function pgDraw() {
   pgDrawOne('pgCvQf', PG.data && PG.data.qianfan, '#22c55e', '\u5343\u5e06\u661f\u5ea7');
-  pgDrawOne('pgCvGw', PG.data && PG.data.gw, '#3b9dff', '\u4e2d\u56fd\u661f\u7f51');
+  pgDrawOne('pgCvGw', PG.data && PG.data.gw, { 50: '#ef4444', 86: '#2563eb' }, '\u4e2d\u56fd\u661f\u7f51');
   const note = document.getElementById('pgNote');
   if (note) {
-    note.textContent = '当前为「累计在轨」：每次发射后阶梯上升，数值是编目里当前仍在轨的卫星累计。';
+    note.textContent = '\u5f53\u524d\u4e3a\u300c\u7d2f\u8ba1\u5728\u8f68\u300d\uff1a\u6b21\u53d1\u5c04\u540e\u9636\u68af\u4e0a\u5347\uff1b\u4e2d\u56fd\u661f\u7f51\u6309\u503e\u89d2\u58f3\u5c42\u5206\u4e3a\u7ea2\uff0850\u00b0\uff09\u3001\u84dd\uff0886.5\u00b0\uff09\u4e24\u6761\u3002';
   }
 }
 

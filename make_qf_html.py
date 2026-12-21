@@ -210,7 +210,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>千帆星座轨道爬升交互大图</title>
+<title>千帆星座·QIANFAN轨道爬升交互大图</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:#f2f5f9;color:#1b2430}
@@ -321,7 +321,7 @@ HTML = r"""<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>千帆星座（QIANFAN）轨道爬升交互大图</h1>
+  <h1>千帆星座·QIANFAN轨道爬升交互大图</h1>
   <div class="sub" id="sub"></div>
 </header>
 
