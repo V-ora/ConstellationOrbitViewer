@@ -12,7 +12,7 @@
   --bg:#eef2f7; --panel:#ffffff; --panel2:#f7f9fc; --line:#dfe6ef; --line2:#eaeff5;
   --text:#1c2733; --muted:#6b7c90; --muted2:#9aa9b9;
   --accent:#2f6fed; --accent-soft:#e8f0ff;
-  --qf:#e8890c; --gw:#2f7de1; --gw2:#7a5cf0;
+  --qf:#22c55e; --gw:#2f7de1; --gw2:#7a5cf0;
   --warn:#d9534f; --ok:#2f9e6f;
   --shadow:0 1px 2px rgba(24,45,73,.06),0 6px 18px rgba(24,45,73,.06);
 }
@@ -315,7 +315,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <button class="chip" data-p="raise">爬升中 &lt;1000 km</button>
         <button class="chip" data-p="stuck">未正常升轨</button>
         <button class="chip" data-p="work">低轨工作轨道</button>
-        <button class="chip" data-p="geo">同步轨道</button>
       </div>
       <input type="text" id="q" placeholder="搜索：名称 / NORAD / 国际卫星标识符 / 组次">
     </div>
@@ -388,7 +387,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
             <option value="all" selected>全部（千帆 + 星网）</option>
             <option value="qianfan">仅千帆</option>
             <option value="gw">仅星网低轨</option>
-            <option value="gaogui">仅中国星网高轨</option>
           </select>
           <span class="lab">预报时长</span>
           <select id="pvHours">
@@ -416,7 +414,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <p class="pv-foot">
           「几何过境」＝ 卫星相对观测点的仰角高于设定值的时段，是<b>几何上可见</b>、不是肉眼可见。
           能否被看到还取决于当时是否处于日照（卫星被太阳照亮）与大气条件，本页不做亮度预测。
-          高轨三星几乎固定在赤道上方，通常不产生「过境」，而是长期停在固定的低仰角位置。
           点结果里的任意一行，可在右侧「选中卫星」里查看这颗星的实时状态与所属组次。
         </p>
       </div>
@@ -433,10 +430,9 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div class="pane">
       <h3>图例与说明</h3>
       <div class="legend">
-        <div class="li"><span class="dot" style="background:#e8890c"></span>千帆星座 · QIANFAN</div>
+        <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
         <div class="li"><span class="dot" style="background:#257ddd"></span>星网 GW · 86.5° 壳层</div>
-        <div class="li"><span class="dot" style="background:#22c55e"></span>星网 GW · 50° 壳层</div>
-        <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网高轨（同步轨道）</div>
+        <div class="li"><span class="dot" style="background:#ef4444"></span>星网 GW · 50° 壳层</div>
         <div class="li" style="margin-top:3px">位置由轨道根数（TLE）+ SGP4 本地实时推算（ECEF 坐标系）。</div>
         <div class="li" style="margin-top:1px">「未正常升轨」＝ 发射超 1 年仍低于 1000 km，否则记「爬升中」。</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
@@ -472,16 +468,15 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
    ========================================================================= */
 const R_EARTH = 6378.137;               // km
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-// 分组配色；星网低轨按倾角壳层做颜色差分（50° 绿 / 86.5° 蓝），高轨为红
+// 分组配色（2026-12-21 用户口径）：千帆＝浅绿、星网 50° 壳层＝红、86.5° 壳层＝蓝
 const RGBA = {
-  qianfan: [232, 137, 12],
+  qianfan: [34, 197, 94],
   gw: [47, 125, 225],
-  gw_50: [34, 197, 94],
+  gw_50: [239, 68, 68],
   gw_86: [37, 125, 225],
-  gaogui: [239, 68, 68],
 };
 const SHELL_COLORS = { 50: [34, 197, 94], 86: [37, 125, 225] };   // 倾角壳层 → RGB
-const SHELL_CSS = { 50: "#22c55e", 86: "#257ddd" };
+const SHELL_CSS = { 50: "#ef4444", 86: "#257ddd" };
 function shellOf(incl) { return (incl != null && incl < 70) ? 50 : 86; }
 
 const S = {
@@ -801,8 +796,8 @@ function sunECEF(date) {
 /* ================================================================= 数据 */
 async function loadGroups() {
   try { S.groups = await api("/api/groups"); }
-  catch (e) { S.groups = { qianfan: { label: "千帆星座", sub: "QIANFAN", color: "#e8890c" }, gw: { label: "中国星网", sub: "HULIANWANG", color: "#2f7de1" } }; }
-  const def = { qianfan: true, gw: true, gaogui: true };
+  catch (e) { S.groups = { qianfan: { label: "千帆星座", sub: "QIANFAN", color: "#22c55e" }, gw: { label: "中国星网", sub: "HULIANWANG", color: "#2f7de1" } }; }
+  const def = { qianfan: true, gw: true };
   for (const k of Object.keys(S.groups)) S.enabled[k] = (k in S.enabled) ? S.enabled[k] : (def[k] !== false);
   renderGroupCards();
 }
@@ -2101,7 +2096,7 @@ const OBS = {
 };
 const OBS_KEY = "cov.observer.v1";
 const WGS_A = 6378.137, WGS_F = 1 / 298.257223563;
-const OBS_MINEL = [5, 10, 15, 20, 30], OBS_HOURS = [1, 3, 6, 12, 24], OBS_SCOPE = ["all", "qianfan", "gw", "gaogui"];
+const OBS_MINEL = [5, 10, 15, 20, 30], OBS_HOURS = [1, 3, 6, 12, 24], OBS_SCOPE = ["all", "qianfan", "gw"];
 let lastObsUpd = 0, _passSeq = 0;
 
 function obsSanitize() {

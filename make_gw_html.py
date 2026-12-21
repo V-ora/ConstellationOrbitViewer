@@ -299,7 +299,7 @@ for m in sorted(low, key=lambda x: x.get('time') or ''):
         t=(dt.date.fromisoformat(uday) - T0).days,
         cospar=cs or '—', cnts=dict(cnts),
         rocket=(lv + ' ' + sn + ('（' + up + '）' if up else '')).strip(),
-        site_s=(m.get('site') or '').strip()))
+        site_s=(m.get('site') or '').strip(), dev=(m.get('dev') or '')))
 
 _miss = [x for x in launch_list if x['n'] == 0]
 if _miss:

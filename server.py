@@ -109,7 +109,7 @@ GROUPS = {
         "label": "千帆星座",
         "sub": "QIANFAN · 上海垣信",
         "name": "qianfan",
-        "color": "#f5a524",
+        "color": "#22c55e",
         "ttl": 2 * 3600,
         "backfill": True,   # NAME 检索漏掉的已编目星，用 CATNR 逐颗补抓
     },
@@ -135,13 +135,17 @@ GROUPS = {
         "group": "hulianwang",
         "drop_name_contains": ("TEST", "JISHU SHIYAN"),
     },
-    "gaogui": {
-        "label": "中国星网高轨（同步轨道）",
-        "sub": "卫星互联网高轨卫星 01/02/03 星",
-        "name": "hulianwan gaogui",
-        "color": "#ef4444",
-        "ttl": 2 * 3600,
-    },
+    # ★ 2026-12-21：按用户要求删掉「中国星网高轨（同步轨道）」分组（3 颗 GEO 星）。
+    #   只保留千帆星座与中国星网（低轨）两个组网星座。
+    #   后续引用 gaogui 的分支（_HIST_TARGET / 名字检索 / gw_geo.json）都不会再被走到，
+    #   保留在那里不影响运行；要恢复这个分组，把下面的定义放回来即可。
+    # "gaogui": {
+    #     "label": "中国星网高轨（同步轨道）",
+    #     "sub": "卫星互联网高轨卫星 01/02/03 星",
+    #     "name": "hulianwan gaogui",
+    #     "color": "#ef4444",
+    #     "ttl": 2 * 3600,
+    # },
 }
 
 # ---------------------------------------------------------------- 取数 URL（组 / 名字）

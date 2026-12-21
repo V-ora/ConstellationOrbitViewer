@@ -89,6 +89,7 @@ def load_merged(group_key, hand_fp):
     rows = []
     for r in out.values():
         r["mission"] = norm_mission(r.get("mission"), group_key)
+        r["dev"] = norm_dev(r.get("dev"))
         r["rocket"] = norm_rocket(r.get("rocket"))
         r["site"] = norm_site(r.get("site"))
         rows.append(r)
@@ -116,6 +117,25 @@ def model_of(rocket):
 # 避免把「文昌 LC-101」「太原 LC-9A」这类误改成 LCC。
 _SITE_PREFIX = ("海商 ", "海南商发 ")
 _SITE_LC = ("海南商发 LC-", "海南商发 LCC-")
+
+
+# ---------------------------------------------------------------- 研制单位归一（2026-12-21）
+# 卫星百科的「研发机构」列里，「上海微小卫星工程中心」与「中国科学院微小卫星创新研究院」
+# 是同一家（前者是后者的工程总体单位），同一张表里出现两种写法很扎眼。按用户口径统一写
+# 「微小」；其余单位（五院、格思航天、银河航天等）原样保留。
+_DEV_MICRO = ("上海微小卫星工程中心", "中国科学院微小卫星创新研究院",
+              "中科院微小卫星创新研究院", "微小卫星创新研究院",
+              "上海微小卫星", "中科院微小卫星")
+
+
+def norm_dev(s):
+    s = (s or "").strip()
+    if not s:
+        return s
+    for k in _DEV_MICRO:
+        if k in s:
+            return "微小"
+    return s
 
 
 def norm_site(s):

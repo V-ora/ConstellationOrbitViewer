@@ -2,16 +2,11 @@
  "qianfan": {
   "label": "千帆星座",
   "sub": "QIANFAN · 上海垣信",
-  "color": "#f5a524"
+  "color": "#22c55e"
  },
  "gw": {
   "label": "中国星网",
   "sub": "HULIANWANG DIGUI · GW",
   "color": "#3b9dff"
- },
- "gaogui": {
-  "label": "中国星网高轨（同步轨道）",
-  "sub": "卫星互联网高轨卫星 01/02/03 星",
-  "color": "#ef4444"
  }
 }

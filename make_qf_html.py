@@ -144,7 +144,7 @@ for m in sorted(LA, key=lambda x: x['time']):
         up='', site=m['site'], pad='', date=d, bjt=m['time'],
         t=(dt.date.fromisoformat(d) - BASE0).days, n=len(grp_sats),
         plane=m.get('plane', '—'), cospar=m.get('cospar', '—'),
-        cnts=cnts, rocket=m['rocket']))
+        cnts=cnts, rocket=m['rocket'], dev=(m.get('dev') or '')))
 
 _miss = [x for x in launch_list if x['n'] == 0]
 if _miss:
@@ -175,6 +175,13 @@ def _card(k, v, u, cls=''):
 
 
 cards = [_card('在轨卫星总数', n_total, '颗')]
+# 89° 倾角壳层：千帆是极轨星座（实测全部 88.9~89.0°），与星网页的
+# 「50°/86.5° 倾角壳层」卡片对齐，方便一眼看出这批星属于哪个壳层（2026-12-21 用户要求）。
+# ★ 新批次（2026-248 起）还没进 qianfan_analysis.json，inc 为空；千帆是单壳层星座，
+#   缺省按 89° 计，否则这个卡片会比「在轨卫星总数」少一截，看着像漏星。
+_n89 = sum(1 for x in sats
+           if (x.get('inc') if x.get('inc') is not None else 89.0) >= 60)
+cards.append(_card('89° 倾角壳层', _n89, '颗', 'sh89'))
 for k in STATUS_ORDER:
     cards.append(_card(k, status_cnt.get(k, 0), '颗', STATUS_CLASS[k]))
 cards.append(_card('发射任务', len(launch_list), '次'))
@@ -216,6 +223,8 @@ HTML = r"""<!DOCTYPE html>
   .card .u{font-size:13px;color:#8494ad;font-weight:400}
   .card.green .v{color:#199a63}.card.red .v{color:#d0342c}.card.blue .v{color:#0f9fb5}
   .card.amber .v{color:#c9701a}.card.grey .v{color:#7a52c7}
+  /* 89° 倾角壳层卡片：配色与星网页的壳层卡（50° 绿 / 86.5° 蓝）同一套语义 */
+  .card.sh89 .v{color:#22c55e}
   body.emb header{padding-top:86px}
   .panel{background:#fff;border:1px solid #e2e8f2;border-radius:12px;padding:14px 16px 10px;margin:0 28px 18px;
          box-shadow:0 2px 12px rgba(20,40,80,.08)}
@@ -228,11 +237,12 @@ HTML = r"""<!DOCTYPE html>
     border-bottom:1px solid #e2e8f2;white-space:nowrap}
   table.tb td{padding:7px 9px;border-bottom:1px solid #eef2f8;vertical-align:middle}
   table.tb tbody tr:hover td{background:#eaf2fb;cursor:pointer}
-  table.tb tbody tr.s0 td:first-child{border-left:4px solid #f5a524}
-  table.tb tbody tr.s1 td:first-child{border-left:4px solid #f5a524}
+  table.tb tbody tr.s0 td:first-child{border-left:4px solid #22c55e}
+  table.tb tbody tr.s1 td:first-child{border-left:4px solid #22c55e}
   table.tb td.c{text-align:center;color:#6b7a94}
   table.tb td.num{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
   table.tb td.mono{font-family:Consolas,Menlo,monospace;color:#5d6b85;font-size:11.5px}
+  table.tb td.dv{max-width:132px;font-size:11.5px;line-height:1.35;color:#5d6b85}
   .pill{display:inline-block;background:#fff;color:var(--c);border:1px solid var(--c);
     border-radius:20px;padding:1px 8px;font-size:11.5px;margin:1px 3px 1px 0;white-space:nowrap}
   table.lau{width:calc(100% - 40px);margin:0 20px 26px;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;
@@ -241,8 +251,8 @@ HTML = r"""<!DOCTYPE html>
   table.lau td{padding:8px;text-align:center;border-bottom:1px solid #eef2f7;white-space:nowrap}
   table.lau tr{transition:background .12s}
   table.lau tbody tr:hover{background:#eaf2fb;cursor:pointer}
-  table.lau tbody tr.s0 td:first-child{border-left:4px solid #f5a524}
-  table.lau tbody tr.s1 td:first-child{border-left:4px solid #f5a524}
+  table.lau tbody tr.s0 td:first-child{border-left:4px solid #22c55e}
+  table.lau tbody tr.s1 td:first-child{border-left:4px solid #22c55e}
   .grp{font-weight:bold}
   .rk{font-weight:bold;color:#1b2430}
   .sn{display:inline-block;background:#eef3fa;border:1px solid #cfdcec;border-radius:4px;padding:0 6px;color:#2f5597;font-weight:bold}
@@ -278,6 +288,7 @@ HTML = r"""<!DOCTYPE html>
     table.tb{font-size:11px}
     table.tb th{font-size:10.5px;padding:6px 7px}
     table.tb td{padding:5px 7px}
+    table.tb td.dv{max-width:96px;font-size:10px}
     .pill{font-size:10px;padding:0 6px}
     .foot{padding:0 12px 22px;font-size:10.5px;line-height:1.65}
     #tip{font-size:11.5px;padding:7px 9px;max-width:78vw;white-space:normal}
@@ -300,8 +311,8 @@ __CARDS__
 <p class="note" id="rstats"></p>
 <div class="tbs"><table class="tb" id="lauts">
   <thead><tr>
-    <th>#</th><th>官方组号</th><th>发射时间（北京时间）</th><th>运载火箭</th><th>发射场</th>
-    <th>卫星数</th><th>COSPAR 编号（非日期）</th><th>轨道面</th><th>当前状态分布</th>
+    <th>#</th><th>官方组号</th><th>发射时间（北京时间）</th><th>运载火箭</th><th>研制单位</th><th>发射场</th>
+    <th>卫星数</th><th>COSPAR</th><th>轨道面</th><th>当前状态分布</th>
   </tr></thead>
   <tbody></tbody>
 </table></div></div>
@@ -327,9 +338,9 @@ __CHART_CORE__
 </script>
 <script>
 const DATA = __DATA__;
-// 曲线统一用「千帆」主题色（与查看器左侧分组的千帆色 #f5a524 一致）
+// 曲线统一用「千帆」主题色（与查看器左侧分组的千帆色 #22c55e 一致）
 // —— 早前按「是否就位」二分着色（绿/橙），与查看器的配色体系不一致，已取消。
-const COL = ['#f5a524', '#f5a524'];
+const COL = ['#22c55e', '#22c55e'];
 const SHOW = [true, true];
 // 默认即「适应全部高度范围」（y 取 YLIM_FULL），b4 按钮初始带 on 类：
 // 早前默认纵轴只取 1040~1090（50 km 高），密集爬升段被放大成一根根竖线，观感很乱。
@@ -383,6 +394,7 @@ DATA.launches.forEach(x => {
   tr.innerHTML = '<td class="c">' + String(_seq).padStart(2, '0') + '</td>' +
     '<td class="grp">' + x.grp + '</td><td class="num">' + x.bjt + '</td>' +
     '<td class="rk">' + x.rocket + '</td>' +
+    '<td class="dv">' + (x.dev || '—') + '</td>' +
     '<td>' + x.site_s + '</td>' +
     '<td class="c">' + (x.n > 0 ? x.n : '<span style="color:#a05a44;font-size:12px">待编目</span>') + '</td><td class="mono">' + (x.cospar || '—') + '</td>' +
     '<td class="c">' + (x.plane || '—') + '</td>' +

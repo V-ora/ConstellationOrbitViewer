@@ -293,7 +293,7 @@
       d.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);color:var(--muted2)";
       d.innerHTML = "<b>静态演示版</b>　" + META.date + " 的快照，共 " + META.total
         + " 颗（千帆 " + (META.counts.qianfan || 0) + " / 星网低轨 " + (META.counts.gw || 0)
-        + " / 高轨 " + (META.counts.gaogui || 0) + "）。<br>"
+        + "）。<br>"
         + "位置仍会按当时根数实时推算、地球会转。<br>"
         + "想装到本地：<a href=\"" + DL_URL + "\" target=\"_blank\" rel=\"noopener\" "
         + "style=\"color:var(--pri,#3b82f6);text-decoration:none\">⬇ 下载桌面版 exe</a>"
