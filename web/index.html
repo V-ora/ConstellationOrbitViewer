@@ -1762,6 +1762,18 @@ function draw() {
   updateObs3d();
   drawHUD();
 }
+/* 2026-12-21：卫星状态判定只此一处，HUD / 列表 / 悬停提示共用，避免同屏数字打架 */
+function satStatus(s) {
+  const fs = (s.meta || {}).force_status;
+  if (fs) return { badge: fs, cls: "ok" };
+  if (s.alt == null) return { badge: "", cls: "" };
+  if (s.alt >= 20000) return { badge: "同步轨道", cls: "ok" };
+  // 曾抵达工作轨道、后来主动降轨/离轨的，仍算工作轨道（2026-12-21 用户口径）
+  if (s.alt >= 1000 || ((s.meta || {}).max_alt || 0) >= 1000) return { badge: "工作轨道", cls: "ok" };
+  if (s.launchDays != null && s.launchDays > 365) return { badge: "抬升中止", cls: "" };
+  return { badge: "爬升中", cls: "mid" };
+}
+
 function drawHUD() {
   const vis = S.visible;
   // 2026-12-21：与列表/悬停同口径（原来按 alt<1000 硬算，和列表的「工作轨道」打架）
@@ -2761,18 +2773,6 @@ function bindUI() {
     fitCanvas();
     if (v === "2d") CTX2D = null;
   };
-/* 2026-12-21：卫星状态判定只此一处，HUD / 列表 / 悬停提示共用，避免同屏数字打架 */
-function satStatus(s) {
-  const fs = (s.meta || {}).force_status;
-  if (fs) return { badge: fs, cls: "ok" };
-  if (s.alt == null) return { badge: "", cls: "" };
-  if (s.alt >= 20000) return { badge: "\u540c\u6b65\u8f68\u9053", cls: "ok" };
-  // 曾抵达工作轨道、后来主动降轨/离轨的，仍算工作轨道（2026-12-21 用户口径）
-  if (s.alt >= 1000 || ((s.meta || {}).max_alt || 0) >= 1000) return { badge: "\u5de5\u4f5c\u8f68\u9053", cls: "ok" };
-  if (s.launchDays != null && s.launchDays > 365) return { badge: "\u62ac\u5347\u4e2d\u6b62", cls: "" };
-  return { badge: "\u722c\u5347\u4e2d", cls: "mid" };
-}
-
   S.setView = setView;
   // 2026-12-21 复查：hash 路由原来只在首次加载生效，页面内改 #raise/batch 之类的
   // 分享链接不会切视图（用户点书签/手改地址栏会以为坏了）。这里补 hashchange。
