@@ -1170,7 +1170,7 @@ function renderBatchInfo() {
   if (m.site || m.batch_site) rows.push(["发射场", m.site || m.batch_site, 1]);
   if (m.plane) rows.push(["轨道面", m.plane, 1]);
   if (alts.length) rows.push(["实时高度", num(Math.min(...alts), 0) + " – " + num(Math.max(...alts), 0) + " km（均值 " + num(avg, 0) + "）", 1]);
-  if (alts.length) rows.push(["轨道状态", "工作轨道 " + work + " 颗 · 爬升/低轨 " + (alts.length - work) + " 颗", 1]);
+  if (alts.length) rows.push(["轨道状态", "工作轨道 " + work + " 颗 · 爬升中/抬升中止 " + (alts.length - work) + " 颗", 1]);
   if (bi) {
     bi.innerHTML = "<h3 style='display:flex;justify-content:space-between;align-items:center;gap:8px'>组次资料" +
       "<button class='btn sm' id='biOpenBatch' title='打开组次列表，换看其他组次'>组次 ▸</button></h3>" +
@@ -1783,7 +1783,7 @@ function drawHUD() {
   const off = S.simTime - Date.now();
   $("#hud").innerHTML =
     "<div><span class='k'>可见卫星</span> <b>" + vis.length + "</b> / " + S.sats.length + "</div>" +
-    "<div><span class='k'>其中 &lt;1000 km（爬升/低轨）</span> <b>" + raising + "</b></div>" +
+    "<div><span class='k'>其中 &lt;1000 km（爬升中/抬升中止）</span> <b>" + raising + "</b></div>" +
     "<div><span class='k'>时间偏移</span> <b>" + (Math.abs(off) < 1500 ? "实时" : (off > 0 ? "+" : "−") + fmtDur(off)) + "</b></div>";
   $("#offTxt").textContent = Math.abs(off) < 30000 ? "现在" : (off > 0 ? "+" : "−") + fmtDur(off);
 }
