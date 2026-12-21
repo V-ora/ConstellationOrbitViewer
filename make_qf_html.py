@@ -210,13 +210,13 @@ HTML = r"""<!DOCTYPE html>
   button.on{background:#2f5597;border-color:#2f5597;color:#fff}
   button:hover{filter:brightness(.97)}
   .wrap{margin:0 20px 18px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(20,40,80,.08);padding:10px;position:relative}
-  .vsb{position:absolute;right:2px;top:12px;bottom:56px;width:16px;user-select:none;
+  .vsb{position:absolute;right:0;top:12px;bottom:56px;width:20px;user-select:none;
        touch-action:none;cursor:pointer;z-index:4}
-  .vsb .vtrk{position:absolute;left:7px;top:0;bottom:0;width:3px;background:#e2e8f2;border-radius:2px}
-  .vsb .vsel{position:absolute;left:7px;width:3px;background:#2f5597;opacity:.45;border-radius:2px}
-  .vsb .vth{position:absolute;left:0;width:16px;height:14px;margin-top:-7px;background:#fff;
-            border:2px solid #2f5597;border-radius:4px;cursor:ns-resize;
-            box-shadow:0 1px 4px rgba(20,40,80,.28)}
+  .vsb .vtrk{position:absolute;left:8px;top:0;bottom:0;width:4px;background:#e2e8f2;border-radius:2px}
+  .vsb .vsel{position:absolute;left:8px;width:4px;background:#2f5597;opacity:.45;border-radius:2px}
+  .vsb .vth{position:absolute;left:0;width:20px;height:16px;margin-top:-8px;background:#fff;
+            border:2px solid #2f5597;border-radius:5px;cursor:ns-resize;
+            box-shadow:0 1px 4px rgba(20,40,80,.3)}
   canvas{width:100%;display:block;border-radius:8px;cursor:crosshair}
   #tip{position:fixed;pointer-events:none;background:rgba(20,30,45,.95);color:#fff;font-size:12.5px;line-height:1.65;
        padding:10px 13px;border-radius:8px;display:none;z-index:50;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.25)}
