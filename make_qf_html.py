@@ -93,7 +93,7 @@ for catnr, e in H['sats'].items():
         st = S_OK
         reach_days = (dt.date.fromisoformat(arrive) - dt.date.fromisoformat(e.get('launch') or '1970-01-01')).days
     sats.append(dict(
-        n=e['name'], c=catnr, l=e.get('launch') or '',
+        n=launch_table.alias_name(catnr, e['name']), c=catnr, l=e.get('launch') or '',    # 2026-12-21 显示别名
         # cs：优先取分析表的 intl；分析表没收录的新批次（自动入册）退回 sat_hist 里的 cospar
         cs=((re.match(r'(\d{4}-\d+)', (m.get('intl') or '')) or [None, ''])[1]
             or (e.get('cospar') or '')[:8]),

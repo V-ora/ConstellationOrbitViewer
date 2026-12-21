@@ -112,6 +112,27 @@ def model_of(rocket):
     s = re.sub(r"\s*[Yy]\d+\s*$", "", s)
     return s.strip()
 
+
+# ---------------------------------------------------------------- 卫星显示别名
+_ALIAS = None
+
+
+def alias_name(norad, name):
+    """把 NORAD 对应的显示名换成人工纠正过的版本（见 data/sat_alias.json）。
+
+    只影响展示，不动 TLE 原始数据；没有别名的直接返回原名。
+    """
+    global _ALIAS
+    if _ALIAS is None:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   "data", "sat_alias.json"), encoding="utf-8") as f:
+                _ALIAS = json.load(f)
+        except Exception:
+            _ALIAS = {}
+    v = _ALIAS.get(str(norad))
+    return v if v else name
+
 # ---------------------------------------------------------------- 站点名归一
 # 2026-10-28：三份源对同一发射场的写法各不相同 ——
 #   人工表（千帆）  : 海南商发 LC-1      ← 与其它两处不一致

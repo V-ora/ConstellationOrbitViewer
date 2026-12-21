@@ -28,6 +28,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+import launch_table   # 同目录：发射任务表 + 卫星显示别名
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1009,7 +1011,7 @@ def parse_tle(text):
         norad = field_to_norad(l1[2:7])
         ep = tle_epoch(l1)
         rec = {
-            "name": name.strip() or ("NORAD %s" % norad),
+            "name": launch_table.alias_name(norad, name.strip() or ("NORAD %s" % norad)),
             "norad": norad,
             "l1": l1.rstrip(),
             "l2": l2.rstrip(),
