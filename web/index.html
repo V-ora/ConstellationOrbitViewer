@@ -2065,6 +2065,9 @@ function loadRaiseSel() {
   if (!s || !s.norad) return;
   const btn = $("#raiseSelBtn");
   btn.style.display = "";
+  // 左上角「← 返回」：单星图时出现（2026-12-21）
+  const back = $("#raiseBack");
+  if (back) back.style.display = "";
   const nm = String(s.name || ("NORAD " + s.norad));
   btn.textContent = "★ " + (nm.length > 12 ? nm.slice(0, 11) + "…" : nm);
   btn.title = nm + "（NORAD " + s.norad + "）";
@@ -2093,7 +2096,12 @@ function loadRaiseBatch() {
 
 function updateRaiseForSel() {
   const btn = $("#raiseSelBtn");
-  if (!S.selected) { btn.style.display = "none"; S._raiseSelNorad = null; return; }
+  if (!S.selected) {
+    btn.style.display = "none";
+    S._raiseSelNorad = null;
+    const rb = $("#raiseBack"); if (rb) rb.style.display = "none";   // 取消选中 → 也收起「← 返回」
+    return;
+  }
   if (S.view === "raise") loadRaiseSel();
   else {
     // 非爬升视图只更新按钮文案，等切过去时再加载
