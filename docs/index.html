@@ -250,7 +250,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
 /* 列宽自适应容器（左/右栏常占走 620px，中间只有 ~660px）：340px 以下自动并成一列，
    不依赖媒体查询，避免窄窗口下两列被挤到横向溢出 */
-#passView .pv-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:13px}
+#passView .pv-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-top:13px}
 #passView .pv-col{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:110px;min-width:0}
 #passView .pv-col h3{margin:0 0 9px;font-size:13.5px;display:flex;align-items:center;gap:8px}
 #passView .pv-col h3 .r{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
@@ -258,9 +258,10 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-row{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px;min-width:0;overflow:hidden}
 #passView .pv-row.now{border-color:#f0b429;background:#fffaef}
 #passView .pv-row .nm{flex:1 1 auto;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#passView .pv-row .mt{flex:0 1 auto;min-width:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#passView .pv-row .rt{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#passView .pv-row .mt{flex:0 1 auto;min-width:0;max-width:42%;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#passView .pv-row .rt{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:110px}
 #passView .pv-row .rt b{font-size:13px}
+#passView .pv-row .rt .mt2{display:block;font-size:11px;color:var(--muted);line-height:1.3}
 #passView .pv-row[data-norad]{cursor:pointer}
 #passView .pv-row[data-norad]:hover{border-color:var(--accent)}
 #passView .pv-empty{color:var(--muted);font-size:12px;padding:6px 2px;line-height:1.6}
@@ -2382,7 +2383,7 @@ async function computePasses() {
   const o = OBS.geom, thr = OBS.minEl;
   const t0 = Date.now(), tEnd = t0 + OBS.hours * 3600e3;
   const step = OBS.hours <= 1 ? 20000 : (OBS.hours <= 3 ? 30000 : (OBS.hours <= 6 ? 45000 : 60000));
-  const found = [], CHUNK = 24;
+  const found = [], CHUNK = 120;   // 2026-12-21：原 24 → 后台标签页 setTimeout 节流 1s/次，532 颗要 22s+ 白等
   try {
     for (let i = 0; i < sats.length; i++) {
       const s = sats[i];
@@ -2449,13 +2450,16 @@ function renderPassList() {
     const st = obsRowStyle(p.sat);
     const live = now >= p.start && now <= p.end;
     const mins = Math.max(1, Math.round((p.end - p.start) / 60000));
-    const when = live ? "进行中" : fmtLocal(new Date(p.start)).slice(5, 16);
+    // 2026-12-21：两栏布局下时间列被裁 —— 当天的过境只显示 HH:MM，跨天才带日期
+    const _pd = new Date(p.start);
+    const _sameDay = _pd.toDateString() === new Date().toDateString();
+    const when = live ? "进行中" : (_sameDay ? fmtLocal(_pd).slice(11, 16) : fmtLocal(_pd).slice(5, 16));
     return "<div class='pv-row" + (live ? " now" : "") + "' data-norad='" + esc(p.sat.norad) +
       "' style='border-left:3px solid " + st.col + "'>" +
       "<span class='nm'>" + esc(p.sat.name) + "</span>" +
       "<span class='mt'>" + esc(st.label) + " · " + num(p.sat.alt, 0) + " km</span>" +
-      "<span class='rt'><b>" + when + "</b><div class='mt'>最高 " + num(p.maxEl, 1) + "° · " +
-      mins + " 分</div></span></div>";
+      "<span class='rt'><b>" + when + "</b><span class='mt2'>" + num(p.maxEl, 1) + "° · " +
+      mins + " 分</span></span></div>";
   }).join("");
 }
 
@@ -3079,11 +3083,17 @@ async function boot() {
     applyObserver(false, true);
   }
   if (S.setView) S.setView(S.view);
+  // 2026-12-21：#pass&calc=1 进入过境预报后自动算一次（便于分享「已算好」的链接，也方便自检）
+  window._autoCalcPass = /calc=1/.test(location.hash);
   await loadGroups();
   await loadAll(false);
   // 2026-12-21 修复：直接以 #prog 打开时，setView 早于 loadAll 执行，
   // PG.data 还是空的 → 两张图一直卡在「正在加载」。数据到齐后必须重绘一次。
   if (S.view === "prog") { try { pgRender(); } catch (e) { console.warn("组网进度重绘失败", e); } }
+  // 2026-12-21：#pass&calc=1 → 数据就绪后自动跑一次过境计算（便于分享「已算好」的链接，也方便自检）
+  if (window._autoCalcPass && S.view === "pass") {
+    try { computePasses(); } catch (e) { console.warn("自动计算过境失败", e); }
+  }
   // 从 URL 带来的组次：数据就绪后再聚焦，否则 updateList 会被 loadAll 覆盖
   if (S._bootBatch) {
     // 2026-12-21 修复：原来走 setBatchFocus()，但它内部要 renderBatchBar/propagateAll，
