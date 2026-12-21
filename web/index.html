@@ -1073,9 +1073,14 @@ function setBatchFocus(g, bk) {
   if (S.batchFilter && S.view === "3d") { try { $("#btnFit").click(); } catch (e) { } }
   // 2026-12-21 用户要求：在组次面板里选中某一批 → 直接跳到「轨道爬升图」页，
   // 并显示该组次的单独爬升图（不用再手动切页签）。
-  if (S.batchFilter && S.setView && S.view !== "raise") {
-    S.setView("raise");          // setView 内部会走 loadRaiseBatch()，按 S.batchFilter 加载
-    return;
+  if (S.batchFilter && S.setView) {
+    // 2026-12-21：这是「跳转」，不是就地展开 —— 地址栏也要变成 #raise/batch/<group>/<COSPAR>，
+    // 这样能分享、能后退、刷新也还在这一组。
+    try { history.replaceState(null, "", "#raise/batch/" + encodeURIComponent(g) + "/" + encodeURIComponent(bk)); } catch (e) { }
+    if (S.view !== "raise") {
+      S.setView("raise");        // setView 内部会走 loadRaiseBatch()，按 S.batchFilter 加载
+      return;
+    }
   }
   // 正处于爬升视图时，聚焦/退出组次都要即时切换叠加图
   if (S.view === "raise") {
@@ -3025,6 +3030,9 @@ async function boot() {
   // URL 参数：#2d / #raise 直接进 2D / 轨道爬升视图；#trail 默认打开轨迹；#lat= &lon= 指定初始视角（可分享）
   if (/2d/i.test(location.hash)) S.view = "2d";
   if (/raise/i.test(location.hash)) S.view = "raise";
+  // #raise/batch/<group>/<COSPAR>：从分享链接直接落到某个组次的单独爬升图
+  const mBoost = location.hash.match(/raise\/batch\/([A-Za-z0-9_-]+)\/([A-Za-z0-9-]+)/i);
+  if (mBoost) { S._bootBatch = { group: mBoost[1], batch: mBoost[2] }; S.view = "raise"; }
   if (/pass/i.test(location.hash)) S.view = "pass";
   try { initGL(); } catch (e) { console.warn("WebGL 初始化失败，退回 2D：", e); GL.ok = false; S.view = "2d"; }
   if (!GL.ok) S.view = "2d";
@@ -3048,6 +3056,11 @@ async function boot() {
   if (S.setView) S.setView(S.view);
   await loadGroups();
   await loadAll(false);
+  // 从 URL 带来的组次：数据就绪后再聚焦，否则 updateList 会被 loadAll 覆盖
+  if (S._bootBatch) {
+    try { setBatchFocus(S._bootBatch.group, S._bootBatch.batch); } catch (e) { console.warn("恢复组次失败", e); }
+    S._bootBatch = null;
+  }
   updateVlabel();   // 初始无选中/无组次 → 隐藏轨迹/覆盖圆开关
   // 数据就绪后再把模拟时间对齐到「现在」，避免加载耗时造成偏移
   S.simTime = Date.now();
