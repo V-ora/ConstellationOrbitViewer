@@ -2105,8 +2105,11 @@ function loadRaiseSel() {
 // 组次聚焦 → 爬升图页直出该组全部卫星的叠加历史曲线
 function loadRaiseBatch() {
   if (!S.batchFilter) return false;
-  const url = "/web/raise/batch.html?group=" + encodeURIComponent(S.batchFilter.group) +
-              "&batch=" + encodeURIComponent(S.batchFilter.batch);
+  // 2026-12-21 用户要求：不再加载旧的 batch.html 静态页（图例还是旧卫星名），
+  // 改成加载**主大图**并带 ?batch=COSPAR，由大图自己自动打开该组次的「单独爬升图」。
+  const _g = S.batchFilter.group;
+  const url = (RAISE_SRC[_g] || RAISE_SRC.qianfan) +
+              "?batch=" + encodeURIComponent(S.batchFilter.batch);
   // 与 loadRaiseSel 同理：src 完全一致时不重载，避免 iframe 闪烁
   if (S._raiseBatchKey === url) return true;
   S._raiseBatchKey = url;

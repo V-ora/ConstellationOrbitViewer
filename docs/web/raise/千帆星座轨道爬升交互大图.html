@@ -1318,5 +1318,29 @@ window.addEventListener('dblclick', () => { tMin = TLIM[0] - 6; tMax = TLIM[1] +
 
 resize();
 </script>
+<!-- auto-open-batch -->
+<script>
+/* 2026-12-21：带 ?batch=COSPAR 进入时，自动打开该组次的「单独爬升图」。
+   主页面点「组次 ▸」选批后就走这条路，替代旧的 batch.html 静态页。 */
+(function () {
+  var m = location.search.match(/[?&]batch=([^&]+)/);
+  if (!m) return;
+  var cs = decodeURIComponent(m[1]);
+  var tries = 0;
+  (function open() {
+    if (tries++ > 60) return;                    // 最多等 ~9 秒
+    try {
+      if (typeof DATA !== 'undefined' && DATA && DATA.launches && typeof window.bpOpen === 'function') {
+        var x = null;
+        for (var i = 0; i < DATA.launches.length; i++) {
+          if (String(DATA.launches[i].cospar || '') === cs) { x = DATA.launches[i]; break; }
+        }
+        if (x) { window.bpOpen(x, null); return; }
+      }
+    } catch (e) { }
+    setTimeout(open, 150);
+  })();
+})();
+</script>
 </body>
 </html>
