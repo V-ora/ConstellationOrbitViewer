@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>国网低轨卫星轨道爬升交互大图</title>
+<title>中国星网（低轨）轨道爬升交互大图</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:#f2f5f9;color:#1b2430}
@@ -51,6 +51,7 @@
   table.tb td.c{text-align:center;color:#6b7a94}
   table.tb td.num{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
   table.tb td.mono{font-family:Consolas,Menlo,monospace;color:#5d6b85;font-size:11.5px}
+  table.tb td.grp{white-space:nowrap}
   table.tb td.dv{max-width:132px;font-size:11.5px;line-height:1.35;color:#5d6b85}
   .pill{display:inline-block;background:#fff;color:var(--c);border:1px solid var(--c);
     border-radius:20px;padding:1px 8px;font-size:11.5px;margin:1px 3px 1px 0;white-space:nowrap}
@@ -108,7 +109,7 @@
 </head>
 <body>
 <header>
-  <h1>国网低轨卫星（HULIANWANG DIGUI）轨道爬升交互大图</h1>
+  <h1>中国星网（低轨）· HULIANWANG DIGUI 轨道爬升交互大图</h1>
   <div class="sub" id="sub"></div>
 </header>
 
@@ -125,7 +126,7 @@
 <p class="note" id="rstats"></p>
 <div class="tbs"><table class="tb" id="lauts">
   <thead><tr>
-    <th>#</th><th>官方组号</th><th>发射时间（北京时间）</th><th>运载火箭</th><th>研制单位</th><th>发射场</th>
+    <th>#</th><th>官方组号</th><th>发射时间</th><th>运载火箭</th><th>研制单位</th><th>发射场</th>
     <th>卫星数</th><th>COSPAR</th><th>轨道面/壳层</th><th>当前状态分布</th>
   </tr></thead>
   <tbody></tbody>
@@ -134,7 +135,6 @@
 <div class="bar">
   <button id="b0" class="on"><span class="dot" style="background:#ef4444"></span>50° 倾角壳层</button>
   <button id="b1" class="on"><span class="dot" style="background:#257ddd"></span>86.5° 倾角壳层</button>
-  <button id="b2">只显示最新观测点</button>
   <button id="b3" class="on">显示发射事件</button>
   <button id="b4" class="on">适应全部高度范围</button>
 </div>
@@ -159,7 +159,7 @@ const COL = ['#ef4444', '#257ddd'];
 const SHOW = [true, true];
 // 默认即「适应全部高度范围」（y 取 YLIM_FULL 770~1210），b4 按钮初始带 on 类：
 // 与千帆图一致 —— 默认窗口只框住工作轨道（1075~1202）时，入轨/爬升段会被压扁看不见。
-let onlyLast = false, showLaunch = true, fullY = true;
+let showLaunch = true, fullY = true;   // onlyLast 已随按钮移除
 const _MOBILE = matchMedia('(max-width: 640px)').matches;
 let tMin = -20, tMax = (new Date(DATA.now.replace(' ', 'T')) - new Date(DATA.t0)) / 86400000 + 10;
 // 竖屏手机：默认只看最近 96 天（全部跨度在 350px 宽里会挤成一条竖线）
@@ -378,7 +378,7 @@ function draw() {
   order.forEach(i => {
     const s = DATA.sats[i];
     ctx.fillStyle = COL[s.s];
-    ctx.beginPath(); ctx.arc(X(s.p[s.p.length - 1][0]), Y(s.a), onlyLast ? 3.1 : 2.4, 0, 6.284); ctx.fill();
+    ctx.beginPath(); ctx.arc(X(s.p[s.p.length - 1][0]), Y(s.a), 2.4, 0, 6.284); ctx.fill();
   });
 
   const tnow = (new Date(DATA.now.replace(' ', 'T')) - new Date(DATA.t0)) / 86400000;
