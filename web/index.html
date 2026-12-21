@@ -241,7 +241,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-col h3{margin:0 0 9px;font-size:13.5px;display:flex;align-items:center;gap:8px}
 #passView .pv-col h3 .r{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
 #passView .pv-list{display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto;overflow-x:hidden}
-#passView .pv-list .pv-row{width:100%;box-sizing:border-box}   /* 2026-12-21 复查：flex column 下没撑满，导致时间列被裁 */
+#passView .pv-list .pv-row{width:100%;box-sizing:border-box;flex:0 0 auto}   /* 2026-12-21 复查 P0：flex column + max-height 下 pv-row 被压成 14px，文字上下截断 */   /* 2026-12-21 复查：flex column 下没撑满，导致时间列被裁 */
 #passView .pv-row{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px;min-width:0;overflow:hidden}
 #passView .pv-row.now{border-color:#f0b429;background:#fffaef}
 #passView .pv-row .nm{flex:1 1 auto;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
