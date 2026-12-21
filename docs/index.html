@@ -393,11 +393,6 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <div class="pg-wrap">
         <h2>📈 组网进度</h2>
         <p class="pg-sub">按<b>发射日期</b>累计已入轨的卫星数（阶梯线）。中段若有下沉，是编目里已标注再入的卫星被扣除。</p>
-        <div class="pg-seg" id="pgMetric">
-          <button data-m="cum" class="on">累计在轨</button>
-          <button data-m="per">单次发射颗数</button>
-        </div>
-
         <!-- 2026-12-21 用户要求：千帆与星网各画一张，纵轴独立（叠在一张图上会被数量大的那条压扁） -->
         <div class="pg-block">
           <div class="pg-head">
@@ -2597,7 +2592,7 @@ function pgDrawOne(cvId, d, color, label) {
     return;
   }
 
-  const perMode = PG.metric === 'per';
+  const perMode = false;   // 2026-12-21 用户要求删掉「单次发射颗数」，只画累计在轨
   const rows = d.rows;
   const L = 62, R = 26, T = 18, B = 42;
   const pw = W - L - R, ph = H - T - B;
@@ -2666,9 +2661,7 @@ function pgDraw() {
   pgDrawOne('pgCvGw', PG.data && PG.data.gw, '#3b9dff', '\u4e2d\u56fd\u661f\u7f51');
   const note = document.getElementById('pgNote');
   if (note) {
-    note.textContent = (PG.metric === 'per')
-      ? '\u5f53\u524d\u4e3a\u300c\u5355\u6b21\u53d1\u5c04\u9897\u6570\u300d\uff1a\u6bcf\u4e00\u7ea7\u53f0\u9636\u7684\u9ad8\u5ea6\uff1d\u90a3\u4e00\u53d1\u6253\u4e0a\u53bb\u591a\u5c11\u9897\u3002'
-      : '\u5f53\u524d\u4e3a\u300c\u7d2f\u8ba1\u5728\u8f68\u300d\uff1a\u6bcf\u6b21\u53d1\u5c04\u540e\u9636\u68af\u4e0a\u5347\uff0c\u6570\u503c\u662f\u7f16\u76ee\u91cc\u5f53\u524d\u4ecd\u5728\u8f68\u7684\u536b\u661f\u7d2f\u8ba1\u3002';
+    note.textContent = '当前为「累计在轨」：每次发射后阶梯上升，数值是编目里当前仍在轨的卫星累计。';
   }
 }
 
@@ -2855,14 +2848,7 @@ function bindUI() {
     applyFilters();
   });
 
-  const pgm = document.getElementById('pgMetric');
-  if (pgm) pgm.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-m]'); if (!b) return;
-    PG.metric = b.dataset.m;
-    for (const x of pgm.children) x.classList.toggle('on', x === b);
-    pgDraw();
-  });
-
+  
   // 列表选中
   $("#list").addEventListener("click", (e) => {
     const it = e.target.closest(".item"); if (!it) return;
