@@ -120,7 +120,11 @@ _ALIAS_OLD = None   # 兼容旧格式（存的是完整名）：仍然直接替�
 
 
 def _alias_of(norad):
-    """返回 (后缀, 完整名替换)。后缀用于新命名规则；旧格式存档仍按完整名替换。"""
+    """返回 (后缀, 完整名替换, 状态覆盖)。
+
+    后缀用于「千帆极轨XX组?星」这种新命名规则；完整名替换是旧存档格式；
+    状态覆盖用于个别不适用常规判定的卫星（如技术试验星）。
+    """
     global _ALIAS, _ALIAS_OLD
     if _ALIAS is None:
         try:
@@ -131,11 +135,14 @@ def _alias_of(norad):
             d = {}
         _ALIAS, _ALIAS_OLD = {}, {}
         for k, v in (d or {}).items():
-            if isinstance(v, str) and v.startswith("（"):
-                _ALIAS[str(k)] = v          # 新格式：只是个后缀
+            if isinstance(v, dict):
+                _ALIAS[str(k)] = (v.get("suffix") or "", v.get("status") or "")
+            elif isinstance(v, str) and v.startswith("（"):
+                _ALIAS[str(k)] = (v, "")       # 新格式：只是个后缀
             else:
-                _ALIAS_OLD[str(k)] = v      # 旧格式：完整显示名
-    return _ALIAS.get(str(norad)) or "", _ALIAS_OLD.get(str(norad))
+                _ALIAS_OLD[str(k)] = v         # 旧格式：完整显示名
+    suffix, st = _ALIAS.get(str(norad)) or ("", "")
+    return suffix, _ALIAS_OLD.get(str(norad)), st
 
 
 def display_rename(group_kind, sats, name_field="name", norad_field="norad",
@@ -169,7 +176,7 @@ def display_rename(group_kind, sats, name_field="name", norad_field="norad",
             continue
         for i, s in enumerate(arr):
             norad = s.get(norad_field)
-            suffix, whole = _alias_of(norad)
+            suffix, whole, force_st = _alias_of(norad)
             if whole:                       # 旧格式：完整名优先，不再套新规则
                 s[name_field] = whole
                 continue
@@ -185,6 +192,8 @@ def display_rename(group_kind, sats, name_field="name", norad_field="norad",
             if not letter:
                 letter = chr(65 + i) if i < 26 else str(i + 1)
             s[name_field] = "%s%s%s星%s" % (prefix, grp, letter, suffix)
+            if force_st:
+                s.setdefault("meta", {})["force_status"] = force_st
     return sats
 
 # ---------------------------------------------------------------- 站点名归一

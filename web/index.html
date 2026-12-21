@@ -1940,7 +1940,10 @@ function updateList(rebuild) {
     const hasAlt = (s.alt !== undefined && s.alt !== null);
     let badge = "", cls = "";
     if (hasAlt) {
-      if (s.alt >= 20000) { badge = "同步轨道"; cls = "ok"; }
+      // 个别卫星不适用高度判定（如技术试验星），由后端给 force_status
+      const _fs = (s.meta || {}).force_status;
+      if (_fs) { badge = _fs; cls = "ok"; }
+      else if (s.alt >= 20000) { badge = "同步轨道"; cls = "ok"; }
       else if (s.alt >= 1000) { badge = "工作轨道"; cls = "ok"; }
       // 2026-12-21：曾抵达工作轨道、后来主动降轨/离轨的星（如 QIANFAN-1），
       // 当前高度虽已掉到 1000 以下，仍按「工作轨道」显示，不算抬升中止。
@@ -2904,7 +2907,9 @@ function bindUI() {
       // 状态徽标：与左侧列表同一套判据
       let st = "";
       if (s.alt != null) {
-        if (s.alt >= 20000) st = "同步轨道";
+        const _fs2 = (s.meta || {}).force_status;
+        if (_fs2) st = _fs2;
+        else if (s.alt >= 20000) st = "同步轨道";
         else if (s.alt >= 1000 || (((s.meta || {}).max_alt || 0) >= 1000)) st = "工作轨道";
         else if (s.launchDays != null && s.launchDays > 365) st = "抬升中止";
         else st = "爬升中";
