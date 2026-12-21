@@ -93,7 +93,7 @@ for catnr, e in H['sats'].items():
         st = S_OK
         reach_days = (dt.date.fromisoformat(arrive) - dt.date.fromisoformat(e.get('launch') or '1970-01-01')).days
     sats.append(dict(
-        n=launch_table.alias_name(catnr, e['name']), c=catnr, l=e.get('launch') or '',    # 2026-12-21 显示别名
+        n=e['name'], c=catnr, l=e.get('launch') or '',
         # cs：优先取分析表的 intl；分析表没收录的新批次（自动入册）退回 sat_hist 里的 cospar
         cs=((re.match(r'(\d{4}-\d+)', (m.get('intl') or '')) or [None, ''])[1]
             or (e.get('cospar') or '')[:8]),
@@ -145,6 +145,18 @@ for m in sorted(LA, key=lambda x: x['time']):
         t=(dt.date.fromisoformat(d) - BASE0).days, n=len(grp_sats),
         plane=m.get('plane', '—'), cospar=m.get('cospar', '—'),
         cnts=cnts, rocket=m['rocket'], dev=(m.get('dev') or '')))
+
+# 2026-12-21：统一显示名（千帆极轨01组A星 / 卫星互联网低轨01组A星）
+try:
+    _grp_of = {}
+    for _x in (launch_list or []):
+        _c8 = (_x.get('cospar') or '')[:8]
+        if _c8 and _x.get('grp'):
+            _grp_of[_c8] = _x['grp']
+    launch_table.display_rename('qianfan', sats, name_field='n', norad_field='c',
+                                cospar_field='cs', group_of=_grp_of)
+except Exception as _e:
+    print('display_rename 失败：', _e)
 
 _miss = [x for x in launch_list if x['n'] == 0]
 if _miss:

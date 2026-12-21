@@ -1011,7 +1011,7 @@ def parse_tle(text):
         norad = field_to_norad(l1[2:7])
         ep = tle_epoch(l1)
         rec = {
-            "name": launch_table.alias_name(norad, name.strip() or ("NORAD %s" % norad)),
+            "name": name.strip() or ("NORAD %s" % norad),
             "norad": norad,
             "l1": l1.rstrip(),
             "l2": l2.rstrip(),
@@ -3148,6 +3148,12 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
             s["epoch_age_days"] = round((now_ms - s["epoch_ms"]) / 86400000.0, 3)
         if s.get("norad"):
             have.add(s["norad"])
+
+    # 2026-12-21：统一显示名（千帆极轨01组A星 / 卫星互联网低轨01组A星）
+    try:
+        launch_table.display_rename(group_key, sats)
+    except Exception as _e:
+        log('display_rename 失败：%s' % _e)
 
     # 已编目总数只统计本分组；no_tle = 已被 CelesTrak 编目、但尚未公布根数的载荷
     catalog_total = len(satcat) if satcat else len(sats)

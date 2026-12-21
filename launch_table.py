@@ -113,25 +113,79 @@ def model_of(rocket):
     return s.strip()
 
 
-# ---------------------------------------------------------------- 卫星显示别名
+
+# ---------------------------------------------------------------- 卫星显示名
 _ALIAS = None
+_ALIAS_OLD = None   # 兼容旧格式（存的是完整名）：仍然直接替换
 
 
-def alias_name(norad, name):
-    """把 NORAD 对应的显示名换成人工纠正过的版本（见 data/sat_alias.json）。
-
-    只影响展示，不动 TLE 原始数据；没有别名的直接返回原名。
-    """
-    global _ALIAS
+def _alias_of(norad):
+    """返回 (后缀, 完整名替换)。后缀用于新命名规则；旧格式存档仍按完整名替换。"""
+    global _ALIAS, _ALIAS_OLD
     if _ALIAS is None:
         try:
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                    "data", "sat_alias.json"), encoding="utf-8") as f:
-                _ALIAS = json.load(f)
+                d = json.load(f)
         except Exception:
-            _ALIAS = {}
-    v = _ALIAS.get(str(norad))
-    return v if v else name
+            d = {}
+        _ALIAS, _ALIAS_OLD = {}, {}
+        for k, v in (d or {}).items():
+            if isinstance(v, str) and v.startswith("（"):
+                _ALIAS[str(k)] = v          # 新格式：只是个后缀
+            else:
+                _ALIAS_OLD[str(k)] = v      # 旧格式：完整显示名
+    return _ALIAS.get(str(norad)) or "", _ALIAS_OLD.get(str(norad))
+
+
+def display_rename(group_kind, sats, name_field="name", norad_field="norad",
+                   cospar_field=None, group_of=None):
+    """就地改写 sats[i][name_field]，返回 sats。
+
+    group_kind: "qianfan" / "gw"
+    group_of:   {cospar8: 组名} 可选，覆盖从 meta 里推断的组名
+    """
+    by = {}
+    for s in sats:
+        if cospar_field:
+            cs = str(s.get(cospar_field) or "")[:8]
+        else:
+            cs = str(((s.get("meta") or {}).get("cospar")) or "")[:8]
+        if not cs:
+            continue
+        by.setdefault(cs, []).append(s)
+
+    prefix = "千帆" if group_kind == "qianfan" else "卫星互联网"
+    for cs, arr in by.items():
+        arr.sort(key=lambda x: int(str(x.get(norad_field) or 0).strip() or 0))
+        m0 = (arr[0].get("meta") or {})
+        grp = ((group_of or {}).get(cs) or (arr[0].get("gn") or "")
+               or (m0.get("group") or "") or (m0.get("mission") or "")).strip()
+        # 2026-12-21：组名可能自带「千帆…」「星网…」前缀或「…卫星」后缀，
+        # 不清理会拼出「千帆千帆极轨21组卫星S星」这种。
+        grp = re.sub(r"^(千帆|卫星互联网|星网)", "", grp).strip()
+        grp = re.sub(r"卫星$", "", grp).strip()
+        if not grp:
+            continue
+        for i, s in enumerate(arr):
+            norad = s.get(norad_field)
+            suffix, whole = _alias_of(norad)
+            if whole:                       # 旧格式：完整名优先，不再套新规则
+                s[name_field] = whole
+                continue
+            raw = str(s.get(name_field) or "")
+            letter = None
+            mm = re.search(r"OBJECT\s+([A-Z])\b", raw)
+            if mm:
+                letter = mm.group(1)
+            if not letter:
+                csm = re.search(r"([A-Z])$", str(((s.get("meta") or {}).get("cospar")) or ""))
+                if csm:
+                    letter = csm.group(1)
+            if not letter:
+                letter = chr(65 + i) if i < 26 else str(i + 1)
+            s[name_field] = "%s%s%s星%s" % (prefix, grp, letter, suffix)
+    return sats
 
 # ---------------------------------------------------------------- 站点名归一
 # 2026-10-28：三份源对同一发射场的写法各不相同 ——

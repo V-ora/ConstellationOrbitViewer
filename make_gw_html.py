@@ -233,7 +233,14 @@ for norad, e in H['sats'].items():
         d=d, k=k, inc=round(inc, 2),
         ides=m.get('cospar') or '', st=st,
         cs=((m.get('cospar') or '')[:8]) or ((e.get('cospar') or '')[:8]) or (e.get('launch') or ''),
+        gn=(m.get('mission') or e.get('group') or ''),
         p=[[round(tt - SHIFT, 6), a2] for tt, a2 in pts]))
+
+# 2026-12-21：统一显示名（卫星互联网低轨01组A星）
+try:
+    launch_table.display_rename('gw', sats, name_field='n', norad_field='c', cospar_field='cs')
+except Exception as _e:
+    print('display_rename 失败：', _e)
 
 n_total = len(sats)
 print('星网低轨 %d 颗（50°壳层 %d / 86.5°壳层 %d）'
