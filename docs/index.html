@@ -347,7 +347,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <span class="lab">高度</span>
         <input type="number" id="altMin" value="0" step="10" title="最低高度 km">
         <span style="color:var(--muted)">–</span>
-        <input type="number" id="altMax" value="40000" step="100" title="最高高度 km">
+        <input type="number" id="altMax" value="2000" step="100" title="最高高度 km">
         <span style="color:var(--muted)">km</span>
       </div>
       <div class="chips" id="presets">
@@ -493,8 +493,8 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <h3>图例与说明</h3>
       <div class="legend">
         <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · QIANFAN</div>
-        <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层（<b style="color:#257ddd">蓝</b>）</div>
-          <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层（<b style="color:#ef4444">红</b>）</div>
+        <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层</div>
+          <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
@@ -553,7 +553,7 @@ const S = {
   coverOn: false,
   followOn: false,
   trailSpan: 90 * 60 * 1000,   // 轨迹长度 90 分钟（模拟时间）
-  altMin: 0, altMax: 40000,
+  altMin: 0, altMax: 2000,
   preset: "all",
   q: "",
   batchFilter: null,       // {group, batch} —— 组次聚焦（二级页面选中后只看这一批）
@@ -2817,7 +2817,7 @@ function bindUI() {
     S.preset = b.dataset.p;
     for (const c of $("#presets").children) c.classList.toggle("on", c === b);
     // 「抬升中止」按发射天数判定，不能只用高度区间表达
-    const p = { all: [0, 40000], raise: [0, 999], stuck: [0, 999], work: [1000, 40000] }[S.preset];
+    const p = { all: [0, 2000], raise: [0, 999], stuck: [0, 999], work: [1000, 2000] }[S.preset];
     $("#altMin").value = p[0]; $("#altMax").value = p[1];
     applyFilters();
   });

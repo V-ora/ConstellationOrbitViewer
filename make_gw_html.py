@@ -283,18 +283,21 @@ for m in sorted(low, key=lambda x: x.get('time') or ''):
     rk = (m.get('rocket') or '').strip()
 
     def _split(s):
-        """'长征八号甲 Y3' → ('长征八号甲', '遥三')"""
+        """'长征八号甲 Y3' → ('长征八号甲', 'Y3')
+
+        2026-12-21 用户要求：遥号统一用 Y 阿拉伯数字，不再转回「遥三」这种中文写法。
+        """
         mm = re.match(r'^(.*?)\s+([Yy]\d+)$', s.strip())
         if mm:
-            return mm.group(1).strip(), '遥' + cn_num(int(mm.group(2)[1:]))
+            return mm.group(1).strip(), mm.group(2).strip().upper()
         return s.strip(), ''
 
     parts = [p.strip() for p in rk.split('/')]
     lv, sn = _split(parts[0])
     up = ''
-    if len(parts) > 1:                                  # 上面级 "远征二号 Y2" → "远征二号遥二"
+    if len(parts) > 1:                                  # 上面级 "远征二号 Y2" 原样保留
         ulv, usn = _split(parts[1])
-        up = (ulv + usn).strip()
+        up = (ulv + ' ' + usn).strip()
     cnts = collections.Counter(x['st'] for x in grp_sats)
     # ★ 2026-10-15：**官方编目数 ≠ 可画曲线数**，两者都要如实给出来。
     #   星网低轨27组是一箭九星，CelesTrak 的 records.php 也把这 9 个都列为 PAYLOAD，

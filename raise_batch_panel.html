@@ -256,7 +256,11 @@
     var t0 = BP.tmin, t1 = Math.max(BP.tmax, BP.tmin + 1);
     // ★ 2026-11-06：千帆要画 1000 km 参考线，轴范围必须把它包进来，
     //   否则像极轨08组（1030~1077 km）这种全在 1000 以上的批次，线会落到可见区外。
-    if (window.__REF1000__) { a0 = Math.min(a0, 1000); a1 = Math.max(a1, 1000); }
+    // ★ 2026-12-21 用户要求：这批曲线本来全在 1000 km 以上时，这条线没有参考意义
+    //   （还白白把 Y 轴拉到 1000），直接不画、也不撑开轴范围。
+    var ref1000 = !!window.__REF1000__ && a0 <= 1000;
+    if (ref1000) { a0 = Math.min(a0, 1000); a1 = Math.max(a1, 1000); }
+    BP.ref1000 = ref1000;
     t1 = Math.max(t1, t0 + 1);
     var padY = Math.max((a1 - a0) * 0.10, 4);
     a0 -= padY; a1 += padY;
@@ -299,7 +303,8 @@
       ctx.textBaseline = 'middle';
     });
     // ★ 2026-11-06：与大图一致，千帆的单独爬升图也画一条 1000 km 参考虚线
-    if (window.__REF1000__) {
+    // ★ 2026-12-21：全组都在 1000 km 以上时 BP.ref1000 为 false，这条线不画
+    if (BP.ref1000) {
       var ry = Y(1000);
       if (ry > T + 2 && ry < T + ph - 2) {
         ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = '#9aa4b2'; ctx.lineWidth = 1.2;
@@ -329,12 +334,8 @@
       ctx.stroke();
     });
     ctx.restore();
-    // 悬停竖线
-    if (BP.hoverT != null && BP.hoverT >= t0 && BP.hoverT <= t1) {
-      var hx = X(BP.hoverT);
-      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#9aa7ba'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ph); ctx.stroke(); ctx.restore();
-    }
+    // 悬停竖线已去掉（2026-12-21）：这里悬停是「选中某条曲线看单星详情」，
+    // 竖线是早先「按时刻对比所有星」那套交互的残留，与现在的语义不符。
     // 轴标题
     ctx.fillStyle = '#8a94a6'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText('时间（UTC）', L + pw / 2, T + ph + 24);
