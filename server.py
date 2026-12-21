@@ -3142,6 +3142,14 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
             _dev = (LOCAL_LAUNCHES.get(_cos[:8]) or {}).get("dev")
             if _dev:
                 info["dev"] = _dev
+        # 2026-12-21：记下历史最高高度。有些星曾经抵达工作轨道、后来又主动降轨/离轨，
+        #   当前高度掉到 1000 以下，不该被误判成「抬升中止」。
+        try:
+            _hp = ((SAT_HIST.get("sats") or {}).get(str(s.get("norad"))) or {}).get("pts") or []
+            if _hp:
+                info["max_alt"] = round(max(float(q[1]) for q in _hp), 1)
+        except Exception:
+            pass
         if info:
             s["meta"] = info
         if s.get("epoch_ms"):
