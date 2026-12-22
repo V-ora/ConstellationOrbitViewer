@@ -334,7 +334,7 @@ __CARDS__
 <div class="tbs"><table class="tb" id="lauts">
   <thead><tr>
     <th>#</th><th>官方组号</th><th>发射时间</th><th>运载火箭</th><th>研制单位</th><th>发射场</th>
-    <th>卫星数</th><th>COSPAR</th><th>轨道面</th><th>当前状态分布</th>
+    <th>卫星数</th><th>COSPAR ID</th><th>轨道面</th><th>当前状态分布</th>
   </tr></thead>
   <tbody></tbody>
 </table></div></div>
