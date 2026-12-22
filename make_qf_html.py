@@ -64,11 +64,13 @@ META = {str(s['catnr']): s for s in A['sats']}
 
 S_OK, S_ADJ, S_CLIMB, S_PARK, S_STOP = ('已抵达工作轨道', '已进入工作轨道（在轨调整）',
                                         '爬升中', '入轨停泊（待抬升）', '抬升中止（未达工作轨道）')
-STATUS_ORDER = [S_OK, S_ADJ, S_CLIMB, S_PARK, S_STOP]
+# 2026-12-22：技术试验星单列一个状态（用户要求 26组H星标「试验中」）
+S_TEST = '试验中'
+STATUS_ORDER = [S_OK, S_ADJ, S_CLIMB, S_PARK, S_STOP, S_TEST]
 STATUS_COLOR = {S_OK: '#199a63', S_ADJ: '#0f9fb5', S_CLIMB: '#d0342c',
-                S_PARK: '#c9701a', S_STOP: '#7a52c7'}
-STATUS_CLASS = {S_OK: 'green', S_ADJ: 'blue', S_CLIMB: 'red', S_PARK: 'amber', S_STOP: 'grey'}
-STATUS_SHORT = {S_OK: '已就位', S_ADJ: '在轨调整', S_CLIMB: '爬升中', S_PARK: '入轨停泊', S_STOP: '抬升中止'}
+                S_PARK: '#c9701a', S_STOP: '#7a52c7', S_TEST: '#8b5cf6'}
+STATUS_CLASS = {S_OK: 'green', S_ADJ: 'blue', S_CLIMB: 'red', S_PARK: 'amber', S_STOP: 'grey', S_TEST: 'violet'}
+STATUS_SHORT = {S_OK: '已就位', S_ADJ: '在轨调整', S_CLIMB: '爬升中', S_PARK: '入轨停泊', S_STOP: '抬升中止', S_TEST: '试验中'}
 REACHED = (S_OK, S_ADJ)
 
 sats = []
@@ -82,9 +84,12 @@ for catnr, e in H['sats'].items():
         pts = [pts[int(i * step)] for i in range(MAXPTS)] + [pts[-1]]
     cur = pts[-1][1]
     st = m.get('status', S_CLIMB)
+    # 2026-12-22：26组H星（EUHT技术试验卫星）按用户口径标「试验中」，不跟随高度自动升为已就位
+    if catnr == '100709':
+        st = S_TEST
     arrive = m.get('arrive') or ''
     reach_days = m.get('reach_days', '')
-    if st not in REACHED and cur >= TARGET - TOL:
+    if st != S_TEST and st not in REACHED and cur >= TARGET - TOL:
         # 用最新数据升为「已抵达」：尾部连续在带内的起点即就位日
         i = len(pts) - 1
         while i > 0 and pts[i - 1][1] >= TARGET - TOL:
@@ -385,10 +390,10 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip');
 
 const ST_COLOR = {'已抵达工作轨道': '#199a63', '已进入工作轨道（在轨调整）': '#0f9fb5', '爬升中': '#d0342c',
-                  '入轨停泊（待抬升）': '#c9701a', '抬升中止（未达工作轨道）': '#7a52c7'};
+                  '入轨停泊（待抬升）': '#c9701a', '抬升中止（未达工作轨道）': '#7a52c7', '试验中': '#8b5cf6'};
 const ST_SHORT = {'已抵达工作轨道': '已就位', '已进入工作轨道（在轨调整）': '在轨调整', '爬升中': '爬升中',
-                  '入轨停泊（待抬升）': '入轨停泊', '抬升中止（未达工作轨道）': '抬升中止'};
-const STATUS_ORDER = ['已抵达工作轨道', '已进入工作轨道（在轨调整）', '爬升中', '入轨停泊（待抬升）', '抬升中止（未达工作轨道）'];
+                  '入轨停泊（待抬升）': '入轨停泊', '抬升中止（未达工作轨道）': '抬升中止', '试验中': '试验中'};
+const STATUS_ORDER = ['已抵达工作轨道', '已进入工作轨道（在轨调整）', '爬升中', '入轨停泊（待抬升）', '抬升中止（未达工作轨道）', '试验中'];
 const _stc = {};
 DATA.sats.forEach(s => _stc[s.st] = (_stc[s.st] || 0) + 1);
 document.getElementById('sub').textContent =
