@@ -245,7 +245,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
 /* 列宽自适应容器（左/右栏常占走 620px，中间只有 ~660px）：340px 以下自动并成一列，
    不依赖媒体查询，避免窄窗口下两列被挤到横向溢出 */
-#passView .pv-body{display:grid;grid-template-columns:1fr;gap:12px;margin-top:13px}   /* 2026-12-21 复查：两栏各 583px 装不下过境行（时间被裁），改上下单栏全宽 */
+#passView .pv-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-top:13px}   /* 2026-12-22 按用户要求改回左右并排；宽度问题已由 pv-wrap 1680 + 行内容简化解决，手机自动单栏 */
 #passView .pv-col{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:110px;min-width:0}
 #passView .pv-col h3{margin:0 0 9px;font-size:13.5px;display:flex;align-items:center;gap:8px}
 #passView .pv-col h3 .r{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
