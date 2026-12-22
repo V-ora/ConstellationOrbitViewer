@@ -1856,7 +1856,6 @@ function renderGroupCards() {
     d.innerHTML =
       "<div class='top'>" + dotHtml +
       "<span class='nm'>" + esc(info.label) + "</span>" +
-      "<button class='btn sm' data-act='batch' title='按发射组次分批查看（二级页面）'>组次 ▸</button>" +
       "<button class='btn sm' data-act='refresh' title='重新拉取该星座 TLE'>↻</button>" +
       "<label class='switch'><input type='checkbox' data-act='toggle' " + (S.enabled[g] ? "checked" : "") + "><i></i></label></div>" +
       "<div class='sub'>" + esc(info.sub || "") + "</div>" +
@@ -2951,8 +2950,6 @@ function bindUI() {
       S.enabled[g] = true;
       try { await loadTLE(g, true); } catch (err) { alert("刷新失败：" + err.message); }
       buildSats(); renderGroupCards(); renderStatus();
-    } else if (e.target.dataset.act === "batch") {
-      showBatchPanel(g);
     }
   });
 
