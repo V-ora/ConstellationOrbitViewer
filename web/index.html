@@ -1579,9 +1579,7 @@ function render2D(dpr) {
       g.strokeStyle = "rgba(240,51,43,.8)"; g.lineWidth = dpr * 1.2; g.stroke();
     }
   }
-  const mp = xy(sunLon, sunLat);
-  g.beginPath(); g.arc(mp[0], mp[1], dpr * 5, 0, Math.PI * 2);
-  g.fillStyle = "rgba(255,205,60,.85)"; g.fill();
+  // 2026-12-22 用户要求：去掉 2D 上的太阳直射点橙黄圆点（昼夜阴影仍然按太阳位置画）
 
   // 观测点（过境预报）：地面可视圈（按最低仰角）× 十字标
   if (OBS.lat != null) {
