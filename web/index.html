@@ -1119,10 +1119,8 @@ function renderBatchBar() {
   const label = m.group || m.mission || ("第 " + (m.batch_index || "?") + " 批");
   // 视图切换统一走顶部页签（3D / 2D 地图 / 轨道爬升图），这里只放一个
   // 小的「正在查看」标识 + 退出按钮，避免和页签重复（用户建议 2026-09-29）
-  bar.innerHTML = "<span>🔭 正在查看：" + esc(info.label) + " · " + esc(label) + "（" + sats.length + " 颗）</span>" +
-    "<button class='btn sm' id='batchExit' title='退出组次，恢复显示全部卫星'>退出组次</button>";
+  bar.innerHTML = "<span>🔭 正在查看：" + esc(info.label) + " · " + esc(label) + "（" + sats.length + " 颗）</span>";
   bar.style.display = "flex";
-  $("#batchExit").addEventListener("click", () => setBatchFocus(g, null));
   updateVlabel();
 }
 
@@ -1160,6 +1158,8 @@ function renderBatchInfo() {
   if (alts.length) rows.push(["轨道状态", "工作轨道 " + work + " 颗 · 爬升中/抬升中止 " + (alts.length - work) + " 颗", 1]);
   if (bi) {
     bi.innerHTML = "<h3 style='display:flex;justify-content:space-between;align-items:center;gap:8px'>组次资料" +
+      // 2026-12-22：退出按钮从顶部横幅挪到这里（面板每 2s 重建，用 bindUI 里的事件委托）
+      "<button class='btn sm' data-act='exitBatch' title='退出组次，恢复显示全部卫星'>✕ 退出组次</button>" +
       "</h3>" +
       "<div class='grid'>" + rows.map(r =>
         "<div class='cell" + (r[2] ? " wide" : "") + "'><div class='k'>" + r[0] + "</div>" +
@@ -2926,7 +2926,12 @@ function bindUI() {
   $("#gcards").addEventListener("click", async (e) => {
     const card = e.target.closest(".gcard"); if (!card) return;
     const g = card.dataset.g;
-    if (e.target.dataset.act === "toggle") {
+    if (e.target.dataset.act === "exitBatch") {
+    // 2026-12-22：组次资料卡片上的退出按钮（面板会重建，走委托）
+    if (S.batchFilter) setBatchFocus(S.batchFilter.group, null);
+    return;
+  }
+  if (e.target.dataset.act === "toggle") {
       S.enabled[g] = e.target.checked;
       delete S.payload[g];
       if (!S.enabled[g] && S.batchFilter && S.batchFilter.group === g) { S.batchFilter = null; renderBatchBar(); }
