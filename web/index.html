@@ -2238,7 +2238,11 @@ function obsRestore() {
     //   （观测点精确落在 0,0 这种可能极小，且用户重设一次就会带上 set:true）。
     const hasSetFlag = (o.set === true) || (o.set === false);
     const looksUntouched = (o.lat === 0 && o.lon === 0);
-    if (o.lat != null && o.lon != null && !(looksUntouched && (!hasSetFlag || o.set !== true))
+    // 2026-12-22：旧版本自动预填的北京坐标（没有 set:true）也算未设置，
+    // 否则用户清过一次还会被这个默认值反复「恢复」出来。
+    const looksPrefilled = (Math.abs(Number(o.lat) - 39.9042) < 0.001 &&
+                            Math.abs(Number(o.lon) - 116.4074) < 0.001 && o.set !== true);
+    if (o.lat != null && o.lon != null && !looksPrefilled && !(looksUntouched && (!hasSetFlag || o.set !== true))
         && isFinite(o.lat) && isFinite(o.lon) && Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180) {
       OBS.lat = Number(o.lat); OBS.lon = Number(o.lon);
     }
@@ -2762,13 +2766,8 @@ function bindUI() {
     if (pv) pv.classList.toggle("on", v === "pass");
     if (v !== "2d") OBS.pick = false;
     if (v === "pass") {
-      // 2026-12-21：首次进入且没存过观测点 → 用北京坐标预填并算一次，
-      // 免得两个卡片一直是「填入观测点经纬度后…」的空壳。
-      if (OBS.lat == null && !($("#pvLat").value || "").trim()) {
-        $("#pvLat").value = "39.9042";
-        $("#pvLon").value = "116.4074";
-        try { applyObserver(true, true); } catch (e) { console.warn("默认观测点计算失败", e); }
-      }
+      // 2026-12-22 按用户要求去掉默认观测点：打开时不再预填北京坐标。
+      // （之前预填会被写进 localStorage，3D 地球上凭空多一个观测点标记，一直留着。）
       updateObs3d(); renderObsNow(); renderPassList();
     }
     $("#raiseFrame").style.display = (v === "raise") ? "block" : "none";
@@ -2793,6 +2792,16 @@ function bindUI() {
   S.setView = setView;
   // 2026-12-21 复查：hash 路由原来只在首次加载生效，页面内改 #raise/batch 之类的
   // 分享链接不会切视图（用户点书签/手改地址栏会以为坏了）。这里补 hashchange。
+  // 2026-12-21：大图（iframe）里点了某个组次 → 左栏同步过滤
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (!d || d.type !== "cov-batch" || !d.group || !d.batch) return;
+    if (!S.payload || !S.payload[d.group]) return;
+    S.batchFilter = { group: d.group, batch: d.batch };
+    S.enabled[d.group] = true;
+    try { propagateAll(new Date(S.simTime)); } catch (err) { }
+    updateList(true);
+  });
   if (!window._hashChangeHooked) {
     window._hashChangeHooked = true;
     window.addEventListener("hashchange", () => {

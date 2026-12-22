@@ -726,6 +726,8 @@
   鼠标悬停可查看任一卫星对应时刻的高度；悬停表格行或图中发射刻度可高亮该次发射的全部卫星；滚轮缩放时间轴，Shift+滚轮缩放高度轴。
 </div>
 <script>
+const _COV_GROUP = 'qianfan';
+
 /* ---- 公共交互核心（生成时由 web/raise/chart_core.js 内联）---- */
 /* ============================================================================
  * chart_core.js —— 爬升大图的公共交互核心（千帆 / 国网 / 黎明共用）
@@ -879,7 +881,15 @@ DATA.launches.forEach(x => {
     '<td>' + pills + '</td>';
   tr.addEventListener('mouseenter', () => { hoverLaunch = x.t; hoverCos = x.cospar || null; draw(); });
   tr.addEventListener('mouseleave', () => { hoverLaunch = null; hoverCos = null; draw(); });
-  tr.addEventListener('click', () => { focusLaunch(x.t); bpOpen(x, tr); });  // 同时在大图下方单独出该组次的爬升图
+  tr.addEventListener('click', () => {
+    focusLaunch(x.t); bpOpen(x, tr);  // 同时在大图下方单独出该组次的爬升图
+    // 2026-12-21：把选中的组次告诉外层页面，让主页面左栏也切到这个组次
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'cov-batch', group: _COV_GROUP, batch: (x.cospar || '') }, '*');
+      }
+    } catch (e) { }
+  });
   tbody.appendChild(tr);
 });
 
