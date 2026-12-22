@@ -70,6 +70,9 @@ header .grow{flex:1}
 
 aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #left{border-right:1px solid var(--line);width:300px}
+/* 2026-12-22 用户反馈：组次资料卡片把下面的筛选/卫星列表挤跑了。
+   左栏第一块（星座卡片 + 组次资料）限高并内部滚动，和右侧「选中卫星」一样。 */
+#left .pane:first-child{flex:0 1 auto;max-height:46vh;min-height:0}
 #right{border-left:1px solid var(--line);width:320px}
 #right .pane:nth-child(1){flex:1 1 auto;min-height:160px}
 #right .pane:nth-child(2){flex:none}
