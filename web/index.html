@@ -72,9 +72,10 @@ aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;ov
 #left{border-right:1px solid var(--line);width:300px}
 /* 2026-12-22 用户反馈：组次资料卡片把下面的筛选/卫星列表挤跑了。
    左栏第一块（星座卡片 + 组次资料）限高并内部滚动，和右侧「选中卫星」一样。 */
-/* 2026-12-22 用户要求：组次资料与星座数据源两块互换，但**占位高度固定**，
-   下面的筛选/卫星列表不会因为切换而上下来回跳。内容多了在本块内滚动。 */
-#left .pane:first-child{flex:0 0 auto;height:46vh;min-height:0;overflow:auto}
+/* 2026-12-22 用户要求：星座数据源保持原本高度（两张卡的自然高度），
+   组次资料卡片**按它的高度对齐**并内部滚动，这样切换时下面也不跳。 */
+#left .pane:first-child{flex:0 0 auto;min-height:0}
+#batchInfo{max-height:var(--srcH, 300px);overflow-y:auto}
 #right{border-left:1px solid var(--line);width:320px}
 #right .pane:nth-child(1){flex:1 1 auto;min-height:160px}
 #right .pane:nth-child(2){flex:none}
@@ -2925,7 +2926,29 @@ function bindUI() {
 
   // 组次资料面板里的「组次 ▸」按钮（面板每 2s 重建 innerHTML，用委托绑定）
   $("#batchInfo").addEventListener("click", (e) => {
-    // 2026-12-22：组次资料卡片上的「✕ 退出组次」（面板每 2s 重建 innerHTML，必须用委托）
+    // 2026-12-22：量一次「星座数据源」区域高度 → --srcH，
+  // 让「组次资料」卡片按同样高度对齐（内容多则内部滚动），切换时下面不跳。
+  window._measureSrcH = function () {
+    try {
+      const pane = document.querySelector("#left .pane");
+      const gc = document.getElementById("gcards");
+      const bi = document.getElementById("batchInfo");
+      if (!pane || !gc) return;
+      const gcWas = gc.style.display;
+      const biWas = bi ? bi.style.display : "";
+      gc.style.display = "";
+      if (bi) bi.style.display = "none";
+      // offsetHeight 不含最后一张卡的 margin-bottom(8px)，补上才能和「星座数据源」严丝合缝
+      const h = gc.offsetHeight + 8;
+      gc.style.display = gcWas;
+      if (bi) bi.style.display = biWas;
+      if (h > 80) document.documentElement.style.setProperty("--srcH", h + "px");
+    } catch (e) { }
+  };
+  window._measureSrcH();
+  window.addEventListener("resize", () => { try { window._measureSrcH(); } catch (e) { } });
+
+  // 2026-12-22：组次资料卡片上的「✕ 退出组次」（面板每 2s 重建 innerHTML，必须用委托）
     const btn = e.target.closest("[data-act='exitBatch']");
     if (!btn) return;
     if (S.batchFilter) setBatchFocus(S.batchFilter.group, null);
