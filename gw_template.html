@@ -291,6 +291,10 @@ let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
 
 function resize() {
   const w = cv.parentElement.clientWidth - 20;
+  // 2026-12-22 用户反馈：切走页签再切回来，图表被压到左边、坐标轴巨大 ——
+  // iframe 隐藏时 clientWidth=0 → w=-20，W 变负，draw 画坏；切回又没有 resize 事件。
+  // 这里宽度无效时直接跳过，下面再挂 ResizeObserver 监听显示/隐藏。
+  if (!(w > 50)) return;
   // 竖屏手机：高度跟视口走。原来的 w*0.52 在 390px 宽下只有 180px，被 max(520) 顶成
   // 一块死高的板，屏幕一半是图、另一半是空白。
   const h = _MOBILE ? Math.max(340, Math.min(560, Math.round(window.innerHeight * 0.58)))
@@ -306,6 +310,13 @@ function resize() {
   draw();
 }
 window.addEventListener('resize', resize);
+// 2026-12-22：iframe 从 display:none 恢复显示时不会触发 window.resize，
+// 用 ResizeObserver 监听容器尺寸，自动重算 canvas。
+if (window.ResizeObserver) {
+  try {
+    new ResizeObserver(function () { try { resize(); } catch (e) { } }).observe(cv.parentElement);
+  } catch (e) { }
+}
 
 const X = t => css.padL + (t - tMin) / (tMax - tMin) * (W - css.padL - css.padR);
 const Y = a => H - css.padB - (a - yMin) / (yMax - yMin) * (H - css.padT - css.padB);
