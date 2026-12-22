@@ -2369,11 +2369,9 @@ function renderObsNow() {
     return "<div class='pv-row now' data-norad='" + esc(r[0].norad) + "' style='border-left:3px solid " + st.col + "'>" +
       "<span class='nm'>" + esc(r[0].name) + "</span>" +
       "<span class='mt'>" + esc(st.label) + " · " + num(r[0].alt, 0) + " km</span>" +
-      "<span class='rt'><b>" + num(r[1].el, 1) + "°</b><div class='mt'>方位 " + num(r[1].az, 0) +
-      "° · " + num(r[1].range, 0) + " km</div></span></div>";
-  }).join("") + (ps.length > _shown.length
-    ? "<div class='pv-empty'>仅显示前 100 次（共 " + ps.length + " 次）；缩短预报时长可看到全部。</div>"
-    : "");
+      "<span class='rt'><b>" + num(r[1].el, 1) + "°</b><span class='mt2'>方位 " + num(r[1].az, 0) +
+      "° · " + num(r[1].range, 0) + " km</span></span></div>";
+  }).join("");
 }
 
 /* ---- 未来过境：逐颗扫描仰角时间序列，取上/下穿阈值的时段（二分细化到秒） ---- */
@@ -2470,7 +2468,9 @@ function renderPassList() {
       "<span class='nm'>" + esc(p.sat.name) + "</span>" +
       "<span class='rt'><b>" + when + "</b><span class='mt2'>" + num(p.maxEl, 1) + "° · " +
       mins + " 分</span></span></div>";
-  }).join("");
+  }).join("") + (ps.length > _shown.length
+    ? "<div class='pv-empty'>仅显示前 100 次（共 " + ps.length + " 次）；缩短预报时长可看到全部。</div>"
+    : "");
 }
 
 /* ---- 观测点应用 / 清除 / 定位 / 地图取点 ---- */
