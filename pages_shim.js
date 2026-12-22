@@ -291,13 +291,10 @@
       var d = document.createElement("div");
       d.className = "hint";
       d.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);color:var(--muted2)";
+      // 2026-12-22 按用户要求：只保留「快照时间 + 数量」，去掉位置说明和下载桌面版两行
       d.innerHTML = "<b>静态演示版</b>　" + META.date + " 的快照，共 " + META.total
         + " 颗（千帆 " + (META.counts.qianfan || 0) + " / 星网低轨 " + (META.counts.gw || 0)
-        + "）。<br>"
-        + "位置仍会按当时根数实时推算、地球会转。<br>"
-        + "想装到本地：<a href=\"" + DL_URL + "\" target=\"_blank\" rel=\"noopener\" "
-        + "style=\"color:var(--pri,#3b82f6);text-decoration:none\">⬇ 下载桌面版 exe</a>"
-        + "（免安装，双击即用）";
+        + "）。";
       st.parentNode.appendChild(d);
     }
   }
