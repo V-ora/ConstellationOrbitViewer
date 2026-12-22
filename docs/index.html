@@ -2933,19 +2933,17 @@ function bindUI() {
 
   // 组次资料面板里的「组次 ▸」按钮（面板每 2s 重建 innerHTML，用委托绑定）
   $("#batchInfo").addEventListener("click", (e) => {
-  
+    // 2026-12-22：组次资料卡片上的「✕ 退出组次」（面板每 2s 重建 innerHTML，必须用委托）
+    const btn = e.target.closest("[data-act='exitBatch']");
+    if (!btn) return;
+    if (S.batchFilter) setBatchFocus(S.batchFilter.group, null);
   });
 
   // 分组卡片
   $("#gcards").addEventListener("click", async (e) => {
     const card = e.target.closest(".gcard"); if (!card) return;
     const g = card.dataset.g;
-    if (e.target.dataset.act === "exitBatch") {
-    // 2026-12-22：组次资料卡片上的退出按钮（面板会重建，走委托）
-    if (S.batchFilter) setBatchFocus(S.batchFilter.group, null);
-    return;
-  }
-  if (e.target.dataset.act === "toggle") {
+    if (e.target.dataset.act === "toggle") {
       S.enabled[g] = e.target.checked;
       delete S.payload[g];
       if (!S.enabled[g] && S.batchFilter && S.batchFilter.group === g) { S.batchFilter = null; renderBatchBar(); }
