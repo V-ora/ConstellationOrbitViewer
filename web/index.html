@@ -223,6 +223,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.65}
 #passView .pv-sub b{color:var(--accent)}
 #passView .pv-loc{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+#passView .pv-prefix{color:var(--muted);font-size:12.5px;white-space:nowrap;align-self:flex-end;padding:0 2px 9px 0}
 #passView .pv-field{display:flex;flex-direction:column;gap:3px}
 #passView .pv-field label{color:var(--muted);font-size:11px}
 #passView .pv-field input{width:270px;max-width:54vw;border:1px solid var(--line);border-radius:8px;padding:6.5px 9px;background:#fff;font-size:13px;outline:none;font-family:inherit}
@@ -411,6 +412,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
           全部用本地缓存的轨道根数 + SGP4 在本机推算，<b>位置不上传</b>；结果随根数缓存时间而变，长时间未联网会有偏差。</p>
 
         <div class="pv-loc">
+          <span class="pv-prefix">输入：</span>
           <div class="pv-field">
             <label for="pvLat">纬度（-90 ~ 90）</label>
             <input id="pvLat" type="text" autocomplete="off" spellcheck="false"
@@ -2700,7 +2702,11 @@ function pgDrawOne(cvId, d, color, label) {
   // 2026-12-21：颜色可以传数组 → 用线性渐变，线本身仍是一条
   if (Array.isArray(color)) {
     const gr = g.createLinearGradient(L, 0, L + pw, 0);
-    color.forEach((c, i) => gr.addColorStop(color.length === 1 ? 0 : i / (color.length - 1), c));
+    // 2026-12-22 用户要求：红蓝只渐变一次太单调 → 交替 2 个周期（红→蓝→红→蓝）
+    const _seq = color.length >= 2
+      ? ['#ef4444', '#2563eb', '#ef4444', '#2563eb']
+      : color;
+    _seq.forEach((c, i) => gr.addColorStop(_seq.length === 1 ? 0 : i / (_seq.length - 1), c));
     g.strokeStyle = gr;
   } else {
     g.strokeStyle = color;
