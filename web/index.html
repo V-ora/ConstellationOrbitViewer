@@ -3142,6 +3142,19 @@ async function boot() {
   // PG.data 还是空的 → 两张图一直卡在「正在加载」。数据到齐后必须重绘一次。
   if (S.view === "prog") { try { pgRender(); } catch (e) { console.warn("组网进度重绘失败", e); } }
   // 2026-12-21：#pass&calc=1 → 数据就绪后自动跑一次过境计算（便于分享「已算好」的链接，也方便自检）
+  // 2026-12-22：支持 ?lat=&lon= 直接带观测点打开（便于分享，也方便自动化验证）
+  try {
+    const _qs = new URLSearchParams(location.search);
+    const _la = parseFloat(_qs.get("lat")), _lo = parseFloat(_qs.get("lon"));
+    if (isFinite(_la) && isFinite(_lo) && Math.abs(_la) <= 90 && Math.abs(_lo) <= 180) {
+      OBS.lat = _la; OBS.lon = _lo;
+      OBS.geom = observerEcef(_la, _lo, 0);
+      const _li = document.getElementById("pvLat"), _oi = document.getElementById("pvLon");
+      if (_li) _li.value = String(_la);
+      if (_oi) _oi.value = String(_lo);
+      if (S.view === "pass") { renderObsNow(); }
+    }
+  } catch (e) { }
   if (window._autoCalcPass && S.view === "pass") {
     try { computePasses(); } catch (e) { console.warn("自动计算过境失败", e); }
   }
