@@ -303,7 +303,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     </div>
     <div class="seg" id="viewSeg" role="tablist" aria-label="视图切换">
       <button role="tab" data-v="3d" class="on" aria-selected="true" aria-controls="stage" tabindex="0">3D 地球</button>
-      <button role="tab" data-v="2d" aria-selected="false" aria-controls="stage" tabindex="-1">2D 地面轨迹</button>
+      <button role="tab" data-v="2d" aria-selected="false" aria-controls="stage" tabindex="-1">2D 地图</button>
       <button role="tab" data-v="raise" aria-selected="false" aria-controls="stage" tabindex="-1">轨道爬升图</button>
       <button role="tab" data-v="prog" aria-selected="false" aria-controls="stage" tabindex="-1">组网进度</button>
       <button role="tab" data-v="pass" aria-selected="false" aria-controls="stage" tabindex="-1">过境预报</button>
@@ -423,7 +423,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
           </div>
           <button class="btn pri" id="pvApply">定位</button>
           <button class="btn" id="pvGeo" title="调用浏览器定位。可能被系统/浏览器拒绝，且需要联网解析">用当前位置</button>
-          <button class="btn" id="pvPick" title="切到 2D 地面轨迹，再点地图选取位置">地图选点</button>
+          <button class="btn" id="pvPick" title="切到 2D 地图，再点地图选取位置">地图选点</button>
           <button class="btn" id="pvClear" title="清除观测点（不影响已保存的其他设置）">清除</button>
         </div>
         <div class="pv-msg" id="pvMsg"></div>
@@ -1115,7 +1115,7 @@ function renderBatchBar() {
   const sats = S.visible.filter(s => s.group === g && ((s.meta || {}).batch || "") === S.batchFilter.batch);
   const m = (sats[0] || {}).meta || {};
   const label = m.group || m.mission || ("第 " + (m.batch_index || "?") + " 批");
-  // 视图切换统一走顶部页签（3D / 2D 地面轨迹 / 轨道爬升图），这里只放一个
+  // 视图切换统一走顶部页签（3D / 2D 地图 / 轨道爬升图），这里只放一个
   // 小的「正在查看」标识 + 退出按钮，避免和页签重复（用户建议 2026-09-29）
   bar.innerHTML = "<span>🔭 正在查看：" + esc(info.label) + " · " + esc(label) + "（" + sats.length + " 颗）</span>" +
     "<button class='btn sm' id='batchExit' title='退出组次，恢复显示全部卫星'>退出组次</button>";
@@ -1393,7 +1393,7 @@ function render3D(dpr) {
     vs.push(isSel ? 11 : (s === S.hover ? 8 : 4.4));
     // ★ 千帆/国网版（2026-10-08 用户要求，与星链版同做法）：**不再在地球表面画星下点小图标**
     //   ——点糊在地球上影响读图。星下点经纬度数据仍然照常计算、照常使用：
-    //   左侧列表、详情面板「星下点纬度 / 星下点经度」、悬停提示、覆盖圆、2D 地面轨迹、
+    //   左侧列表、详情面板「星下点纬度 / 星下点经度」、悬停提示、覆盖圆、2D 地图、
     //   过境预报用的全是同一份 s.lat / s.lon（数据一个不少，只是不画这个点）。
   }
   if (vp.length) {
@@ -1529,9 +1529,9 @@ function render2D(dpr) {
   g.restore();
 
   // 轨迹：选中卫星时只画这一颗的（与 3D 同规则），未选中时画前 61 颗
-  // 2026-12-21 复查 P1：页签叫「2D 地面轨迹」，但 trailOn 永远是 false（轨迹开关已删），
+  // 2026-12-21 复查 P1：页签叫「2D 地图」，但 trailOn 永远是 false（轨迹开关已删），
   // 导致这个视图从来没画过轨迹。2D 视图直接恒画。
-  if (S.trailOn || S.view === "2d") {
+  if (S.trailOn) {
     const list = S.selected ? [S.selected] : S.visible.slice(0, 61);
     g.lineWidth = Math.max(1, dpr * 1.0);
     for (const s of list) {
@@ -1737,7 +1737,7 @@ function loop(ts) {
     // 时间轴拖动/回到现在会让 simTime 大幅跳变：裁剪窗口会把旧轨迹点全部剪掉，
     // 1× 速度下新点 13.5s 才补一个，轨迹看起来"拖动一下就没了"（用户反馈 2026-09-30）。
     // 跳变超过 10 分钟（模拟时）就整体回推重建轨迹窗口，轨迹立即恢复完整。
-    if ((S.trailOn || S.view === "2d") && Math.abs(S.simTime - (S._seedSim || 0)) > 10 * 60 * 1000) seedTrails();
+    if (S.trailOn && Math.abs(S.simTime - (S._seedSim || 0)) > 10 * 60 * 1000) seedTrails();
     propagateAll(now);
     sampleTrails(S.simTime);
     lastPropSim = S.simTime;
