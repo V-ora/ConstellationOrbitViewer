@@ -287,6 +287,9 @@ window.addEventListener('pointerup', () => { _drag = null; document.body.style.c
 window.addEventListener('pointercancel', () => { _drag = null; document.body.style.cursor = ''; });
 
 const css = {padL: 74, padR: 168, padT: 18, padB: 52};
+// 2026-12-23 手机竖屏：桌面那套 padL=74 / padR=168 在 360px 宽只剩 98px 绘图区，
+// 曲线被挤成一团。手机下缩小留白。
+if (_MOBILE) { css.padL = 46; css.padR = 80; css.padB = 44; }
 let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
 
 function resize() {
@@ -343,9 +346,11 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
     ctx.fillStyle = '#6b7686'; ctx.fillText(a.toFixed(0), L - 10, y);
   }
-  ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
-  ctx.fillText('平均轨道高度（km）', 0, 0); ctx.restore();
+  if (!_MOBILE) {
+    ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
+    ctx.fillText('平均轨道高度（km）', 0, 0); ctx.restore();
+  }
 
   // 工作轨道带
   [[DATA.t50, COL[0]], [DATA.t86, COL[1]]].forEach(([tg, c]) => {

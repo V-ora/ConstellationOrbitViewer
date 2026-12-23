@@ -491,6 +491,9 @@ window.addEventListener('pointerup', () => { _drag = null; document.body.style.c
 window.addEventListener('pointercancel', () => { _drag = null; document.body.style.cursor = ''; });
 
 const css = {padL: 74, padR: 168, padT: 18, padB: 52};
+// 2026-12-23 手机竖屏：桌面那套 padL=74 / padR=168 在 360px 宽只剩 98px 绘图区，
+// 曲线被挤成一团。手机下缩小留白。
+if (_MOBILE) { css.padL = 46; css.padR = 80; css.padB = 44; }
 let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
 
 function resize() {
@@ -547,9 +550,11 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
     ctx.fillStyle = '#6b7686'; ctx.fillText(a.toFixed(0), L - 10, y);
   }
-  ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
-  ctx.fillText('平均轨道高度（km）', 0, 0); ctx.restore();
+  if (!_MOBILE) {
+    ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
+    ctx.fillText('平均轨道高度（km）', 0, 0); ctx.restore();
+  }
 
   // 工作轨道带
   [[DATA.target, COL[0]]].forEach(([tg, c]) => {
@@ -559,7 +564,7 @@ function draw() {
     ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = c; ctx.font = 'bold 13px "Microsoft YaHei",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-    ctx.fillText('工作轨道 ' + tg.toFixed(1) + ' km', R + 8, y - 3);
+    ctx.fillText((_MOBILE ? '' : '工作轨道 ') + tg.toFixed(1) + ' km', R + 8, y - 3);
   });
   // ★ 2026-11-06：用户要求加一条 1000 km 参考虚线（暂只千帆；灰细线，不与工作轨道争视觉）
   (function () {
@@ -705,7 +710,7 @@ function draw() {
     ctx.fillStyle = 'rgba(255,255,255,.88)';                  // 白底衬：曲线不穿字
     ctx.fillRect(L + 2, T + 2, ctx.measureText(_hint).width + 8, 17);
     ctx.fillStyle = '#8e9aa9';
-    ctx.fillText(_hint, L + 4, T + 4);
+    if (!_MOBILE) ctx.fillText(_hint, L + 4, T + 4);
   }
   syncTbar();                              // 重绘后同步滑块把手（缩放/复位/聚焦共用这条路径）
 }
