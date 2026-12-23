@@ -73,9 +73,15 @@ STATUS_CLASS = {S_OK: 'green', S_ADJ: 'blue', S_CLIMB: 'red', S_PARK: 'amber', S
 STATUS_SHORT = {S_OK: '已就位', S_ADJ: '在轨调整', S_CLIMB: '爬升中', S_PARK: '入轨停泊', S_STOP: '抬升中止', S_TEST: '试验中'}
 REACHED = (S_OK, S_ADJ)
 
+# 2026-12-24 用户要求：EUHT技术试验卫星（26组H星 100709 / K星 100711）从网站里删掉，
+# 极轨26组按 8 颗算
+EUHT_HIDE = {'100709'}
+
 sats = []
 for catnr, e in H['sats'].items():
     if e.get('src') != 'qianfan' or not e.get('pts'):
+        continue
+    if catnr in EUHT_HIDE:
         continue
     m = META.get(catnr, {})
     pts = sorted(e['pts'])

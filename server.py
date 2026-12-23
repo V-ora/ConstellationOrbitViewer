@@ -3378,6 +3378,9 @@ class Handler(BaseHTTPRequestHandler):
                 for norad, m in meta_map.items():
                     if (m.get("batch") or "") != bat:
                         continue
+                    # 2026-12-24 用户要求：EUHT技术试验卫星（100709）从网站里删掉
+                    if str(norad) == "100709":
+                        continue
                     h = SAT_HIST.get("sats", {}).get(str(norad))
                     if not h:
                         continue
@@ -3562,7 +3565,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，6 小时内不重复联网。
-APP_VERSION = "2026.12.21.50"
+APP_VERSION = "2026.12.21.51"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 6 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
