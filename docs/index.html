@@ -2632,6 +2632,8 @@ function pgCollect(group) {
   if (!p || !p.sats) return null;
   const by = {};
   for (const r of p.sats) {
+    // 2026-12-24 用户要求：EUHT技术试验卫星 100709 从网站删掉（组网进度也不计它）
+    if (String(r.norad) === "100709") continue;
     const m = r.meta || {};
     const dt = String(m.batch_date || m.launch_date || m.launch_time || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
