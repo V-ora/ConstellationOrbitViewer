@@ -126,7 +126,6 @@
 <div class="card red"><div class="k">爬升中</div><div class="v">21 <span class="u">颗</span></div></div>
 <div class="card amber"><div class="k">入轨停泊（待抬升）</div><div class="v">0 <span class="u">颗</span></div></div>
 <div class="card grey"><div class="k">抬升中止（未达工作轨道）</div><div class="v">22 <span class="u">颗</span></div></div>
-<div class="card violet"><div class="k">试验中</div><div class="v">0 <span class="u">颗</span></div></div>
 <div class="card "><div class="k">发射任务</div><div class="v">17 <span class="u">次</span></div></div>
 </div>
 
@@ -850,7 +849,7 @@ const _stc = {};
 DATA.sats.forEach(s => _stc[s.st] = (_stc[s.st] || 0) + 1);
 document.getElementById('sub').textContent =
   '全部 ' + DATA.sats.length + ' 颗 · 数据截至 ' + DATA.now + ' UTC · ' +
-  STATUS_ORDER.map(k => (ST_SHORT[k] || k) + ' ' + (_stc[k] || 0) + ' 颗').join(' · ');
+  STATUS_ORDER.filter(k => !(k === '试验中' && !(_stc[k] || 0))).map(k => (ST_SHORT[k] || k) + ' ' + (_stc[k] || 0) + ' 颗').join(' · ');
 
 document.getElementById('rstats').innerHTML =
   '运载火箭构成：' + Object.entries(DATA.rockets).sort((a, b) => b[1] - a[1])

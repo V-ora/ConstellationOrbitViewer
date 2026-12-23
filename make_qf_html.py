@@ -206,6 +206,9 @@ _n89 = sum(1 for x in sats
            if (x.get('inc') if x.get('inc') is not None else 89.0) >= 60)
 cards.append(_card('89° 倾角壳层', _n89, '颗', 'sh89'))
 for k in STATUS_ORDER:
+    # 2026-12-24 用户要求：试验中 0 颗时把该 KPI 卡片删掉（H星已从网站删除）
+    if k == S_TEST and status_cnt.get(k, 0) == 0:
+        continue
     cards.append(_card(k, status_cnt.get(k, 0), '颗', STATUS_CLASS[k]))
 cards.append(_card('发射任务', len(launch_list), '次'))
 CARDS = '\n'.join(cards)
@@ -404,7 +407,7 @@ const _stc = {};
 DATA.sats.forEach(s => _stc[s.st] = (_stc[s.st] || 0) + 1);
 document.getElementById('sub').textContent =
   '全部 ' + DATA.sats.length + ' 颗 · 数据截至 ' + DATA.now + ' UTC · ' +
-  STATUS_ORDER.map(k => (ST_SHORT[k] || k) + ' ' + (_stc[k] || 0) + ' 颗').join(' · ');
+  STATUS_ORDER.filter(k => !(k === '试验中' && !(_stc[k] || 0))).map(k => (ST_SHORT[k] || k) + ' ' + (_stc[k] || 0) + ' 颗').join(' · ');
 
 document.getElementById('rstats').innerHTML =
   '运载火箭构成：' + Object.entries(DATA.rockets).sort((a, b) => b[1] - a[1])
