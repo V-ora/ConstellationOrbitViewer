@@ -3166,6 +3166,8 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
                   refreshing=False, meta_map=None):
     g = GROUPS[group_key]
     meta_local = local_meta(group_key)
+    # 2026-12-24：大图生成器写出的详细状态 → /api/tle meta.st_detail
+    _st_detail = read_json(os.path.join(DATA_DIR, "status_%s.json" % group_key)) or {}
     if meta_map is not None:
         satcat = meta_map   # 调用方已备好（秒开路径：只用缓存，不阻塞在网络抓取上）
     else:
@@ -3216,6 +3218,9 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
         if info:
             if _bscount and info.get("batch"):
                 info["batch_size"] = _bscount.get(str(info["batch"]), info.get("batch_size"))
+            _sdv = _st_detail.get(str(s.get("norad")))
+            if _sdv:
+                info["st_detail"] = _sdv
             s["meta"] = info
         if s.get("epoch_ms"):
             s["epoch_age_days"] = round((now_ms - s["epoch_ms"]) / 86400000.0, 3)

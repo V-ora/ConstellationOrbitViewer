@@ -109,6 +109,14 @@ for catnr, e in H['sats'].items():
         d=arrive or '-', k=reach_days, inc=m.get('inc'),
         ides=m.get('intl', ''), st=st, p=pts))
 
+# 2026-12-24：把大图的状态判定结果写给主页面（server → meta.st_detail），
+#   主页面 satStatus 用同一套四态，不再按高度粗分。
+try:
+    with open(os.path.join(HERE, 'data', 'status_qianfan.json'), 'w', encoding='utf-8') as _sf:
+        json.dump({str(x['c']): x['st'] for x in sats}, _sf, ensure_ascii=False)
+except Exception as _e:
+    print('status_qianfan 写盘失败:', _e)
+
 # ---------------- 发射任务（16 次，launches.json 卫星百科口径） ----------------
 by_launch = {}
 for x in sats:

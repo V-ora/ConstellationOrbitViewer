@@ -255,6 +255,13 @@ try:
 except Exception as _e:
     print('display_rename 失败：', _e)
 
+# 2026-12-24：把大图状态写给主页面（server → meta.st_detail）
+try:
+    with open(os.path.join(HERE, 'data', 'status_gw.json'), 'w', encoding='utf-8') as _sf:
+        json.dump({str(x['c']): x['st'] for x in sats}, _sf, ensure_ascii=False)
+except Exception as _e:
+    print('status_gw 写盘失败:', _e)
+
 n_total = len(sats)
 print('星网低轨 %d 颗（50°壳层 %d / 86.5°壳层 %d）'
       % (n_total, sum(1 for x in sats if x['s'] == 0), sum(1 for x in sats if x['s'] == 1)))
