@@ -211,6 +211,13 @@ def display_rename(group_kind, sats, name_field="name", norad_field="norad",
                 csm = re.search(r"([A-Z])$", str(((s.get("meta") or {}).get("cospar")) or ""))
                 if csm:
                     letter = csm.group(1)
+            if not letter and group_kind != "qianfan":
+                # 2026-12-24：国网大图 sats 有完整 COSPAR（ides，如 2024-240J）——用它取字母，
+                #   否则 25 颗星的字母会落到 chr(65+i) 与 API 的 COSPAR 字母不一致。
+                #   千帆按既有口径用序号字母（不改）。
+                _idm = re.search(r"([A-Z])$", str(s.get("ides") or ""))
+                if _idm:
+                    letter = _idm.group(1)
             if not letter:
                 letter = chr(65 + i) if i < 26 else str(i + 1)
             s[name_field] = "%s%s%s星%s" % (prefix, grp, letter, suffix)

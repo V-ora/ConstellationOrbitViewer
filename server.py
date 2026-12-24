@@ -3150,6 +3150,12 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
     # 2026-12-24：metamap 里残留的 100709 也要去掉，否则 catalog_total / 主页计数仍算上它
     if satcat:
         satcat = {k: v for k, v in satcat.items() if str(k) not in HIDDEN_NORAD}
+    # 2026-12-24：隐藏星过滤后重算 batch_size（千帆26组原 9 → 8）
+    _bscount = {}
+    for _v in (satcat or {}).values():
+        _b = str(_v.get("batch") or "")
+        if _b:
+            _bscount[_b] = _bscount.get(_b, 0) + 1
     epochs = [s["epoch_ms"] for s in sats if s.get("epoch_ms")]
     now_ms = int(time.time() * 1000)
     have = set()
@@ -3180,6 +3186,8 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
         except Exception:
             pass
         if info:
+            if _bscount and info.get("batch"):
+                info["batch_size"] = _bscount.get(str(info["batch"]), info.get("batch_size"))
             s["meta"] = info
         if s.get("epoch_ms"):
             s["epoch_age_days"] = round((now_ms - s["epoch_ms"]) / 86400000.0, 3)

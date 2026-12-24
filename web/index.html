@@ -1032,14 +1032,14 @@ function batchRows(g) {
     if (!r) {
       r = map[k] = { key: k, n: 0, label: m.group || m.mission || "",
         date: m.batch_date || m.launch_time || m.launch_date || "",
-        rocket: m.rocket || "", site: m.batch_site || m.site || "",
+        rocket: m.rocket || "", site: m.site || m.batch_site || "",
         index: m.batch_index || 0 };
     }
     r.n++;
     if (!r.label && (m.group || m.mission)) r.label = m.group || m.mission;
     if (!r.date && (m.launch_time || m.launch_date)) r.date = m.launch_time || m.launch_date;
     if (!r.rocket && m.rocket) r.rocket = m.rocket;
-    if (!r.site && (m.batch_site || m.site)) r.site = m.batch_site || m.site;
+    if (!r.site && (m.site || m.batch_site)) r.site = m.site || m.batch_site;
     if (!r.index && m.batch_index) r.index = m.batch_index;
   }
   return Object.values(map).sort((a, b) => (a.index || 999) - (b.index || 999) || a.key.localeCompare(b.key));
@@ -1162,6 +1162,7 @@ function renderBatchInfo() {
   if (when) rows.push(["发射时间", when, 1]);
   if (m.site || m.batch_site) rows.push(["发射场", m.site || m.batch_site, 1]);
   if (m.plane) rows.push(["轨道面", m.plane, 1]);
+  else if (m.orbit) rows.push(["轨道", m.orbit, 1]);   // 星网无轨道面数据，退而显示 wiki 的「轨道」（倾角/高度）
   if (alts.length) rows.push(["实时高度", num(Math.min(...alts), 0) + " – " + num(Math.max(...alts), 0) + " km（均值 " + num(avg, 0) + "）", 1]);
   if (alts.length) rows.push(["轨道状态", "工作轨道 " + work + " 颗 · 爬升中/抬升中止 " + (alts.length - work) + " 颗", 1]);
   if (bi) {
@@ -2056,6 +2057,7 @@ function renderDetail() {
   if (m.launch_time || m.launch_date || m.batch_date) launch.push(["发射时间", m.launch_time || m.launch_date || m.batch_date]);
   if (m.site || m.batch_site) launch.push(["发射场", m.site || m.batch_site]);
   if (m.plane) launch.push(["轨道面", m.plane]);
+  else if (m.orbit) launch.push(["轨道", m.orbit]);
   if (m.batch) launch.push(["发射批次", m.batch + "（本星座第 " + m.batch_index + " / " + m.batch_total + " 批，同批 " + m.batch_size + " 颗）"]);
 
   let html = "<div class='ttl'><span class='dot' style='background:rgb(" + s.color.join(",") + ")'></span>" + esc(s.name) + "</div>";
