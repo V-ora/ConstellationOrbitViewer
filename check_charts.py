@@ -79,6 +79,18 @@ for name, path in CHARTS:
     if mism:
         fail.append("%s：%d 次发射的卫星数与表不符" % (name, len(mism)))
 
+    # 2b) 反向：星的 COSPAR 必须在发射表里有一行（2026-12-24 加的，2026-290 就是「有星无行」）
+    #     历史库有星 → enroll_new_batches 的 known=hist_cos 会当它已登记 → 永远不建发射行。
+    launch_cs = {(x.get("cospar") or "")[:8] for x in launches}
+    orphan = {}
+    for s in sats:
+        cs = (s.get("cs") or "")[:8]
+        if cs and cs not in launch_cs:
+            orphan[cs] = orphan.get(cs, 0) + 1
+    print("  2b) 有星无发射行：%d 批 %s" % (len(orphan), orphan or ""))
+    if orphan:
+        fail.append("%s：%d 个批次有星无发射行（enroll 漏了）：%s" % (name, len(orphan), list(orphan)[:5]))
+
     # 4) 同 UTC 日的多次发射（用 bjt-8h 求真实 UTC 日期，而不是表里的 date 字段）
     import datetime as _dt
     from collections import defaultdict

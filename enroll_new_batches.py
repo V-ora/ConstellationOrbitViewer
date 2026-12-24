@@ -262,6 +262,12 @@ def main():
         for _k, _v in hsats.items():
             if isinstance(_v, dict) and _v.get("cospar"):
                 hist_cos.add(_v["cospar"][:8])
+        # 2026-12-24：发射表（手工+auto+derived）里已有的 COSPAR —— 与「历史库有星」是两个口径
+        known_tables = set(known)
+        for _r in derived.get(gk, []) or []:
+            _cs = (_r.get("cospar") or "")[:8]
+            if _cs:
+                known_tables.add(_cs)
         known = hist_cos
 
         # 按 COSPAR 前缀分组
@@ -318,6 +324,25 @@ def main():
                     if isinstance(e, dict) and not e.get("cospar"):
                         e["cospar"] = pre
                         _changed[0] = True
+                # ★ 2026-12-24：历史库有星 ≠ 发射表有行。2026-290（低轨32组）曾被手工并入
+                #   sat_hist（9 颗都有），但 hand/auto/derived 三层都没有它的发射行 ——
+                #   known=hist_cos 把它当「已登记」跳过，发射任务表就一直缺这一组。
+                #   这里给「有星无行」的批次补一行占位（有星就不必再播种）。
+                if pre not in known_tables:
+                    d = satcat_launch_date(pre) or intdes_to_date(sats[0]["intdes"])
+                    label = ""
+                    m = re.search(r"([A-Z]+)\s+(\d+)", sats[0]["name"] or "")
+                    if m:
+                        label = "%s %s" % (m.group(1), m.group(2))
+                    derived.setdefault(gk, []).append({
+                        "cospar": pre, "group": label or "新批次", "mission": "",
+                        "rocket": "", "time": d.isoformat() + " 00:00", "site": "",
+                        "orbit": "", "dev": "", "derived": True, "derived_name": label,
+                        "derived_from": srcdesc,
+                    })
+                    known_tables.add(pre)
+                    new_here += 1
+                    print("  + %s 补发射行（历史库已有星）%s：%d 颗" % (gk, pre, len(sats)))
                 continue
             # ★ 发射日必须问 satcat：COSPAR 的 NNN 是「年度第几次发射」，
             #   不是年积日（2026-248 是 11-03 发射，按年积日会算成 09-05）。
