@@ -73,8 +73,8 @@ STATUS_CLASS = {S_OK: 'green', S_ADJ: 'blue', S_CLIMB: 'red', S_PARK: 'amber', S
 STATUS_SHORT = {S_OK: '已就位', S_ADJ: '在轨调整', S_CLIMB: '爬升中', S_PARK: '入轨停泊', S_STOP: '抬升中止', S_TEST: '试验中'}
 REACHED = (S_OK, S_ADJ)
 
-# 2026-12-24 用户要求：EUHT技术试验卫星（26组H星 100709 / K星 100711）从网站里删掉，
-# 极轨26组按 8 颗算
+# 2026-12-24 用户要求：EUHT技术试验卫星（26组H星 100709）从网站里删掉；
+# K星 100711 保留（只是去掉了 EUHT 后缀）→ 极轨26组按 8 颗算
 EUHT_HIDE = {'100709'}
 
 sats = []
@@ -90,9 +90,6 @@ for catnr, e in H['sats'].items():
         pts = [pts[int(i * step)] for i in range(MAXPTS)] + [pts[-1]]
     cur = pts[-1][1]
     st = m.get('status', S_CLIMB)
-    # 2026-12-22：26组H星（EUHT技术试验卫星）按用户口径标「试验中」，不跟随高度自动升为已就位
-    if catnr == '100709':
-        st = S_TEST
     arrive = m.get('arrive') or ''
     reach_days = m.get('reach_days', '')
     if st != S_TEST and st not in REACHED and cur >= TARGET - TOL:

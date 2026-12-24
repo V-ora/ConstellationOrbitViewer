@@ -75,8 +75,7 @@ jobs:
         run: python make_gw_html.py
 
       # ---- 核心：重新抓 TLE 并烘出 docs/ 快照（这一步失败就整体失败，因为没有新数据可发）
-      - name: 8/11 校验两张爬升大图的数据一致性（发射↔卫星归属）
-        continue-on-error: true
+      - name: 8/11 校验两张爬升大图的数据一致性（发射↔卫星归属 / KPI卡片 / 轨道面 / 隐藏星）
         run: python check_charts.py
 
       - name: 8.5/11 卫星百科发射口径差异巡检（仅报告）
@@ -95,6 +94,9 @@ jobs:
       #   12-13 那次就是漏在这里：千帆烘成了 4 天前的缓存 + 横幅，而整条流水线全绿。
       - name: 11/11 快照新鲜度闸（stale / 历元超 3 天 / 空快照 = 硬失败）
         run: python check_docs_fresh.py
+
+      - name: 11.5/11 站点产物交叉一致性闸（docs↔web↔api↔大图↔meta / 隐藏星 = 硬失败）
+        run: python check_site_consistency.py
 
       - name: 提交并推送到 auto-data 分支
         run: |

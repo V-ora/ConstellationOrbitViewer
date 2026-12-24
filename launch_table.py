@@ -193,6 +193,17 @@ def display_rename(group_kind, sats, name_field="name", norad_field="norad",
             if mm:
                 letter = mm.group(1)
             if not letter:
+                # 2026-12-24：TLE 缓存若已被写成展示名（「千帆极轨26组K星」），就找不到 OBJECT K；
+                #   原来会落到 NORAD 序号兜底 → 26组删掉 H 星 100709 后，100711 被显示成 H 星。
+                #   先从现名的「X星」取字母；再从 meta.obj_name 的「OBJECT X」取。
+                mm_name = re.search(r"([A-Z])星", raw)
+                if mm_name:
+                    letter = mm_name.group(1)
+            if not letter:
+                mm_obj = re.search(r"OBJECT\s+([A-Z])\b", str((s.get("meta") or {}).get("obj_name") or ""))
+                if mm_obj:
+                    letter = mm_obj.group(1)
+            if not letter:
                 csm = re.search(r"([A-Z])$", str(((s.get("meta") or {}).get("cospar")) or ""))
                 if csm:
                     letter = csm.group(1)

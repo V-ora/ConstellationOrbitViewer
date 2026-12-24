@@ -156,6 +156,91 @@ for name, path in CHARTS:
     if missing:
         fail.append("%s：绘制骨架缺失（%s）——图会画不出来" % (name, "、".join(missing)))
 
+    # 8) KPI 卡片 == DATA 统计（2026-12-24 加：卡片是另一份 status_cnt 静态生成的，此前无闸）
+    from collections import Counter as _Counter
+    _cards = re.findall(
+        r'<div class="card[^"]*"><div class="k">([^<]+)</div><div class="v">([\d,]+) <span class="u">[^<]+</span></div></div>',
+        html)
+    _cmap = {k.strip(): int(v.replace(",", "")) for k, v in _cards}
+    _stc = _Counter(s.get("st") for s in sats)
+    _expect = {"在轨卫星总数": len(sats), "发射任务": len(launches)}
+    if name == "千帆":
+        _expect["89° 倾角壳层"] = sum(1 for x in sats if (x.get("inc") if x.get("inc") is not None else 89.0) >= 60)
+    else:
+        _expect["50° 倾角壳层"] = sum(1 for x in sats if x.get("s") == 0)
+        _expect["86.5° 倾角壳层"] = sum(1 for x in sats if x.get("s") == 1)
+    for _k, _v in _stc.items():
+        _expect[_k] = _v
+    _badcards = []
+    for _k, _v in _expect.items():
+        if _v == 0:
+            continue
+        if _cmap.get(_k) != _v:
+            _badcards.append("%s 卡片=%s 实际=%s" % (_k, _cmap.get(_k), _v))
+    for _k, _v in _cmap.items():
+        if _v == 0:
+            _badcards.append("出现 0 值卡片：%s" % _k)
+    print("  8) KPI 卡片 %d 张，与 DATA 统计%s" % (len(_cmap), "一致" if not _badcards else "不一致"))
+    for _b in _badcards[:8]:
+        print("       -", _b)
+    if _badcards:
+        fail.append("%s：KPI 卡片与数据不符 %d 处" % (name, len(_badcards)))
+
+    # 8b) 每次发射的 cnts / n 与图内同 COSPAR 卫星的实际状态分布一致
+    _cbad = []
+    for x in launches:
+        cs = x.get("cospar") or ""
+        got = _Counter(s.get("st") for s in by_cs.get(cs, []))
+        want = {k: int(v) for k, v in (x.get("cnts") or {}).items() if v}
+        if dict(got) != want:
+            _cbad.append("%s cnts=%s 实际=%s" % (x.get("grp"), want, dict(got)))
+        if sum(want.values()) != x.get("n"):
+            _cbad.append("%s n=%s 但 cnts 合计=%d" % (x.get("grp"), x.get("n"), sum(want.values())))
+    print("  8b) 每次发射状态分布与图内卫星：%d 处不符" % len(_cbad))
+    for _b in _cbad[:5]:
+        print("       -", _b)
+    if _cbad:
+        fail.append("%s：%d 次发射的 cnts/n 与卫星不符" % (name, len(_cbad)))
+
+    # 9) 千帆「轨道面」：每次发射必须有值，且等于 data/launches.json 手工表
+    if name == "千帆":
+        with open(os.path.join(HERE, "data", "launches.json"), encoding="utf-8") as f:
+            _src = {r.get("cospar"): r for r in json.load(f)}
+        _pbad = []
+        for x in launches:
+            pl = (x.get("plane") or "").strip()
+            sp = (_src.get(x.get("cospar"), {}).get("plane") or "").strip()
+            if not pl or not re.match(r"^\d+(\.\d+)?°$", pl) or pl != sp:
+                _pbad.append("%s plane=%r / 表=%r" % (x.get("grp"), pl, sp))
+        print("  9) 千帆轨道面：%d 次发射有问题" % len(_pbad))
+        for _b in _pbad[:5]:
+            print("       -", _b)
+        if _pbad:
+            fail.append("%s：%d 次发射的轨道面为空/不合法/与表不符" % (name, len(_pbad)))
+
+    # 10) sat_hist ↔ 大图 的 COSPAR 集合一致；被删的试验星不得出现
+    _hid = {"100709", "69320"}
+    _badhid = [s.get("c") for s in sats if str(s.get("c")) in _hid]
+    if _badhid:
+        fail.append("%s：被删的试验星仍在图内：%s" % (name, _badhid[:5]))
+    try:
+        with open(os.path.join(HERE, "data", "sat_hist.json"), encoding="utf-8") as f:
+            _H = json.load(f)
+        _src = "qianfan" if name == "千帆" else "gw"
+        _hs = {(v.get("cospar") or "")[:8] for _k, v in (_H.get("sats") or {}).items()
+               if v.get("src") == _src and v.get("cospar") and str(_k) not in _hid}
+        _cs = {s.get("cs") for s in sats}
+        _extra = _hs - _cs
+        _miss = _cs - _hs
+        print("  10) sat_hist↔大图 COSPAR：少画 %d 批、多画 %d 批" % (len(_extra), len(_miss)))
+        if _extra or _miss:
+            fail.append("%s：sat_hist 有但大图没有的 COSPAR %s；大图有但 hist 没有 %s"
+                        % (name, sorted(_extra)[:5], sorted(_miss)[:5]))
+    except Exception as _e:
+        print("  10) sat_hist 读取失败：%s" % _e)
+        fail.append("%s：读 sat_hist 失败 %s" % (name, _e))
+
+
 print("\n" + "=" * 60)
 for w in warn:
     print("  ⚠ " + w)

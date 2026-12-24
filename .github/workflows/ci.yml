@@ -72,6 +72,12 @@ jobs:
           grep -q "__COV_STATIC__" docs/index.html || { echo "!! docs/index.html 没有静态元信息"; fail=1; }
           exit $fail
 
+      - name: 离线数据一致性检查（大图卡片/轨道面/隐藏星 + 站点产物交叉一致）
+        run: |
+          python check_charts.py
+          python check_site_consistency.py
+          python check_data.py --offline
+
   exe:
     name: 打包并拆包核对
     runs-on: windows-latest
