@@ -76,7 +76,9 @@ jobs:
         run: |
           python check_charts.py
           python check_site_consistency.py
-          python check_data.py --offline
+          # 注意：不要在这里跑 check_data.py --offline —— main 的 data/sat_hist.json 不会每日刷新
+          #（每日新数据只推到 auto-data 分支），它的 T1 新鲜度检查会随时间必然失败。
+          # check_data 在 update-data 工作流（刚跑完 local_backfill、数据是新的）里跑。
 
   exe:
     name: 打包并拆包核对
