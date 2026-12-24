@@ -209,13 +209,15 @@ for norad, e in H['sats'].items():
         _ld = None
 
     _peak = max(a for _, a in pts)
-    if _peak > tgt + TOL:
-        # 2026-12-24：到过工作轨道后又超过目标带（如低轨25组/28组 峰值 1160–1165）→ 在轨调整
-        st = S_ADJ
-    elif stable and abs(gap) <= TOL:
+    # 2026-12-24 用户追问：低轨25组峰值曾 1160，但 11 月就回到 1149.3 并已稳定 → 应为「已抵达」。
+    #   规则：「现在稳定在目标带」优先于「曾经超调」；只有当前还没回到带内、曾经抬升过的
+    #   （如 28组 3 颗仍在 1164）才算「在轨调整」。
+    if stable and abs(gap) <= TOL:
         st = S_OK
     elif stable and gap > TOL and (_ld is None or _ld >= STOP_MIN_DAYS):
         st = S_STOP
+    elif _peak > tgt + TOL:
+        st = S_ADJ
     elif abs(gap) <= 8.0 or rate30 > 0.005:
         st = S_CLIMB
     else:
