@@ -991,6 +991,9 @@ def tle_epoch(l1):
         return None
 
 
+HIDDEN_NORAD = {"100709", "69320"}   # 非业务试验星：千帆 EUHT / 星网技术试验10A（2026-12-24 用户要求删除）
+
+
 def parse_tle(text):
     """解析 TLE 文本为记录列表；自动兼容 3 行（名称+两行）与 2 行格式"""
     lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
@@ -1009,6 +1012,8 @@ def parse_tle(text):
             continue
 
         norad = field_to_norad(l1[2:7])
+        if str(norad) in HIDDEN_NORAD:
+            continue
         ep = tle_epoch(l1)
         rec = {
             "name": name.strip() or ("NORAD %s" % norad),
@@ -1808,7 +1813,7 @@ def _upsert_launch(cos, row, groups):
         "rocket": row.get("rocket") or "",
         "launch_time": row.get("time") or row.get("launch_time") or "",
         "site": row.get("site") or "",
-        "plane": row.get("plane") or "",
+        "plane": row.get("plane") or (prev or {}).get("plane") or "",   # 2026-12-24 空值不覆盖已校好的轨道面
         "orbit": row.get("orbit") or "",
         # ★ 研制方（卫星百科「研发机构 / 研制单位」列，按组次给）：新数据没带就沿用
         #   同键旧值。否则自动同步表里那些还没抓到此列的历史行，会把静态表里
@@ -3128,6 +3133,9 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
         except Exception:
             satcat = {}
 
+    # 2026-12-24：metamap 里残留的 100709 也要去掉，否则 catalog_total / 主页计数仍算上它
+    if satcat:
+        satcat = {k: v for k, v in satcat.items() if str(k) not in HIDDEN_NORAD}
     epochs = [s["epoch_ms"] for s in sats if s.get("epoch_ms")]
     now_ms = int(time.time() * 1000)
     have = set()
@@ -3138,6 +3146,10 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
         #   不在单星元信息里。万一 metamap 还没并进来（进程刚起来、缓存未过一遍），
         #   这里再按 COSPAR 前缀直接从任务表取一次，保证详情面板恒有值（2026-10-06）。
         _cos = info.get("cospar") or ""
+        # 2026-12-24：轨道面以任务表（wiki 校过的 launches.json）为准，覆盖 metamap 里的旧「—」
+        _pl = (LOCAL_LAUNCHES.get(_cos[:8]) or {}).get("plane")
+        if _pl:
+            info["plane"] = _pl
         if len(_cos) >= 8 and not info.get("dev"):
             _dev = (LOCAL_LAUNCHES.get(_cos[:8]) or {}).get("dev")
             if _dev:
@@ -3346,6 +3358,8 @@ class Handler(BaseHTTPRequestHandler):
 
             if path == "/api/sat_hist":
                 norad = (q.get("norad") or [""])[0].strip()
+                if norad in HIDDEN_NORAD:
+                    return self.send_json({"error": "no history", "norad": norad}, 404)
                 sat = SAT_HIST.get("sats", {}).get(norad)
                 if not sat:
                     return self.send_json(
@@ -3565,7 +3579,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，6 小时内不重复联网。
-APP_VERSION = "2026.12.21.60"
+APP_VERSION = "2026.12.21.61"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 6 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",

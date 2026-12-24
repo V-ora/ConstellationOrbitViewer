@@ -298,7 +298,7 @@ def main():
         sats = {}
         for norad in (raw.get("sats") or {}):
             # 2026-12-24 用户要求：EUHT技术试验卫星从网站里删掉，静态快照也跟着排除
-            if str(norad) == "100709":
+            if str(norad) in ("100709", "69320"):
                 continue
             try:
                 one = http_json(base + "/api/sat_hist?norad=" + urllib.parse.quote(str(norad)))
@@ -311,6 +311,8 @@ def main():
         batch_map = {}
         for g in keys:
             for norad, m in load_metamap(g).items():
+                if str(norad) in ("100709", "69320"):
+                    continue
                 if not isinstance(m, dict):
                     continue
                 batch_map[str(norad)] = {

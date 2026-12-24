@@ -271,8 +271,8 @@ def main():
                         filled["time"] += 1
                 if not (r.get("gcat") or ""):
                     r["gcat"] = g.get("date_utc") or ""
-                if not (r.get("plane") or "") and g.get("inc") not in ("", "-"):
-                    r["plane"] = "%s°" % g["inc"]
+                # 2026-12-24 修：这里原先把 GCAT 的 inc（倾角）写进 plane（轨道面）——
+                #   倾角 89.0°/50.0°/86.5° 不是轨道面。plane 只有卫星百科的人工校订值可信。
 
     write_json(AUTO, auto)
     if derived:
