@@ -159,6 +159,9 @@ sats = []
 for norad, e in H['sats'].items():
     if e.get('src') != 'gw' or not e.get('pts'):
         continue
+    # 2026-12-24 用户要求：星网技术试验星 HULIANWANG JISHU SHIYAN 10A（69320）不是业务星，删掉
+    if norad == '69320':
+        continue
     pts = sorted(e['pts'])
     if len(pts) > MAXPTS:                      # 降抽样，保尾点
         step = len(pts) / float(MAXPTS)
