@@ -1137,10 +1137,17 @@ def _merge_launch_index(mapping):
             rec["batch_size"] = b["n"]
             rec["batch_date"] = b["date"]
             rec["batch_site"] = b["site"]
-        dev = (LOCAL_LAUNCHES.get(cos[:8]) or {}).get("dev")
+        lr = LOCAL_LAUNCHES.get(cos[:8]) or {}
+        dev = lr.get("dev")
         if dev and rec.get("dev") != dev:
             rec["dev"] = dev
             changed = True
+        # 2026-12-24：新批次（低轨32组 2026-290）metamap 只有 batch/dev，缺 mission 等 ——
+        #   也从任务表并过来，单星显示名/组次资料才会跟其它组一致
+        for fld in ("mission", "rocket", "launch_time", "site", "orbit"):
+            if lr.get(fld) and rec.get(fld) != lr[fld]:
+                rec[fld] = lr[fld]
+                changed = True
     return changed
 
 
@@ -3579,7 +3586,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，6 小时内不重复联网。
-APP_VERSION = "2026.12.21.61"
+APP_VERSION = "2026.12.21.62"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 6 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
