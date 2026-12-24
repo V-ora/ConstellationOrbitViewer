@@ -183,9 +183,9 @@ let hoverLaunch = null, hoverCos = null, hover = null;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip');
 
-const ST_COLOR = {'已抵达工作轨道': '#199a63', '爬升中': '#d0342c',
+const ST_COLOR = {'已抵达工作轨道': '#199a63', '已进入工作轨道（在轨调整）': '#0f9fb5', '爬升中': '#d0342c',
                   '入轨停泊（待抬升）': '#c9701a', '抬升中止（未达工作轨道）': '#7a52c7'};
-const ST_SHORT = {'已抵达工作轨道': '已就位', '入轨停泊（待抬升）': '入轨停泊', '抬升中止（未达工作轨道）': '抬升中止'};
+const ST_SHORT = {'已抵达工作轨道': '已就位', '已进入工作轨道（在轨调整）': '在轨调整', '入轨停泊（待抬升）': '入轨停泊', '抬升中止（未达工作轨道）': '抬升中止'};
 const _stc = {};
 DATA.sats.forEach(s => _stc[s.st] = (_stc[s.st] || 0) + 1);
 document.getElementById('sub').innerHTML =
@@ -193,7 +193,7 @@ document.getElementById('sub').innerHTML =
   // ★ 两个倾角壳层各多少颗（配色与壳层按钮一致：50° 绿 #ef4444 / 86.5° 蓝 #257ddd）
   '<span style="color:' + COL[0] + ';font-weight:bold">50° 倾角壳层 ' + (DATA.n50 || 0) + ' 颗</span> · ' +
   '<span style="color:' + COL[1] + ';font-weight:bold">86.5° 倾角壳层 ' + (DATA.n86 || 0) + ' 颗</span> · ' +
-  '已就位 ' + (_stc['已抵达工作轨道'] || 0) + ' 颗 · 爬升中 ' + (_stc['爬升中'] || 0) + ' 颗' +
+  '已就位 ' + (_stc['已抵达工作轨道'] || 0) + ' 颗 · 在轨调整 ' + (_stc['已进入工作轨道（在轨调整）'] || 0) + ' 颗 · 爬升中 ' + (_stc['爬升中'] || 0) + ' 颗' +
   ((_stc['入轨停泊（待抬升）'] || 0) + (_stc['抬升中止（未达工作轨道）'] || 0)
     ? ' · 停泊/中止 ' + ((_stc['入轨停泊（待抬升）'] || 0) + (_stc['抬升中止（未达工作轨道）'] || 0)) + ' 颗' : '');
 document.getElementById('rstats').innerHTML =

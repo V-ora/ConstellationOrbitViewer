@@ -145,9 +145,11 @@ def alt_at(pts, t):
 # ---------------------------------------------------------------- 逐星
 S_OK, S_CLIMB, S_PARK, S_STOP = ('已抵达工作轨道', '爬升中', '入轨停泊（待抬升）',
                                  '抬升中止（未达工作轨道）')
-STATUS_ORDER = [S_OK, S_CLIMB, S_PARK, S_STOP]
-STATUS_CLASS = {S_OK: 'green', S_CLIMB: 'red', S_PARK: 'amber', S_STOP: 'grey'}
-REACHED = (S_OK,)
+# 2026-12-24 用户要求：抵达工作轨道后还在继续抬升/调整的 → 「在轨调整」
+S_ADJ = '已进入工作轨道（在轨调整）'
+STATUS_ORDER = [S_OK, S_ADJ, S_CLIMB, S_PARK, S_STOP]
+STATUS_CLASS = {S_OK: 'green', S_ADJ: 'blue', S_CLIMB: 'red', S_PARK: 'amber', S_STOP: 'grey'}
+REACHED = (S_OK, S_ADJ)
 
 # 「抬升中止」要求发射至少这么多天：入轨后先停泊几周再抬升是正常流程，
 # 不足这个天数的稳定低轨批次归入「入轨停泊」，不能算中止（2026-12-21）
@@ -203,7 +205,11 @@ for norad, e in H['sats'].items():
     except Exception:
         _ld = None
 
-    if stable and abs(gap) <= TOL:
+    _peak = max(a for _, a in pts)
+    if _peak > tgt + TOL:
+        # 2026-12-24：到过工作轨道后又超过目标带（如低轨25组/28组 峰值 1160–1165）→ 在轨调整
+        st = S_ADJ
+    elif stable and abs(gap) <= TOL:
         st = S_OK
     elif stable and gap > TOL and (_ld is None or _ld >= STOP_MIN_DAYS):
         st = S_STOP
