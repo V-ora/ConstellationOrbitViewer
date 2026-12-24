@@ -86,6 +86,13 @@ def load_merged(group_key, hand_fp):
             if vv:
                 base[kk] = vv
         out[k] = base
+    # 2026-12-24 根治「研制方标错」：dev 以卫星百科（auto）为准。
+    #   之前 hand 中的 dev 过时（低轨30/31组曾写「五院」，wiki 实为「中国科学院微小卫星创新研究院」），
+    #   却因为 hand 优先级最高把 wiki 的正确值盖住。此后 wiki 再改研制方，同步后自动生效。
+    for r in auto:
+        k = (r.get("cospar") or "")[:8]
+        if k in out and r.get("dev"):
+            out[k]["dev"] = r["dev"]
     rows = []
     for r in out.values():
         r["mission"] = norm_mission(r.get("mission"), group_key)

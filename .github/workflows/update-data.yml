@@ -50,6 +50,10 @@ jobs:
         continue-on-error: true
         run: python enroll_new_batches.py
 
+      - name: 2.5/11 卫星百科发射表同步（403 时无害跳过）
+        continue-on-error: true
+        run: python sync_launches.py
+
       - name: 3/11 用 GCAT 补全发射口径（组次/火箭/场站/时刻）
         continue-on-error: true
         run: python fill_from_gcat.py
@@ -74,6 +78,10 @@ jobs:
       - name: 8/11 校验两张爬升大图的数据一致性（发射↔卫星归属）
         continue-on-error: true
         run: python check_charts.py
+
+      - name: 8.5/11 卫星百科发射口径差异巡检（仅报告）
+        continue-on-error: true
+        run: python check_launch_wiki.py
 
       - name: 9/11 数据完整性闸（上游有本地没有 / 壳层错 / 单点 = 硬失败）
         run: python check_data.py
