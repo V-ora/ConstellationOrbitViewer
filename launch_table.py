@@ -96,6 +96,10 @@ def load_merged(group_key, hand_fp):
     rows = []
     for r in out.values():
         r["mission"] = norm_mission(r.get("mission"), group_key)
+        # 2026-12-24：derived 占位 group='新批次' 在拿到真 mission 后要清掉，否则
+        #   server._upsert_launch 的 group or mission 会把「新批次」当组名（45 颗回归）
+        if r.get("group") in ("新批次", "") and r.get("mission"):
+            r["group"] = r["mission"]
         r["dev"] = norm_dev(r.get("dev"))
         r["rocket"] = norm_rocket(r.get("rocket"))
         r["site"] = norm_site(r.get("site"))

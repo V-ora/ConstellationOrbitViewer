@@ -1850,7 +1850,25 @@ def load_launches():
     LOCAL_LAUNCHES = {}
     LAUNCH_ROWS.clear()
     n = 0
+    # 2026-12-24：千帆/星网统一走 launch_table.load_merged（与大图同一份 canonical 合并：
+    #   derived < auto < hand，dev 以 wiki 为准，norm_mission/norm_dev/norm_rocket/norm_site
+    #   同一套）——以前这里自己再合并一遍（auto 整行覆盖 hand），跟大图两套口径打架。
+    for _gk, _fn in (("qianfan", "launches.json"), ("gw", "gw_launches.json")):
+        try:
+            _rows = launch_table.load_merged(_gk, os.path.join(DATA_DIR, _fn)) or []
+        except Exception as _e:
+            log("发射任务表载入 %s 失败：%s" % (_fn, _e))
+            continue
+        k = 0
+        for row in _rows:
+            if _upsert_launch(row.get("cospar"), row, (_gk,)):
+                k += 1
+        n += k
+        log("发射任务表载入 %s（load_merged）：%d 条" % (_fn, k))
+    # 其它分组（高轨等）：仍走原来的内置表（load_merged 只管千帆/星网）
     for fn, groups in FILE_GROUPS.items():
+        if fn in ("launches.json", "gw_launches.json"):
+            continue
         p = os.path.join(DATA_DIR, fn)
         d = read_json(p)
         if not isinstance(d, list):
@@ -1861,17 +1879,6 @@ def load_launches():
                 k += 1
         n += k
         log("发射任务表载入 %s：%d 条" % (fn, k))
-    auto = read_json(os.path.join(CACHE_DIR, AUTO_LAUNCH_FILE))
-    if isinstance(auto, dict):
-        k = 0
-        for gkey, rows in auto.items():
-            if gkey not in GROUPS:
-                continue
-            for row in rows if isinstance(rows, list) else []:
-                if _upsert_launch(row.get("cospar"), row, (gkey,)):
-                    k += 1
-        if k:
-            log("发射任务表载入 %s（自动同步）：%d 条" % (AUTO_LAUNCH_FILE, k))
     if not n:
         for p in (r"D:\Work Buddy 工作区\qianfan_orbit\launches.json",):
             d = read_json(p)
@@ -3153,10 +3160,13 @@ def build_payload(group_key, sats, meta, stale=False, error=None, from_cache=Fal
         #   不在单星元信息里。万一 metamap 还没并进来（进程刚起来、缓存未过一遍），
         #   这里再按 COSPAR 前缀直接从任务表取一次，保证详情面板恒有值（2026-10-06）。
         _cos = info.get("cospar") or ""
-        # 2026-12-24：轨道面以任务表（wiki 校过的 launches.json）为准，覆盖 metamap 里的旧「—」
-        _pl = (LOCAL_LAUNCHES.get(_cos[:8]) or {}).get("plane")
-        if _pl:
-            info["plane"] = _pl
+        # 2026-12-24：canonical 任务行（load_merged）是唯一权威 —— 无条件覆盖
+        #   metamap/local_meta 里的旧 mission/rocket/launch_time/site/orbit/plane/dev。
+        _lr = LOCAL_LAUNCHES.get(_cos[:8]) or {}
+        for _f in ("mission", "rocket", "launch_time", "site", "orbit", "plane", "dev"):
+            if _lr.get(_f):
+                info[_f] = _lr[_f]
+        # 旧代码的 dev 兜底保留下面的逻辑（_lr 没 dev 时仍尝试）
         if len(_cos) >= 8 and not info.get("dev"):
             _dev = (LOCAL_LAUNCHES.get(_cos[:8]) or {}).get("dev")
             if _dev:
