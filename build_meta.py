@@ -22,6 +22,19 @@ with open(SRC_LAUNCH, "r", encoding="utf-8") as f:
 with open(SRC_SATCAT, "r", encoding="utf-8") as f:
     satcat = json.load(f)
 
+# 2026-12-24 防呆：源 ../qianfan_orbit/launches.json 是早期 16 条旧表（缺 2026-248，时间/轨道面旧）。
+#   直接跑会把 data/launches.json 覆盖回旧数据 → 先比较现有表，若现有更多条就拒绝。
+import sys as _sys
+try:
+    with open(os.path.join(DATA, "launches.json"), encoding="utf-8") as _f:
+        _cur_launches = json.load(_f)
+except Exception:
+    _cur_launches = []
+if isinstance(_cur_launches, list) and len(_cur_launches) > len(launches) and "--force" not in _sys.argv:
+    raise SystemExit("!! build_meta.py 拒绝运行：源表 %d 条 < 现有 data/launches.json %d 条。"
+                     " 源 ../qianfan_orbit/launches.json 已过期；确需覆盖请加 --force"
+                     % (len(launches), len(_cur_launches)))
+
 shutil.copyfile(SRC_LAUNCH, os.path.join(DATA, "launches.json"))
 
 by_cos = {r["cospar"]: r for r in launches}

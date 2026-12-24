@@ -1173,9 +1173,14 @@ def fetch_group_meta(group_key, allow_network=True):
         # 例如刚补齐的高轨三星资料：不联网也要立即生效并重算批次（2026-09-30）
         # ★ 批次索引 + 研制方务必**每次都并**（不只是本地元信息变更时）：任务表
         #   （launches_auto.json 的 dev）更新后，磁盘里的旧 metamap 得跟着补齐。
+        # 2026-12-24：原来 _apply_local_meta / _merge_launch_index 会「先写旧值再写回」，
+        #   ch=True 但最终内容没变，却把 t 刷成 now → TTL 无限自续期、永不重抓。
+        #   这里按最终 JSON 快照比较：只有真的变了才落盘并更新时间。
+        _before = json.dumps(mmap, ensure_ascii=False, sort_keys=True)
         ch = _apply_local_meta(group_key, mmap)
         ch = _merge_launch_index(mmap) or ch
-        if ch:
+        _after = json.dumps(mmap, ensure_ascii=False, sort_keys=True)
+        if _after != _before:
             try:
                 write_json(os.path.join(CACHE_DIR, group_key + "_metamap.json"),
                            {"t": time.time(), "map": mmap})
