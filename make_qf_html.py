@@ -92,7 +92,11 @@ for catnr, e in H['sats'].items():
     st = m.get('status', S_CLIMB)
     arrive = m.get('arrive') or ''
     reach_days = m.get('reach_days', '')
-    if st != S_TEST and st not in REACHED and cur >= TARGET - TOL:
+    # 2026-12-24 用户追问：极轨15组 17 颗「在轨调整」早已稳定在 1068.5 → 应已抵达。
+    #   根因：qianfan_analysis.json 是 2026-09-27 的旧快照，S_ADJ 又在 REACHED 里，
+    #   下面的「按最新高度升级为已抵达」分支永远不作用于它 → 旧状态冻结。
+    #   现在 S_ADJ 也允许按最新数据升级（S_OK 才不再动）。
+    if st != S_TEST and st != S_OK and cur >= TARGET - TOL:
         # 用最新数据升为「已抵达」：尾部连续在带内的起点即就位日
         i = len(pts) - 1
         while i > 0 and pts[i - 1][1] >= TARGET - TOL:
