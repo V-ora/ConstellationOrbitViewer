@@ -3062,6 +3062,29 @@ def load_tle(group_key, force=False):
         sats = parse_tle(text)
         if not sats:
             raise ValueError("没有解析到 TLE")
+        # 2026-12-24：CelesTrak GROUP 列表偶发漏星（101417 不在 GROUP=hulianwang，但 CATNR 能查到）
+        #   → 用旧缓存 TLE 同步补齐「仍在编目、未衰减」的星；否则 build_pages 立刻拿 266 颗、
+        #   与 satcat 267 / 大图 267 对不上（新的站点一致性闸就是这么拦下的）。
+        if cached_text:
+            try:
+                _old = parse_tle(cached_text)
+                _have = {str(s["norad"]) for s in sats}
+                _meta_now = fetch_group_meta(group_key, allow_network=False) or {}
+                _add = []
+                for _s in _old:
+                    _n = str(_s["norad"])
+                    if _n in _have or _n in HIDDEN_NORAD:
+                        continue
+                    _r = _meta_now.get(_n)
+                    if not _r or _r.get("decay"):
+                        continue   # 编目里没有 / 已衰减 → 不补
+                    _add.append(_s)
+                if _add:
+                    sats.extend(_add)
+                    text += "".join("%s\n%s\n%s\n" % (_s.get("name", ""), _s["l1"], _s["l2"]) for _s in _add)
+                    log("旧缓存补回上游漏掉的 %s：%d 颗" % (group_key, len(_add)))
+            except Exception as _e:
+                log("旧缓存补星失败：%s" % _e)
         with open(tle_f, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         meta = {
