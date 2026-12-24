@@ -362,6 +362,9 @@ cards = [_card('在轨卫星总数', n_total, '颗')]
 cards.append(_card('50° 倾角壳层', n50, '颗', 'sh50'))
 cards.append(_card('86.5° 倾角壳层', n86, '颗', 'sh86'))
 for kk in STATUS_ORDER:
+    # 2026-12-24 用户口径：0 颗的状态不显示卡片（抬升中止删掉 69320 后归 0）
+    if status_cnt.get(kk, 0) == 0:
+        continue
     cards.append(_card(kk, status_cnt.get(kk, 0), '颗', STATUS_CLASS[kk]))
 cards.append(_card('发射任务', len(launch_list), '次'))
 CARDS = '\n'.join(cards)
