@@ -180,9 +180,11 @@ for norad, e in H['sats'].items():
     gap = tgt - cur
 
     # 稳定性：近 14 天高度基本不动（CelesTrak 高度分辨率 0.1 km）
-    seg = [a for tt, a in pts if tt >= NOWT - 14]
+    # 2026-12-24 用户反馈：低轨27组 9 颗都已稳定在 1149.3，却显示 1 已就位 + 8 爬升中。
+    # 原因是 14 天窗口里还含收尾过渡点（1148.3→1149.3）→ stable=False。缩到 7 天窗口。
+    seg = [a for tt, a in pts if tt >= NOWT - 7]
     span14 = (max(seg) - min(seg)) if len(seg) > 1 else 0.0
-    a14, a30 = alt_at(pts, NOWT - 14), alt_at(pts, NOWT - 30)
+    a14, a30 = alt_at(pts, NOWT - 7), alt_at(pts, NOWT - 30)
     # ★ 2026-10-15：**点数不够就不能判「稳定」**。刚发射的批次可能只写进来一个当前点
     #   （星网低轨27组：官方自 10-10 起没再发布根数）——单点必然「跨度 0、与 14 天前相等」，
     #   于是被误判成 S_STOP「抬升中止（未达工作轨道）」，而它其实才刚入轨、等着抬升。
