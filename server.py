@@ -3639,10 +3639,10 @@ def banner(url, port, from_default_port):
 # ★ 2026-12-09：exe 自带「检查新版本」。硬性约束（用户明确要求）：
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
-#   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，6 小时内不重复联网。
+#   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，24 小时内不重复联网（2026-12-25 用户：6 → 24 小时）。
 APP_VERSION = "2026.12.21.62"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
-UPDATE_INTERVAL = 6 * 3600
+UPDATE_INTERVAL = 24 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
                 "has_new": False, "checked_at": "", "error": ""}
 
@@ -3696,7 +3696,7 @@ def check_update_once():
 
 
 def start_update_check(delay=15.0):
-    """后台查新版本：缓存够新（6 小时内）就直接用，不联网。"""
+    """后台查新版本：缓存够新（24 小时内）就直接用，不联网。"""
     def _run():
         try:
             time.sleep(delay)
@@ -3848,7 +3848,7 @@ def main():
     maybe_start_wiki_sync(delay=20.0)   # 启动即同步卫星百科任务表，之后每 24 小时一次
     start_hist_backfill(delay=90.0)     # 并入本地补抓历史 + 每 24 小时自动补齐缺历史的新星
     maybe_start_deliverables_refresh(delay=60.0)   # 每 24 小时重生成两张爬升大图（HTML+PNG）
-    start_update_check(delay=15.0)      # 后台查新版本：不阻塞启动、失败静默、6 小时最多查一次
+    start_update_check(delay=15.0)      # 后台查新版本：不阻塞启动、失败静默、24 小时最多查一次
     srv, port = bind_server(a.port, host)
     # 浏览器地址永远写回环：绑 0.0.0.0 时 `http://0.0.0.0:8770/` 部分浏览器会直接拒绝
     url = "http://127.0.0.1:%d/" % port
