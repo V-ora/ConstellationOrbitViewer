@@ -28,9 +28,9 @@
   var btnF = document.createElement("button");
   btnL.id = "mbLeft"; btnR.id = "mbRight"; btnF.id = "mbFull";
   btnL.type = btnR.type = btnF.type = "button";
-  btnL.textContent = "☰"; btnL.title = "星座 / 筛选 / 卫星列表";
-  btnR.textContent = "ℹ"; btnR.title = "选中卫星 / 图例 / 数据状态";
-  btnF.textContent = "⤢"; btnF.title = "全屏（手机上可多出一截视野）";
+  btnL.innerHTML = "<svg width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' aria-hidden='true'><line x1='4' y1='7' x2='20' y2='7'/><line x1='4' y1='12' x2='20' y2='12'/><line x1='4' y1='17' x2='20' y2='17'/></svg>"; btnL.title = "星座 / 筛选 / 卫星列表";
+  btnR.innerHTML = "<svg width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9'/><line x1='12' y1='11' x2='12' y2='16'/><circle cx='12' cy='8' r='0.6' fill='currentColor'/></svg>"; btnR.title = "选中卫星 / 图例 / 数据状态";
+  btnF.innerHTML = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg>"; btnF.title = "全屏（手机上可多出一截视野）";
   btnL.style.order = "-1"; btnR.style.order = "9"; btnF.style.order = "10";
   footer.appendChild(btnL); footer.appendChild(btnR); footer.appendChild(btnF);
 
@@ -62,7 +62,7 @@
     var a = document.getElementById(id);
     if (!a) return;
     var x = document.createElement("button");
-    x.type = "button"; x.className = "mb-x"; x.textContent = "✕"; x.title = "收起面板";
+    x.type = "button"; x.className = "mb-x"; x.innerHTML = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' aria-hidden='true'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>"; x.title = "收起面板";
     x.addEventListener("click", closeDrawers);
     a.appendChild(x);
   });

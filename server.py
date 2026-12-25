@@ -111,7 +111,7 @@ GROUPS = {
         "label": "千帆星座",
         "sub": "QIANFAN · 上海垣信",
         "name": "qianfan",
-        "color": "#22c55e",
+        "color": "#0f9f78",
         "ttl": 2 * 3600,
         "backfill": True,   # NAME 检索漏掉的已编目星，用 CATNR 逐颗补抓
     },
@@ -119,7 +119,7 @@ GROUPS = {
         "label": "中国星网",
         "sub": "SatNet · GW",
         "name": "hulianwang digui",
-        "color": "#3b9dff",
+        "color": "#2563eb",
         "ttl": 2 * 3600,
         "backfill": True,
         "business_only": True,   # 只录业务星（跳过 mission 含「试验」的批次）
@@ -3640,7 +3640,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，24 小时内不重复联网（2026-12-25 用户：6 → 24 小时）。
-APP_VERSION = "2026.12.25.1"
+APP_VERSION = "2026.12.26.1"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 24 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",

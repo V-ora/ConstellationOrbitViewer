@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <!-- 图标：与 assets/logo.svg 同一套设计（蓝色圆角方块 + 白色轨道环 + 白点），内联成 data URI，
      浏览器版 / 桌面版 / 静态站都用它，不额外发请求。build_pages.py 见到页面自带图标就不再重复注入。 -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6fed'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 
 
-<meta name="theme-color" content="#2f6fed">
+<meta name="theme-color" content="#2563eb">
 <title>星座轨道实时查看器 · 千帆 / 中国星网</title>
 <style>
 :root{
-  --bg:#eef2f7; --panel:#ffffff; --panel2:#f7f9fc; --line:#dfe6ef; --line2:#eaeff5;
-  --text:#1c2733; --muted:#6b7c90; --muted2:#9aa9b9;
-  --accent:#2f6fed; --accent-soft:#e8f0ff;
-  --qf:#22c55e; --gw:#2f7de1; --gw2:#7a5cf0;
-  --warn:#d9534f; --ok:#2f9e6f;
-  --shadow:0 1px 2px rgba(24,45,73,.06),0 6px 18px rgba(24,45,73,.06);
+  --bg:#eef3f9; --panel:#ffffff; --panel2:#f6f8fc; --line:#dde5ef; --line2:#e9eef5;
+  --text:#182330; --muted:#5f7185; --muted2:#8c9cb0;
+  --accent:#2563eb; --accent-soft:#e8f0ff;
+  --qf:#0f9f78; --gw:#2563eb; --gw-amber:#e07a2f;
+  --warn:#e11d48; --ok:#0f9f78;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  --shadow:0 1px 2px rgba(24,45,73,.05),0 8px 24px rgba(24,45,73,.07);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -56,8 +57,8 @@ header .brand span{display:block;color:var(--muted);font-size:11px;margin-top:-1
 .seg button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(24,45,73,.12)}
 header .grow{flex:1;min-width:0}
 .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;flex-shrink:0}
-.clock b{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.clock small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock small{font-family:var(--mono);color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .btn{
   border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;
   display:inline-flex;align-items:center;gap:5px;color:var(--text);font-weight:600;transition:.15s;
@@ -85,8 +86,8 @@ aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;ov
 .pane{padding:12px 13px;border-bottom:1px solid var(--line2);overflow:auto;min-height:0}
 .pane.grow{flex:1}
 .pane h3{
-  margin:0 0 9px;font-size:11.5px;letter-spacing:.9px;color:var(--muted2);
-  text-transform:uppercase;font-weight:700
+  margin:0 0 9px;font-size:11.5px;letter-spacing:.35px;color:#536579;
+  font-weight:700
 }
 .pane h3 .r{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
 
@@ -130,10 +131,10 @@ input[type=text]:focus,input[type=number]:focus{border-color:var(--accent);box-s
 #list .item:hover{background:var(--panel2)}
 #list .item.sel{background:var(--accent-soft)}
 #list .item .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .item .a{color:var(--muted);font-size:11.5px}
-#list .item .badge{font-size:10px;padding:1px 5px;border-radius:5px;background:#fdecea;color:var(--warn);font-weight:600}
-#list .item .badge.ok{background:#e8f6ef;color:var(--ok)}
-#list .item .badge.mid{background:#e8f0ff;color:#2f6fed}
+#list .item .a{font-family:var(--mono);color:var(--muted);font-size:11px;flex:none}
+#list .item .badge{font-size:10px;padding:1px 5px;border-radius:5px;background:#fff1f3;color:var(--warn);font-weight:600;flex:none}
+#list .item .badge.ok{background:#e7f6f1;color:var(--ok)}
+#list .item .badge.mid{background:#eef4ff;color:var(--accent)}
 
 main{position:relative;min-width:0;min-height:0;background:var(--panel)}
 #cv3d,#cv2d{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -266,8 +267,8 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-foot{margin:13px 2px 0;color:var(--muted);font-size:11.5px;line-height:1.75}
 /* 3D 视图里的观测点标记（DOM 覆盖层，避免改动 WebGL 点缓冲） */
 #obs3d{position:absolute;transform:translate(-50%,-100%);pointer-events:none;display:none;z-index:6;text-align:center}
-#obs3d .pin{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:13px solid #e0342b;margin:0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
-#obs3d .lb{background:rgba(224,52,43,.94);color:#fff;font-size:10.5px;border-radius:5px;padding:1px 6px;white-space:nowrap;margin-top:1px;display:inline-block}
+#obs3d .pin{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:13px solid #e11d48;margin:0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+#obs3d .lb{background:rgba(225,29,72,.94);color:#fff;font-size:10.5px;border-radius:5px;padding:1px 6px;white-space:nowrap;margin-top:1px;display:inline-block}
 #loading{
   position:absolute;inset:0;background:rgba(247,249,252,.82);display:grid;place-items:center;z-index:6;
   backdrop-filter:blur(2px)
@@ -279,22 +280,32 @@ footer{
   display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);
   border-top:1px solid var(--line);position:relative
 }
-footer .times{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer .times{font-family:var(--mono);color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-wrap{position:relative;width:min(420px,42vw);padding-top:12px;padding-bottom:10px;display:flex;align-items:center}
+.tl-track{position:absolute;left:0;right:0;top:50%;height:4px;transform:translateY(-50%);border-radius:3px;background:#d6e0ec;pointer-events:none}
+.tl-fill{position:absolute;top:50%;height:4px;transform:translateY(-50%);border-radius:3px;background:var(--accent);pointer-events:none;left:50%;width:0}
+.tl-ticks{position:absolute;left:0;right:0;bottom:0;height:12px;pointer-events:none;font-family:var(--mono);font-size:9px;color:var(--muted2)}
+.tl-ticks i{position:absolute;top:-5px;width:1px;height:5px;background:#b9c7d8;transform:translateX(-50%);font-style:normal}
+.tl-ticks i.z{top:-7px;height:8px;width:1.5px;background:var(--accent)}
+.tl-ticks i span{position:absolute;top:7px;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1}
+.tl-wrap input[type=range]{position:relative;z-index:2;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:16px;outline:none}
 input[type=range]{
-  -webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:linear-gradient(90deg,#cfdcec,#cfdcec);
+  -webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:transparent;
   flex:1;outline:none
 }
 input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);
-  border:2.5px solid #fff;box-shadow:0 1px 4px rgba(24,45,73,.3);cursor:pointer
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);
+  border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(37,99,235,.22),0 2px 6px rgba(24,45,73,.24);cursor:pointer;transition:transform .12s
 }
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.14)}
+.btn svg{flex:none;display:block}
 select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--panel);outline:none}
 .detail .ttl{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:2px}
-.detail .cs{color:var(--muted);font-size:11.5px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.detail .cs{font-family:var(--mono);color:var(--muted);font-size:11px;margin-bottom:10px;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
 .grid .cell{background:var(--panel2);border-radius:8px;padding:6px 8px}
 .grid .cell .k{color:var(--muted);font-size:11px}
-.grid .cell .v{font-weight:650;font-variant-numeric:tabular-nums;font-size:13px}
+.grid .cell .v{font-family:var(--mono);font-weight:650;font-variant-numeric:tabular-nums;font-size:12.5px}
 .grid .cell.wide{grid-column:1/-1}
 .hint{color:var(--muted);font-size:11.5px;line-height:1.6}
 .legend{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}
@@ -307,7 +318,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 <div id="app">
   <header>
     <div class="brand">
-      <div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="星座轨道实时查看器"><rect width="32" height="32" rx="7" fill="#2f6fed"/><ellipse cx="16" cy="16" rx="11" ry="5.2" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-30 16 16)"/><circle cx="16" cy="16" r="4.2" fill="#fff"/></svg></div>
+      <div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="星座轨道实时查看器"><rect width="32" height="32" rx="7" fill="#2563eb"/><ellipse cx="16" cy="16" rx="11" ry="5.2" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-30 16 16)"/><circle cx="16" cy="16" r="4.2" fill="#fff"/></svg></div>
       <div><b>星座轨道实时查看器</b><span>千帆星座 · 中国星网</span></div>
     </div>
     <div class="seg" id="viewSeg" role="tablist" aria-label="视图切换">
@@ -322,7 +333,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <b id="tLocal">--:--:--</b>
       <small id="tUtc">UTC --:--:--</small>
     </div>
-    <button class="btn" id="btnPlay">⏸ 暂停</button>
+    <button class="btn" id="btnPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg><span>暂停</span></button>
     <select id="speed" title="时间倍速">
       <option value="1" selected>实时 1×</option>
       <option value="10">10×</option>
@@ -332,7 +343,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <option value="0">暂停</option>
     </select>
     <button class="btn" id="btnNow">回到现在</button>
-    <button class="btn pri" id="btnRefresh">↻ 刷新 TLE</button>
+    <button class="btn pri" id="btnRefresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span>刷新 TLE</span></button>
   </header>
 
   <aside id="left">
@@ -396,12 +407,12 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div id="obs3d"><div class="pin"></div><div class="lb" id="obs3dLb">观测点</div></div>
     <section id="progView" aria-label="组网进度">
       <div class="pg-wrap">
-        <h2>📈 组网进度</h2>
+        <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="16 7 21 7 21 12"/></svg>组网进度</h2>
         <p class="pg-sub">按<b>发射日期</b>累计当前仍在编的卫星数（阶梯线，只升不降；已再入的整颗不计入）。</p>
         <!-- 2026-12-21 用户要求：千帆与星网各画一张，纵轴独立（叠在一张图上会被数量大的那条压扁） -->
         <div class="pg-block">
           <div class="pg-head">
-            <span class="pg-dot" style="background:#22c55e"></span><b>千帆星座</b>
+            <span class="pg-dot" style="background:#0f9f78"></span><b>千帆星座</b>
             <span class="pg-kpi" id="pgKpiQf"></span>
           </div>
           <div class="pg-box"><canvas id="pgCvQf"></canvas></div>
@@ -409,7 +420,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
         <div class="pg-block">
           <div class="pg-head">
-            <span class="pg-dot" style="background:#ef4444"></span><span class="pg-dot" style="background:#2563eb;margin-left:3px"></span><b>中国星网</b>
+            <span class="pg-dot" style="background:#e07a2f"></span><span class="pg-dot" style="background:#2563eb;margin-left:3px"></span><b>中国星网</b>
             <span class="pg-kpi" id="pgKpiGw"></span>
           </div>
           <div class="pg-box"><canvas id="pgCvGw"></canvas></div>
@@ -421,7 +432,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
     <section id="passView" aria-label="过境预报">
       <div class="pv-wrap">
-        <h2>🛰 过境预报</h2>
+        <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>过境预报</h2>
         <p class="pv-sub">填入你所在地的经纬度，查看<b>此刻头顶</b>能看到的卫星与<b>未来过境</b>。
           全部用本地缓存的轨道根数 + SGP4 在本机推算，<b>位置不上传</b>；结果随根数缓存时间而变，长时间未联网会有偏差。</p>
 
@@ -513,9 +524,10 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div class="pane">
       <h3>图例与说明</h3>
       <div class="legend">
-        <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · 89° 壳层</div>
-        <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
-        <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层</div>
+        <div class="li"><span class="dot" style="background:#0f9f78"></span>千帆星座 · 89° 壳层</div>
+        <div class="li"><span class="dot" style="background:#e07a2f"></span>中国星网 · 50° 壳层</div>
+        <div class="li"><span class="dot" style="background:#2563eb"></span>中国星网 · 86.5° 壳层</div>
+        <div class="li"><span class="dot" style="background:#e11d48"></span>选中 / 告警 / 观测点</div>
         <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
       </div>
     </div>
@@ -528,10 +540,22 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
   <footer>
     <span class="times">时间轴 <span id="offTxt">现在</span></span>
-    <!-- 时间轴整体居中（用户要求 2026-09-30）：绝对定位在窗口水平正中 -->
+    <!-- 时间轴整体居中：游标刻度 + 相对「现在」的双向进度高亮轨 -->
     <span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px">
-      <input type="range" id="timeSlider" min="-1440" max="1440" value="0" step="1" title="相对当前时间偏移（分钟）">
-      <span class="times">−24h ←→ +24h</span>
+      <div class="tl-wrap">
+        <div class="tl-track"></div>
+        <div class="tl-fill" id="tlFill"></div>
+        <input type="range" id="timeSlider" min="-1440" max="1440" value="0" step="1" title="相对当前时间偏移（分钟）">
+        <div class="tl-ticks" aria-hidden="true">
+          <i style="left:0%"><span>-24h</span></i>
+          <i style="left:25%"><span>-12h</span></i>
+          <i style="left:37.5%"></i>
+          <i class="z" style="left:50%"><span>现在</span></i>
+          <i style="left:62.5%"></i>
+          <i style="left:75%"><span>+12h</span></i>
+          <i style="left:100%"><span>+24h</span></i>
+        </div>
+      </div>
     </span>
     <button id="btnQuit" title="结束后台服务并退出程序（日志见 %LOCALAPPDATA%\ConstellationOrbitViewer\run.log）"
             style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);cursor:pointer">退出程序</button>
@@ -549,15 +573,15 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
    ========================================================================= */
 const R_EARTH = 6378.137;               // km
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-// 分组配色（2026-12-21 用户口径）：千帆＝浅绿、星网 50° 壳层＝红、86.5° 壳层＝蓝
+// 分组配色（2026-12-26 v2.1 美学升级）：千帆＝翡翠青、星网 50°＝暖琥珀橙、86.5°＝钴蓝；朱红 #e11d48 仅用于选中/告警/观测点
 const RGBA = {
-  qianfan: [34, 197, 94],
-  gw: [47, 125, 225],
-  gw_50: [239, 68, 68],
-  gw_86: [37, 125, 225],
+  qianfan: [15, 159, 120],
+  gw: [37, 99, 235],
+  gw_50: [224, 122, 47],
+  gw_86: [37, 99, 235],
 };
-const SHELL_COLORS = { 50: [239, 68, 68], 86: [37, 125, 225] };   // 倾角壳层 → RGB（50° 红 / 86.5° 蓝，与 RGBA 的 gw_50/gw_86 一致）
-const SHELL_CSS = { 50: "#ef4444", 86: "#257ddd" };
+const SHELL_COLORS = { 50: [224, 122, 47], 86: [37, 99, 235] };   // 倾角壳层 → RGB（50° 琥珀橙 / 86.5° 钴蓝）
+const SHELL_CSS = { 50: "#e07a2f", 86: "#2563eb" };
 function shellOf(incl) { return (incl != null && incl < 70) ? 50 : 86; }
 
 const S = {
@@ -738,19 +762,48 @@ function initGL() {
   if (!gl) { GL.ok = false; return; }
   GL.gl = gl;
 
-  const vsGlobe = "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying vec2 vUV;varying vec3 vN;" +
-    "void main(){vUV=aUV;vN=normalize(aPos);gl_Position=uMVP*vec4(aPos,1.0);}";
-  const fsGlobe = "precision mediump float;uniform sampler2D uTex;uniform vec3 uSun;varying vec2 vUV;varying vec3 vN;" +
-    "void main(){vec3 c=texture2D(uTex,vUV).rgb;float d=dot(normalize(vN),normalize(uSun));" +
-    "float lit=clamp(d,0.0,1.0);float lam=0.55+0.55*pow(lit,0.8);vec3 col=c*lam;" +
-    "col=mix(col*vec3(0.80,0.86,1.06),col,smoothstep(-0.18,0.18,d));" +
+  const vsBg = "attribute vec2 aPos;varying vec2 vP;void main(){vP=aPos;gl_Position=vec4(aPos,0.0,1.0);}";
+  const fsBg = "precision mediump float;varying vec2 vP;uniform float uAsp;" +
+    "void main(){vec2 d=vec2(vP.x*uAsp,vP.y);float r=clamp(length(d)/max(1.0,uAsp*0.92),0.0,1.0);" +
+    "vec3 c0=vec3(0.965,0.980,0.996);vec3 c1=vec3(0.867,0.910,0.957);" +
+    "gl_FragColor=vec4(mix(c0,c1,smoothstep(0.0,1.0,r)),1.0);}";
+  const vsAtmo = "attribute vec3 aPos;uniform mat4 uMVP;varying vec3 vPos;varying vec3 vN;" +
+    "void main(){vec3 p=aPos*1.12;vPos=p;vN=normalize(aPos);gl_Position=uMVP*vec4(p,1.0);}";
+  const fsAtmo = "precision mediump float;uniform vec3 uSun;uniform vec3 uEye;varying vec3 vPos;varying vec3 vN;" +
+    "void main(){if(gl_FrontFacing)discard;vec3 N=normalize(vN);vec3 V=normalize(uEye-vPos);" +
+    "float rim=pow(clamp(dot(-N,V)*1.18,0.0,1.0),3.0);" +
+    "float sunS=0.42+0.58*smoothstep(-0.35,0.55,dot(N,normalize(uSun)));" +
+    "vec3 col=mix(vec3(0.45,0.69,0.96),vec3(0.60,0.82,1.0),sunS);" +
+    "gl_FragColor=vec4(col,rim*0.44*sunS);}";
+  const vsGlobe = "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying vec2 vUV;varying vec3 vN;varying vec3 vPos;" +
+    "void main(){vUV=aUV;vN=normalize(aPos);vPos=aPos;gl_Position=uMVP*vec4(aPos,1.0);}";
+  const fsGlobe = "precision mediump float;uniform sampler2D uTex;uniform vec3 uSun;uniform vec3 uEye;varying vec2 vUV;varying vec3 vN;varying vec3 vPos;" +
+    "void main(){vec3 c=texture2D(uTex,vUV).rgb;vec3 N=normalize(vN);vec3 L=normalize(uSun);vec3 V=normalize(uEye-vPos);" +
+    "float d=dot(N,L);float lit=clamp(d,0.0,1.0);float lam=0.56+0.50*pow(lit,0.78);vec3 col=c*lam;" +
+    "float dusk=exp(-pow((d-0.01)/0.14,2.0));col+=vec3(0.16,0.08,0.01)*dusk;" +
+    "col=mix(col*vec3(0.75,0.82,1.02),col,smoothstep(-0.20,0.18,d));" +
+    "float ocean=smoothstep(0.01,0.08,c.b-max(c.r,c.g));" +
+    "vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),30.0)*0.22*ocean*smoothstep(-0.04,0.25,d);" +
+    "col+=vec3(0.95,0.98,1.0)*spec;" +
+    "float fres=pow(1.0-max(dot(N,V),0.0),3.2);" +
+    "vec3 rimCol=mix(vec3(0.45,0.65,0.92),vec3(0.72,0.87,1.0),smoothstep(-0.2,0.5,d));" +
+    "col=mix(col,rimCol,fres*0.52);" +
     "gl_FragColor=vec4(col,1.0);}";
   const vsPt = "attribute vec3 aPos;attribute vec3 aColor;attribute float aSize;uniform mat4 uMVP;" +
-    "uniform float uScale;varying vec3 vC;" +
-    "void main(){vC=aColor;vec4 p=uMVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=aSize*uScale;}";
-  const fsPt = "precision mediump float;varying vec3 vC;" +
+    "uniform float uScale;uniform vec3 uEye;varying vec3 vC;varying float vA;" +
+    "void main(){vC=aColor;float front=dot(normalize(aPos),normalize(uEye));" +
+    "vA=(aSize>9.0)?1.0:mix(0.38,1.0,smoothstep(-0.32,0.42,front));" +
+    "vec4 p=uMVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=aSize*uScale;}";
+  const fsPt = "precision mediump float;varying vec3 vC;varying float vA;" +
     "void main(){vec2 d=gl_PointCoord-0.5;float r=length(d)*2.0;if(r>1.0)discard;" +
-    "float e=smoothstep(0.86,1.0,r);vec3 col=mix(vC,vec3(1.0),e*0.55);gl_FragColor=vec4(col,1.0);}";
+    "float aa=1.0-smoothstep(0.84,1.0,r);float rim=smoothstep(0.68,0.92,r);" +
+    "vec3 col=mix(vC,vec3(1.0),rim*0.58);gl_FragColor=vec4(col,vA*aa);}";
+  const vsRing = "attribute vec3 aPos;uniform mat4 uMVP;uniform float uScale;uniform float uSize;" +
+    "void main(){gl_Position=uMVP*vec4(aPos,1.0);gl_PointSize=uSize*uScale;}";
+  const fsRing = "precision mediump float;uniform float uAlpha;uniform vec3 uColor;" +
+    "void main(){vec2 d=gl_PointCoord-0.5;float r=length(d)*2.0;if(r>1.0)discard;" +
+    "float ring=smoothstep(0.68,0.80,r)*(1.0-smoothstep(0.88,1.0,r));" +
+    "gl_FragColor=vec4(uColor,ring*uAlpha);}";
   const vsLn = "attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uMVP;varying vec3 vC;" +
     "void main(){vC=aColor;gl_Position=uMVP*vec4(aPos,1.0);}";
   const fsLn = "precision mediump float;varying vec3 vC;uniform float uAlpha;" +
@@ -770,9 +823,15 @@ function initGL() {
     return o;
   }
 
+  GL.pBg = mk(vsBg, fsBg, ["aPos"]);
+  GL.pAtmo = mk(vsAtmo, fsAtmo, ["aPos"]);
   GL.pGlobe = mk(vsGlobe, fsGlobe, ["aPos", "aUV"]);
   GL.pPt = mk(vsPt, fsPt, ["aPos", "aColor", "aSize"]);
+  GL.pRing = mk(vsRing, fsRing, ["aPos"]);
   GL.pLn = mk(vsLn, fsLn, ["aPos", "aColor"]);
+  GL.bBg = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, GL.bBg);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  GL.bRing = gl.createBuffer();
 
   // --- 球体
   const LAT = 72, LON = 144, pos = [], uv = [], idx = [];
@@ -878,7 +937,7 @@ function sunECEF(date) {
 /* ================================================================= 数据 */
 async function loadGroups() {
   try { S.groups = await api("/api/groups"); }
-  catch (e) { S.groups = { qianfan: { label: "千帆星座", sub: "QIANFAN", color: "#22c55e" }, gw: { label: "中国星网", sub: "HULIANWANG", color: "#2f7de1" } }; }
+  catch (e) { S.groups = { qianfan: { label: "千帆星座", sub: "QIANFAN", color: "#0f9f78" }, gw: { label: "中国星网", sub: "SatNet · GW", color: "#2563eb" } }; }
   const def = { qianfan: true, gw: true };
   for (const k of Object.keys(S.groups)) S.enabled[k] = (k in S.enabled) ? S.enabled[k] : (def[k] !== false);
   renderGroupCards();
@@ -1152,7 +1211,7 @@ function renderBatchBar() {
   const label = m.group || m.mission || ("第 " + (m.batch_index || "?") + " 批");
   // 视图切换统一走顶部页签（3D / 2D 地图 / 轨道爬升图），这里只放一个
   // 小的「正在查看」标识 + 退出按钮，避免和页签重复（用户建议 2026-09-29）
-  bar.innerHTML = "<span>🔭 正在查看：" + esc(info.label) + " · " + esc(label) + "（" + sats.length + " 颗）</span>";
+  bar.innerHTML = "<span style='display:inline-flex;align-items:center;gap:5px'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><circle cx='12' cy='12' r='9' stroke-dasharray='3 3'/></svg>正在查看：" + esc(info.label) + " · " + esc(label) + "（" + sats.length + " 颗）</span>";
   bar.style.display = "flex";
   updateVlabel();
 }
@@ -1279,16 +1338,46 @@ function render3D(dpr) {
   const bg = [0.937, 0.957, 0.976, 1];
   gl.clearColor(bg[0], bg[1], bg[2], 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
 
   const { m, eye } = cameraMatrix(w, h);
+  const su = sunECEF(new Date(S.simTime));
+  const gl2 = gl;
 
-  // 地球
-  const g1 = GL.pGlobe, gl2 = gl;
+  // 1. 柔和径向渐变背景（中心略亮、四周微沉，托出空间悬浮感）
+  gl2.disable(gl2.DEPTH_TEST);
+  gl2.depthMask(false);
+  gl2.disable(gl2.BLEND);
+  const pb = GL.pBg;
+  gl2.useProgram(pb.p);
+  gl2.uniform1f(pb.u.uAsp, w / Math.max(1, h));
+  gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.bBg);
+  gl2.enableVertexAttribArray(pb.a.aPos);
+  gl2.vertexAttribPointer(pb.a.aPos, 2, gl2.FLOAT, false, 0, 0);
+  gl2.drawArrays(gl2.TRIANGLE_STRIP, 0, 4);
+
+  // 2. 外圈大气晕边（背面球壳 r=1.12，先于地球绘制）
+  gl2.enable(gl2.BLEND);
+  gl2.blendFunc(gl2.SRC_ALPHA, gl2.ONE_MINUS_SRC_ALPHA);
+  const pa = GL.pAtmo;
+  gl2.useProgram(pa.p);
+  gl2.uniformMatrix4fv(pa.u.uMVP, false, m);
+  gl2.uniform3f(pa.u.uSun, su[0], su[1], su[2]);
+  gl2.uniform3f(pa.u.uEye, eye[0], eye[1], eye[2]);
+  gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.vSphere);
+  gl2.enableVertexAttribArray(pa.a.aPos);
+  gl2.vertexAttribPointer(pa.a.aPos, 3, gl2.FLOAT, false, 0, 0);
+  gl2.bindBuffer(gl2.ELEMENT_ARRAY_BUFFER, GL.iSphere);
+  gl2.drawElements(gl2.TRIANGLES, GL.idxCount, GL.idxType, 0);
+
+  // 3. 地球（Fresnel 大气边缘 + 暖色晨昏线 + 海洋微高光）
+  gl2.disable(gl2.BLEND);
+  gl2.enable(gl2.DEPTH_TEST);
+  gl2.depthMask(true);
+  const g1 = GL.pGlobe;
   gl2.useProgram(g1.p);
   gl2.uniformMatrix4fv(g1.u.uMVP, false, m);
-  const su = sunECEF(new Date(S.simTime));
   gl2.uniform3f(g1.u.uSun, su[0], su[1], su[2]);
+  gl2.uniform3f(g1.u.uEye, eye[0], eye[1], eye[2]);
   gl2.activeTexture(gl2.TEXTURE0); gl2.bindTexture(gl2.TEXTURE_2D, GL.tex);
   gl2.uniform1i(g1.u.uTex, 0);
   gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.vSphere);
@@ -1298,6 +1387,8 @@ function render3D(dpr) {
   gl2.bindBuffer(gl2.ELEMENT_ARRAY_BUFFER, GL.iSphere);
   gl2.drawElements(gl2.TRIANGLES, GL.idxCount, GL.idxType, 0);
   gl2.disableVertexAttribArray(g1.a.aUV);
+  gl2.enable(gl2.BLEND);
+  gl2.blendFunc(gl2.SRC_ALPHA, gl2.ONE_MINUS_SRC_ALPHA);
 
   const scale = Math.max(0.75, h / 900);
 
@@ -1398,14 +1489,14 @@ function render3D(dpr) {
       if (!pv || !pv.position) continue;
       const gm = satellite.gstime(t), e2 = satellite.eciToEcf(pv.position, gm);
       vp.push(e2.x / R_EARTH, e2.y / R_EARTH, e2.z / R_EARTH);
-      vc.push(.98, .30, .24);
+      vc.push(.88, .11, .28);
     }
     // 星下点（把卫星方向向量投影到球面）
     const l = len3(s.scene);
     vp.push(s.scene[0], s.scene[1], s.scene[2]);
-    vc.push(.98, .30, .24);
+    vc.push(.88, .11, .28);
     vp.push(s.scene[0] / l, s.scene[1] / l, s.scene[2] / l);
-    vc.push(.98, .30, .24);
+    vc.push(.88, .11, .28);
     const pl = GL.pLn; gl2.useProgram(pl.p);
     gl2.uniformMatrix4fv(pl.u.uMVP, false, m);
     gl2.uniform1f(pl.u.uAlpha, 0.95);
@@ -1415,28 +1506,42 @@ function render3D(dpr) {
     gl2.drawArrays(gl2.LINES, vp.length / 3 - 2, 2);
   }
 
-  // 卫星点
+  // 卫星点（带前后半球景深透明度衰减）
   const pp = GL.pPt; gl2.useProgram(pp.p);
   gl2.uniformMatrix4fv(pp.u.uMVP, false, m);
   gl2.uniform1f(pp.u.uScale, scale);
+  gl2.uniform3f(pp.u.uEye, eye[0], eye[1], eye[2]);
   gl2.enable(gl2.BLEND); gl2.blendFunc(gl2.SRC_ALPHA, gl2.ONE_MINUS_SRC_ALPHA);
   const vp = [], vc = [], vs = [];
   for (const s of S.visible) {
     const isSel = S.selected && s.id === S.selected.id;
-    const c = isSel ? [0.95, 0.20, 0.18] : s.color.map(v => v / 255);
+    const c = isSel ? [0.88, 0.11, 0.28] : s.color.map(v => v / 255);
     vp.push(s.scene[0], s.scene[1], s.scene[2]);
     vc.push(c[0], c[1], c[2]);
-    vs.push(isSel ? 11 : (s === S.hover ? 8 : 4.4));
-    // ★ 千帆/国网版（2026-10-08 用户要求，与星链版同做法）：**不再在地球表面画星下点小图标**
-    //   ——点糊在地球上影响读图。星下点经纬度数据仍然照常计算、照常使用：
-    //   左侧列表、详情面板「星下点纬度 / 星下点经度」、悬停提示、覆盖圆、2D 地图、
-    //   过境预报用的全是同一份 s.lat / s.lon（数据一个不少，只是不画这个点）。
+    vs.push(isSel ? 11.5 : (s === S.hover ? 8.5 : 4.8));
   }
   if (vp.length) {
     uploadAttr(GL.bPt, pp.a.aPos, vp, 3);
     uploadAttr(GL.bPtCol, pp.a.aColor, vc, 3);
     uploadAttr(GL.bPtSz, pp.a.aSize, vs, 1);
     gl2.drawArrays(gl2.POINTS, 0, vp.length / 3);
+  }
+  // 选中卫星的脉冲呼吸光环
+  if (S.selected && S.selected.ok && GL.pRing) {
+    gl2.disableVertexAttribArray(pp.a.aColor);
+    gl2.disableVertexAttribArray(pp.a.aSize);
+    const pr = GL.pRing;
+    const pulse = (performance.now() % 1800) / 1800;
+    gl2.depthMask(false);
+    gl2.useProgram(pr.p);
+    gl2.uniformMatrix4fv(pr.u.uMVP, false, m);
+    gl2.uniform1f(pr.u.uScale, scale);
+    gl2.uniform1f(pr.u.uSize, 16.0 + 24.0 * pulse);
+    gl2.uniform1f(pr.u.uAlpha, (1.0 - pulse) * 0.85);
+    gl2.uniform3f(pr.u.uColor, 0.88, 0.11, 0.28);
+    uploadAttr(GL.bRing, pr.a.aPos, S.selected.scene, 3);
+    gl2.drawArrays(gl2.POINTS, 0, 1);
+    gl2.depthMask(true);
   }
   cacheMVP = m;
 }
@@ -1605,12 +1710,12 @@ function render2D(dpr) {
     const isSel = S.selected && s.id === S.selected.id;
     const r = isSel ? rBase * 2.6 : (s === S.hover ? rBase * 1.9 : rBase);
     g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2);
-    g.fillStyle = isSel ? "#f0332b" : "rgb(" + s.color.join(",") + ")";
+    g.fillStyle = isSel ? "#e11d48" : "rgb(" + s.color.join(",") + ")";
     g.fill();
     g.lineWidth = Math.max(1, dpr * 0.9); g.strokeStyle = "rgba(255,255,255,.95)"; g.stroke();
     if (isSel) {
       g.beginPath(); g.arc(p[0], p[1], r * 2.6, 0, Math.PI * 2);
-      g.strokeStyle = "rgba(240,51,43,.8)"; g.lineWidth = dpr * 1.2; g.stroke();
+      g.strokeStyle = "rgba(225,29,72,.85)"; g.lineWidth = dpr * 1.2; g.stroke();
     }
   }
   // 2026-12-22 用户要求：保留 2D 上的太阳直射点橙黄圆点（昼夜阴影也按太阳位置画）
@@ -1626,22 +1731,22 @@ function render2D(dpr) {
     // 由最低仰角反推地面可视半径：与覆盖圆同一个口径（取星网高度作参考）。
     // 同样按球面真圆画——观测点在 60°N 时旧椭圆会少画一半东西跨度。
     const gam = horizonKm(1150, OBS.minEl) / R_EARTH;
-    g.fillStyle = "rgba(224,52,43,.07)";
-    g.strokeStyle = "rgba(224,52,43,.7)";
+    g.fillStyle = "rgba(225,29,72,.07)";
+    g.strokeStyle = "rgba(225,29,72,.7)";
     g.lineWidth = Math.max(1, dpr * 1.1);
     g.setLineDash([dpr * 5, dpr * 4]);
     paintCap2D(g, L, OBS.lat, OBS.lon, gam, 144);
     g.setLineDash([]);
     const rr = dpr * 7;
-    g.strokeStyle = "#e0342b"; g.lineWidth = Math.max(1.4, dpr * 1.5);
+    g.strokeStyle = "#e11d48"; g.lineWidth = Math.max(1.4, dpr * 1.5);
     g.beginPath();
     g.moveTo(op[0] - rr, op[1]); g.lineTo(op[0] + rr, op[1]);
     g.moveTo(op[0], op[1] - rr); g.lineTo(op[0], op[1] + rr);
     g.stroke();
     g.beginPath(); g.arc(op[0], op[1], dpr * 3.4, 0, Math.PI * 2);
-    g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#e0342b"; g.lineWidth = Math.max(1, dpr * 1.1); g.stroke();
+    g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#e11d48"; g.lineWidth = Math.max(1, dpr * 1.1); g.stroke();
     g.font = (dpr * 11) + "px system-ui,-apple-system,'Segoe UI',sans-serif";
-    g.fillStyle = "rgba(200,40,32,.95)";
+    g.fillStyle = "rgba(190,18,60,.95)";
     g.fillText("观测点 " + num(Math.abs(OBS.lat), 2) + "°" + (OBS.lat >= 0 ? "N" : "S") + " " +
       num(Math.abs(OBS.lon), 2) + "°" + (OBS.lon >= 0 ? "E" : "W") + "（" + OBS.minEl + "° 视野）",
       op[0] + rr + dpr * 3, op[1] + dpr * 3.5);
@@ -1837,13 +1942,22 @@ function drawHUD() {
   $("#offTxt").textContent = Math.abs(off) < 30000 ? "现在" : (off > 0 ? "+" : "−") + fmtDur(off);
 }
 
+function updateTlFill(valMin) {
+  const f = $("#tlFill");
+  if (!f) return;
+  const pct = clamp(Number(valMin) || 0, -1440, 1440) / 1440 * 50;
+  if (pct >= 0) { f.style.left = "50%"; f.style.width = pct.toFixed(2) + "%"; }
+  else { f.style.left = (50 + pct).toFixed(2) + "%"; f.style.width = (-pct).toFixed(2) + "%"; }
+}
 function updateClock() {
   const d = new Date(S.simTime);
   $("#tLocal").textContent = fmtLocal(d);
   $("#tUtc").textContent = "UTC " + d.toISOString().slice(0, 10) + " " + fmtUTC(d);
   const offMin = Math.round((S.simTime - Date.now()) / 60000);
   const sl = $("#timeSlider");
-  if (document.activeElement !== sl) sl.value = clamp(offMin, -1440, 1440);
+  const cv = clamp(offMin, -1440, 1440);
+  if (document.activeElement !== sl) sl.value = cv;
+  updateTlFill(sl ? sl.value : cv);
 }
 
 /* ================================================================= 面板 */
@@ -1875,7 +1989,7 @@ function renderGroupCards() {
       // 千帆：单一 89° 壳层（2026-12-21 与星网卡片看齐）。新批次还没进分析表，incl 为空也按 89° 计。
       if (g === "qianfan") {
         const n89 = (p.sats || []).filter(s => s.incl == null || s.incl >= 60).length;
-        kv += "<span><span class='dot' style='display:inline-block;width:7px;height:7px;background:#22c55e'></span> 89° <b>" + n89 + "</b></span>";
+        kv += "<span><span class='dot' style='display:inline-block;width:7px;height:7px;background:#0f9f78'></span> 89° <b>" + n89 + "</b></span>";
       }
     }
     // 2026-12-21：中国星网有两个倾角壳层，标题前同时给红（50°）和蓝（86.5°）两个点，
@@ -1888,7 +2002,7 @@ function renderGroupCards() {
     d.innerHTML =
       "<div class='top'>" + dotHtml +
       "<span class='nm'>" + esc(info.label) + "</span>" +
-      "<button class='btn sm' data-act='refresh' title='重新拉取该星座 TLE'>↻</button>" +
+      "<button class='btn sm' data-act='refresh' title='重新拉取该星座 TLE'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 12a9 9 0 1 1-2.64-6.36'/><polyline points='21 3 21 9 15 9'/></svg></button>" +
       "<label class='switch'><input type='checkbox' data-act='toggle' " + (S.enabled[g] ? "checked" : "") + "><i></i></label></div>" +
       "<div class='sub'>" + esc(info.sub || "") + "</div>" +
       "<div class='kv'>" + kv + "</div>";
@@ -2043,9 +2157,11 @@ function updateList(rebuild) {
       const _st = satStatus(s);
       badge = _st.badge; cls = _st.cls;
     }
+    const isNom = badge === "工作轨道";
+    const tipTxt = s.name + (badge ? " · " + badge : "");
     d.innerHTML = "<span class='dot' style='background:rgb(" + s.color.join(",") + ")'></span>" +
-      "<span class='n' title='" + esc(s.name) + "'>" + esc(s.name) + "</span>" +
-      (badge ? "<span class='badge " + cls + "'>" + badge + "</span>" : "") +
+      "<span class='n' title='" + esc(tipTxt) + "'>" + esc(s.name) + "</span>" +
+      (badge && !isNom ? "<span class='badge " + cls + "'>" + badge + "</span>" : "") +
       "<span class='a'>" + (hasAlt ? num(s.alt, 1) + " km" : "—") + "</span>";
     frag.appendChild(d);
   }
@@ -2764,7 +2880,7 @@ function pgDrawOne(cvId, d, color, label) {
     const gr = g.createLinearGradient(L, 0, L + pw, 0);
     // 2026-12-22 用户要求：红蓝只渐变一次太单调 → 交替 2 个周期（红→蓝→红→蓝）
     const _seq = color.length >= 2
-      ? ['#ef4444', '#2563eb', '#ef4444', '#2563eb']
+      ? ['#e07a2f', '#2563eb', '#e07a2f', '#2563eb']
       : color;
     _seq.forEach((c, i) => gr.addColorStop(_seq.length === 1 ? 0 : i / (_seq.length - 1), c));
     g.strokeStyle = gr;
@@ -2796,8 +2912,8 @@ function pgDrawOne(cvId, d, color, label) {
 }
 
 function pgDraw() {
-  pgDrawOne('pgCvQf', PG.data && PG.data.qianfan, '#22c55e', '\u5343\u5e06\u661f\u5ea7');
-  pgDrawOne('pgCvGw', PG.data && PG.data.gw, ['#ef4444', '#2563eb'], '\u4e2d\u56fd\u661f\u7f51');
+  pgDrawOne('pgCvQf', PG.data && PG.data.qianfan, '#0f9f78', '\u5343\u5e06\u661f\u5ea7');
+  pgDrawOne('pgCvGw', PG.data && PG.data.gw, ['#e07a2f', '#2563eb'], '\u4e2d\u56fd\u661f\u7f51');
   const note = document.getElementById('pgNote');
   if (note) {
     note.textContent = '当前为「累计在轨」：每次发射后阶梯上升，数值是编目里当前仍在轨的卫星累计。';
@@ -2960,7 +3076,9 @@ function bindUI() {
   // 播放 / 速度
   const setPlay = (v) => {
     S.playing = v;
-    $("#btnPlay").innerHTML = v ? "⏸ 暂停" : "▶ 播放";
+    $("#btnPlay").innerHTML = v
+      ? "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true'><line x1='8' y1='5' x2='8' y2='19'/><line x1='16' y1='5' x2='16' y2='19'/></svg><span>暂停</span>"
+      : "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round' aria-hidden='true'><polygon points='7 4 20 12 7 20 7 4'/></svg><span>播放</span>";
     rebaseClock();     // 暂停/恢复都以当前模拟时间为新基准点
   };
   $("#btnPlay").addEventListener("click", () => { setPlay(!S.playing); if (S.playing) $("#speed").value = String(S.speed || 60); });
@@ -2969,8 +3087,8 @@ function bindUI() {
     S.speed = v;
     setPlay(v > 0);
   });
-  $("#btnNow").addEventListener("click", () => { S.simTime = Date.now(); rebaseClock(); });
-  $("#timeSlider").addEventListener("input", (e) => { S.simTime = Date.now() + Number(e.target.value) * 60000; rebaseClock(); });
+  $("#btnNow").addEventListener("click", () => { S.simTime = Date.now(); rebaseClock(); updateTlFill(0); });
+  $("#timeSlider").addEventListener("input", (e) => { S.simTime = Date.now() + Number(e.target.value) * 60000; rebaseClock(); updateTlFill(e.target.value); });
 
   // 刷新
   $("#btnRefresh").addEventListener("click", async () => { await loadAll(true); });

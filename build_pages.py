@@ -381,10 +381,10 @@ def main():
             "start_url": "./",
             "scope": "./",
             "display": "standalone",
-            "background_color": "#f4f7fb",
-            "theme_color": "#2f6fed",
+            "background_color": "#eef3f9",
+            "theme_color": "#2563eb",
             "icons": [{
-                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6fed'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E",
+                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E",
                 "sizes": "any",
                 "type": "image/svg+xml",
             }],

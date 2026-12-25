@@ -114,6 +114,8 @@ html, body { overscroll-behavior: none; }
     flex: 1 1 auto; min-width: 0; gap: 0 !important;
   }
   footer > span:nth-of-type(2) input[type=range] { min-width: 0; }
+  footer .tl-wrap { width: 100%; padding-top: 6px; padding-bottom: 11px; }
+  footer .tl-ticks i:nth-child(3), footer .tl-ticks i:nth-child(5) { display: none; }
   /* 「退出程序」在手机上是危险按钮：按下去杀的是电脑那端，误触代价太高 → 隐藏 */
   #btnQuit { display: none !important; }
 

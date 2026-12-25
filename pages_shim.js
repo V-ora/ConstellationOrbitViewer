@@ -263,7 +263,7 @@
     // 这样一定早于按钮自己注册的 click 监听器（主脚本是在 DOMContentLoaded 里注册的）。
     var rf = document.getElementById("btnRefresh");
     if (rf) {
-      rf.textContent = "⏸ 数据快照";
+      rf.innerHTML = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9'/><polyline points='12 7 12 12 15 14'/></svg><span>数据快照</span>";
       rf.title = "静态站数据由 GitHub Actions 每天自动更新一次；本页不能手动刷新，刷新浏览器可拿到最新快照";
     }
 
@@ -282,7 +282,7 @@
       dl.href = DL_URL;
       dl.target = "_blank";
       dl.rel = "noopener";
-      dl.textContent = "⬇ 下载桌面版";
+      dl.innerHTML = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 3v12'/><polyline points='7 10 12 15 17 10'/><path d='M5 20h14'/></svg><span>下载桌面版</span>";
       dl.title = "桌面版 exe（GitHub Releases，免安装）";
       rf.parentNode.insertBefore(dl, rf.nextSibling);
     }
