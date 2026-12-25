@@ -373,6 +373,33 @@ HTML = r"""<!DOCTYPE html>
   [data-theme="dark"] .th:hover{background:#223454}
   [data-theme="dark"] .batchp{border-left-color:#5b9cff}
   [data-theme="dark"] #tip{background:rgba(10,16,30,.96);border:1px solid rgba(148,175,214,.24);color:#eef4fc}
+
+  /* 宽屏自适应居中（与主站「组网进度」1220px 统一，两侧收起时不把大图拉得过宽） */
+  @media (min-width: 641px){
+    body > header,
+    body > .cards,
+    body > .panel,
+    body > .bar,
+    body > .wrap,
+    body > .batchp,
+    body > table.lau,
+    body > .foot,
+    body > h2.sec,
+    body > .stats{
+      max-width: 1220px;
+      margin-left: auto;
+      margin-right: auto;
+      width: calc(100% - 40px);
+    }
+    body > header,
+    body > .bar,
+    body > .foot,
+    body > h2.sec,
+    body > .stats{
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+  }
 </style>
 <script>window._covDk=function(){return document.documentElement.getAttribute("data-theme")==="dark";};window._ct=function(l,d){return window._covDk()?d:l;};(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 </head>

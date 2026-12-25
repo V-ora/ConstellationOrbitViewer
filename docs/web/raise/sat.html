@@ -38,6 +38,23 @@
   [data-theme="dark"] .chip.rising{border-color:#f59e0b;color:#fcd34d;background:rgba(245,158,11,.14)}
   [data-theme="dark"] .chip.stuck{border-color:#f87171;color:#fca5a5;background:rgba(248,113,113,.14)}
   [data-theme="dark"] #tip{background:rgba(10,16,30,.96);border:1px solid rgba(148,175,214,.24);color:#eef4fc}
+
+  /* 宽屏自适应居中（与主站「组网进度」1220px 统一） */
+  @media (min-width: 641px){
+    body > header,
+    body > .legend,
+    body > .wrap{
+      max-width: 1220px;
+      margin-left: auto;
+      margin-right: auto;
+      width: calc(100% - 40px);
+    }
+    body > header,
+    body > .legend{
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+  }
 </style>
 <script>window._covDk=function(){return document.documentElement.getAttribute("data-theme")==="dark";};window._ct=function(l,d){return window._covDk()?d:l;};(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 </head>
