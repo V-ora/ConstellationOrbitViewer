@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 541 颗（千帆 274 · 星网低轨 267）。免安装，浏览器直接看，手机也能开。">
+<meta name="description" content="千帆星座（QIANFAN）与中国星网（SatNet）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 541 颗（千帆 274 · 星网低轨 267）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="星座轨道实时查看器">
 <meta property="og:title" content="星座轨道实时查看器 · 千帆 / 中国星网">
-<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 541 颗（千帆 274 · 星网低轨 267）。免安装，浏览器直接看，手机也能开。">
+<meta property="og:description" content="千帆星座（QIANFAN）与中国星网（SatNet）的实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 541 颗（千帆 274 · 星网低轨 267）。免安装，浏览器直接看，手机也能开。">
 <meta property="og:url" content="https://v-ora.github.io/ConstellationOrbitViewer/">
 <meta property="og:image" content="https://v-ora.github.io/ConstellationOrbitViewer/og.png">
 <meta property="og:image:width" content="1570">
@@ -48,32 +48,33 @@ button{cursor:pointer}
 main{grid-column:2;grid-row:2}
 header{grid-column:1/4;grid-row:1}
 header{
-  display:flex;align-items:center;gap:14px;padding:0 16px;
+  display:flex;align-items:center;gap:10px;padding:0 12px;
   background:var(--panel);border-bottom:1px solid var(--line);z-index:5;
 }
 footer{grid-column:1/4;grid-row:3}
-header .brand{display:flex;align-items:center;gap:10px;min-width:230px}
+header .brand{display:flex;align-items:center;gap:9px;min-width:0;flex-shrink:0}
 header .brand .logo{width:26px;height:26px;flex:none;display:grid;place-items:center}
 header .brand .logo svg{display:block;width:100%;height:100%}
-header .brand b{font-size:14.5px;letter-spacing:.2px}
-header .brand span{display:block;color:var(--muted);font-size:11px;margin-top:-1px}
-  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px}
+header .brand b{font-size:14.5px;letter-spacing:.2px;white-space:nowrap}
+header .brand span{display:block;color:var(--muted);font-size:11px;margin-top:-1px;white-space:nowrap}
+  .seg{display:flex;flex-shrink:0;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px}
   /* 键盘可达性（2026-10-25）：焦点必须看得见，否则 Tab 键走一遍等于摸黑 */
   button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{
     outline:2px solid #2f6fed;outline-offset:2px}
   #viewSeg button:focus-visible{outline-offset:-2px;border-radius:7px}
 .seg button{
-  border:0;background:transparent;padding:5px 13px;border-radius:7px;color:var(--muted);
-  font-weight:600;transition:.15s
+  border:0;background:transparent;padding:5px 10px;border-radius:7px;color:var(--muted);
+  font-weight:600;transition:.15s;white-space:nowrap;flex-shrink:0
 }
 .seg button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(24,45,73,.12)}
-header .grow{flex:1}
-.clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
-.clock b{font-size:14px;font-variant-numeric:tabular-nums}
-.clock small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+header .grow{flex:1;min-width:0}
+.clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;flex-shrink:0}
+.clock b{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .btn{
-  border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;
-  display:inline-flex;align-items:center;gap:6px;color:var(--text);font-weight:600;transition:.15s
+  border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;
+  display:inline-flex;align-items:center;gap:5px;color:var(--text);font-weight:600;transition:.15s;
+  white-space:nowrap;flex-shrink:0
 }
 .btn:hover{border-color:#c3d3e6;background:#fbfdff}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -1933,21 +1934,24 @@ function syncBlock() {
 }
 
 function renderStatus() {
+  const _isStatic = typeof window.__COV_STATIC__ !== "undefined";
   const rows = [];
   for (const g of Object.keys(S.payload)) {
     const p = S.payload[g];
     rows.push("<div style='margin-bottom:5px'><b>" + esc(p.label) + "</b><br>" +
       "来源：" + esc(p.source || "CelesTrak") + "<br>" +
       "抓取：" + esc(p.fetched_at || "—") + (p.from_cache ? "（本地缓存）" : "") + "<br>" +
-      (p.stale ? "<span style='color:var(--warn)'>状态：缓存兜底 · " + esc(p.error || "") + "</span>" : "<span style='color:var(--ok)'>状态：在线数据</span>") +
+      (p.stale
+        ? "<span style='color:var(--warn)'>状态：缓存兜底 · " + esc(p.error || "") + "</span>"
+        : "<span style='color:var(--ok)'>状态：" + (_isStatic ? "静态快照" : "在线数据") + "</span>") +
       "</div>");
   }
   const ages = Object.keys(S.payload).map(g => S.payload[g].epoch_age_days).filter(v => v != null);
   // 2026-12-25 用户：把「2 小时缓存」写清楚——刷的是 CelesTrak 轨道根数缓存，不是卫星位置；
   //   线上静态版没有本地后端，改说「每天重烘一次快照」。
   const _ageTxt = "TLE 历元最新数据龄约 <b>" + (ages.length ? Math.min.apply(null, ages).toFixed(2) : "—") + " 天</b>（CelesTrak 最新根数的发布时间，不是本机缓存时间）";
-  if (typeof window.__COV_STATIC__ !== "undefined") {
-    rows.push("<div style='margin-top:6px'>" + _ageTxt + "。<br>线上版是静态快照，没有本地后端：轨道根数由 GitHub Actions 每天自动重烘一次（「刷新 TLE」不可用）。</div>");
+  if (_isStatic) {
+    rows.push("<div style='margin-top:6px'>" + _ageTxt + "。<br>线上版是静态快照，没有本地后端：轨道根数由 GitHub Actions 每天自动重烘一次（「数据快照」仅查看说明，无法手动抓取实时根数）。</div>");
   } else {
     rows.push("<div style='margin-top:6px'>" + _ageTxt + "。<br>轨道根数缓存有效期 <b>2 小时</b>：过期后自动在后台向 CelesTrak 重抓（先显示旧缓存，抓完自动换新）；点「刷新 TLE」可立即重抓。<br>卫星实时位置由本机按已有根数推算，不受缓存刷新影响。</div>");
   }

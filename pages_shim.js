@@ -55,7 +55,7 @@
     return d;
   }
 
-  /* ★ 2026-10-25：兜底告警 —— 快照超过 48 小时没更新（等于 Actions 连续 4 轮没跑成），
+  /* ★ 2026-10-25：兜底告警 —— 快照超过 48 小时没更新（等于 Actions 连续 2 轮没跑成），
      说明自动更新链路已经坏了。页面平时只有一行日期，没人会注意，所以直接把黄条顶上去。
      阈值给到 48 h：偶尔延迟/失败一轮不该吓人，连续坏掉才提示。
      ★ 用**自建元素**而不是 #banner：那个元素归页面主脚本的状态机管，
@@ -101,7 +101,7 @@
     if (!sub) return;                      // 大图子页没有顶栏
     var txt = ageText(t);
     if (!txt) return;
-    sub.textContent = "千帆星座 · 中国星网　数据快照 " + META.date + "（" + txt + "）";
+    sub.textContent = "千帆 · 中国星网 · 快照 " + META.date + "（" + txt + "）";
   }
 
   /* ---------------------------------------------------------------- 路由解析 */
@@ -242,7 +242,7 @@
   function decorate() {
     // 顶栏副标题直接把「快照 + 日期」写出来：桌面一眼可见，手机上这段本来就不显示、不占位
     var sub = document.querySelector("header .brand span");
-    if (sub) sub.textContent = "千帆星座 · 中国星网　数据快照 " + META.date;
+    if (sub) sub.textContent = "千帆 · 中国星网 · 快照 " + META.date;
 
     // 「退出程序」在静态站上没有意义（没有本地服务可退）
     var quit = document.getElementById("btnQuit");
@@ -278,7 +278,7 @@
     document.addEventListener("click", function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
-      if (t.closest("#btnRefresh")) {
+      if (t.closest("#btnRefresh") || t.closest("[data-act='refresh']")) {
         e.preventDefault();
         e.stopPropagation();
         toast("静态演示版：数据截至 " + META.date + "，由 GitHub Actions 每天自动更新一次；本页不能手动刷新，刷新浏览器即可拿到最新一份。");

@@ -67,7 +67,7 @@ def main():
         for _s in sats:
             _nm = _s.get("name") or ""
             _obj = (_s.get("meta") or {}).get("obj_name") or ""
-            _mo = re.search(r"OBJECT\\s+([A-Z])\\b", _obj)
+            _mo = re.search(r"OBJECT\s+([A-Z])\b", _obj)
             _mn = re.search(r"([A-Z])星", _nm)
             if _mo and _mn and _mo.group(1) != _mn.group(1):
                 _nbad.append("%s %s 名=%s obj=%s" % (_s.get("norad"), _nm, _nm, _obj))

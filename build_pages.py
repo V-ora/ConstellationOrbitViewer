@@ -398,7 +398,7 @@ def main():
         # ★ 2026-10-25：分享卡片。静态站是纯前端，爬虫不会执行 JS，
         #   所以标题/描述/预览图必须写死在 HTML 里，否则发到群里只有一条裸链接。
         site = "https://v-ora.github.io/ConstellationOrbitViewer/"
-        desc = ("千帆星座（QIANFAN）与中国星网（HULIANWANG DIGUI）的实时轨道查看器："
+        desc = ("千帆星座（QIANFAN）与中国星网（SatNet）的实时轨道查看器："
                 "3D 地球 / 2D 地面轨迹 / 轨道爬升大图 / 过境预报，当前 %d 颗"
                 "（千帆 %d · 星网低轨 %d）。免安装，浏览器直接看，手机也能开。"
                 % (sum(counts.values()), counts.get("qianfan", 0),

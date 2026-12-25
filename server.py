@@ -117,7 +117,7 @@ GROUPS = {
     },
     "gw": {
         "label": "中国星网",
-        "sub": "HULIANWANG DIGUI · GW",
+        "sub": "SatNet · GW",
         "name": "hulianwang digui",
         "color": "#3b9dff",
         "ttl": 2 * 3600,
