@@ -1943,7 +1943,14 @@ function renderStatus() {
       "</div>");
   }
   const ages = Object.keys(S.payload).map(g => S.payload[g].epoch_age_days).filter(v => v != null);
-  rows.push("<div style='margin-top:6px'>TLE 历元最新数据龄约 <b>" + (ages.length ? Math.min.apply(null, ages).toFixed(2) : "—") + " 天</b>；后端每 2 小时缓存刷新一次。</div>");
+  // 2026-12-25 用户：把「2 小时缓存」写清楚——刷的是 CelesTrak 轨道根数缓存，不是卫星位置；
+  //   线上静态版没有本地后端，改说「每天重烘一次快照」。
+  const _ageTxt = "TLE 历元最新数据龄约 <b>" + (ages.length ? Math.min.apply(null, ages).toFixed(2) : "—") + " 天</b>（CelesTrak 最新根数的发布时间，不是本机缓存时间）";
+  if (typeof window.__COV_STATIC__ !== "undefined") {
+    rows.push("<div style='margin-top:6px'>" + _ageTxt + "。<br>线上版是静态快照，没有本地后端：轨道根数由 GitHub Actions 每天自动重烘一次（「刷新 TLE」不可用）。</div>");
+  } else {
+    rows.push("<div style='margin-top:6px'>" + _ageTxt + "。<br>轨道根数缓存有效期 <b>2 小时</b>：过期后自动在后台向 CelesTrak 重抓（先显示旧缓存，抓完自动换新）；点「刷新 TLE」可立即重抓。<br>卫星实时位置由本机按已有根数推算，不受缓存刷新影响。</div>");
+  }
   if (_deliv && _deliv.ok === false) {
     rows.push("<div style='margin-top:6px;color:var(--warn)'>爬升大图自动更新：<b>不可用</b><br>" +
       esc(_deliv.why || "") + "</div>");
