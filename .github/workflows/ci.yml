@@ -50,6 +50,9 @@ jobs:
       - name: 词条表格解析离线单测
         run: python tools/dev/_unit_dev.py
 
+      - name: 一致性校验正则回归单测
+        run: python tools/dev/_unit_consistency.py
+
       - name: web_live 覆盖层（若存在）必须与 web/raise 一致
         run: |
           if [ -d web_live/raise ]; then

@@ -373,6 +373,25 @@ def main():
         og_src = os.path.join(HERE, "预览_3D地球.png")
         if os.path.isfile(og_src):
             shutil.copyfile(og_src, os.path.join(OUT, "og.png"))
+        # PWA manifest（2026-12-25 v2）：每次重建 docs/ 时一并写出，避免被 rmtree 清掉
+        _manifest = {
+            "name": "星座轨道实时查看器 · 千帆 / 中国星网",
+            "short_name": "轨道查看器",
+            "description": "千帆星座（QIANFAN）与中国星网（SatNet）实时轨道查看器：3D 地球 / 2D 地面轨迹 / 轨道爬升图 / 组网进度 / 过境预报。",
+            "start_url": "./",
+            "scope": "./",
+            "display": "standalone",
+            "background_color": "#f4f7fb",
+            "theme_color": "#2f6fed",
+            "icons": [{
+                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6fed'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5.2' fill='none' stroke='%23fff' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff'/%3E%3C/svg%3E",
+                "sizes": "any",
+                "type": "image/svg+xml",
+            }],
+        }
+        with io.open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8", newline="\n") as _mf:
+            json.dump(_manifest, _mf, ensure_ascii=False, indent=2)
+            _mf.write("\n")
 
         # 4. 首页：绝对路径 → 相对路径，并注入静态元信息 + 适配层
         html = io.open(root_index, encoding="utf-8").read()
@@ -414,6 +433,8 @@ def main():
                   '<meta property="og:image:height" content="838">\n'
                   '<meta property="og:image:alt" content="星座轨道实时查看器 · 3D 地球视图">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n'
+                  '<meta name="theme-color" content="#2f6fed">\n'
+                  '<link rel="manifest" href="manifest.json">\n'
                   % (desc, desc, site, site))
         inject = (fav + social +
                   '<script>window.__COV_STATIC__=%s;</script>\n'

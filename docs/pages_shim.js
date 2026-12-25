@@ -230,13 +230,24 @@
 
   /* ------------------------------------------------------------ 界面降级提示 */
   function toast(msg) {
-    var b = document.getElementById("banner");
-    if (!b) return;
-    b.className = "overlay";
-    b.style.display = "block";
+    var b = document.getElementById("covToast");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "covToast";
+      b.style.cssText = "position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:99999;"
+        + "background:#fff6e5;border:1px solid #f0d9a8;color:#8a5b00;border-radius:10px;"
+        + "padding:8px 14px;font-size:12.5px;line-height:1.5;max-width:min(640px,92vw);"
+        + "box-shadow:0 8px 24px rgba(16,32,52,.18);text-align:center;pointer-events:none;transition:opacity .18s";
+      document.body.appendChild(b);
+    }
     b.textContent = msg;
+    b.style.display = "block";
+    b.style.opacity = "1";
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { b.style.display = "none"; }, 3200);
+    toast._t = setTimeout(function () {
+      b.style.opacity = "0";
+      setTimeout(function () { if (b.style.opacity === "0") b.style.display = "none"; }, 190);
+    }, 3200);
   }
 
   function decorate() {

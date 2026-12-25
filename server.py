@@ -3640,7 +3640,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，24 小时内不重复联网（2026-12-25 用户：6 → 24 小时）。
-APP_VERSION = "2026.12.21.62"
+APP_VERSION = "2026.12.25.1"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 24 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",

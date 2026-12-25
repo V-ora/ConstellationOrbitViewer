@@ -9,21 +9,86 @@
 
 注意：webview.start() 必须在主线程；服务线程为 daemon，窗口关闭随之结束。
 """
+import ctypes
 import os
 import sys
 import threading
+import webbrowser
 
 # 打包成无控制台 exe 后，PyInstaller 的 sys.stdout 是 NullWriter（不是 None），
 # server.py 里的 None 判断接不住 → 日志全被丢弃。这里在 import server 之前
-# 主动重定向到 run.log，与浏览器版日志同文件，方便排查问题。
+# 主动重定向到带大小轮转的 run.log（上限 2 MB，保留 .1），避免长期运行无限增长。
+class _RotatingLog(object):
+    def __init__(self, path, max_bytes=2 * 1024 * 1024):
+        self._path = path
+        self._max = max_bytes
+        self._lock = threading.Lock()
+        self._f = open(path, "a", encoding="utf-8", buffering=1)
+
+    def write(self, data):
+        if not data:
+            return 0
+        with self._lock:
+            try:
+                if self._f.tell() > self._max:
+                    self._f.close()
+                    bak = self._path + ".1"
+                    if os.path.exists(bak):
+                        os.remove(bak)
+                    os.replace(self._path, bak)
+                    self._f = open(self._path, "a", encoding="utf-8", buffering=1)
+                self._f.write(data)
+            except Exception:
+                pass
+        return len(data)
+
+    def flush(self):
+        with self._lock:
+            try:
+                self._f.flush()
+            except Exception:
+                pass
+
+
+def _msgbox(title, text, flags=0x40):
+    """Windows 原生提示框（仅提示信息，不依赖 WebView2）。"""
+    try:
+        if os.name == "nt":
+            ctypes.windll.user32.MessageBoxW(0, str(text), str(title), flags)
+    except Exception:
+        pass
+
+
+_SINGLE_INSTANCE_HANDLE = None
+
+
+def _acquire_single_instance():
+    """防止双击两次 exe 启动两个后端争用缓存与日志。返回 True=首次实例。"""
+    global _SINGLE_INSTANCE_HANDLE
+    if os.name != "nt":
+        return True
+    try:
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.CreateMutexW(None, False, "Local\\ConstellationOrbitViewer_SingleInstance")
+        if not handle:
+            return True
+        if kernel32.GetLastError() == 183:   # ERROR_ALREADY_EXISTS
+            kernel32.CloseHandle(handle)
+            return False
+        _SINGLE_INSTANCE_HANDLE = handle
+        return True
+    except Exception:
+        return True
+
+
 if getattr(sys, "frozen", False):
     _log_dir = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.dirname(sys.executable),
                             "ConstellationOrbitViewer")
     try:
         os.makedirs(_log_dir, exist_ok=True)
-        _f = open(os.path.join(_log_dir, "run.log"), "a", encoding="utf-8", buffering=1)
-        sys.stdout = _f
-        sys.stderr = _f
+        _rot = _RotatingLog(os.path.join(_log_dir, "run.log"))
+        sys.stdout = _rot
+        sys.stderr = _rot
     except Exception:
         pass
 
@@ -81,14 +146,19 @@ def _icon_path():
 
 
 def main():
+    if not _acquire_single_instance():
+        _msgbox("星座轨道实时查看器",
+                "程序已在运行中，请查看任务栏或浏览器窗口；\n"
+                "如需重启，请先关闭已有窗口。")
+        return
     url = start_backend(8770)
     server.log("桌面版窗口启动：%s（关闭窗口即退出程序）" % url)
     webview.create_window(
         "星座轨道实时查看器",
         url,
-        width=1280, height=840,
+        width=1400, height=860,
         min_size=(1000, 620),
-        background_color="#0b1020",
+        background_color="#f4f7fb",
     )
     icon = _icon_path()
     try:
@@ -100,6 +170,16 @@ def main():
             webview.start()
     except TypeError:
         webview.start()
+    except Exception as e:
+        server.log("WebView2 启动失败，回退至系统浏览器：%s" % e)
+        _msgbox("星座轨道实时查看器",
+                "桌面窗口组件（WebView2）启动失败，已改为用默认浏览器打开。\n"
+                "地址：%s\n详情：%s" % (url, e), flags=0x30)
+        try:
+            webbrowser.open(url)
+            threading.Event().wait()
+        except (KeyboardInterrupt, SystemExit):
+            pass
     server.log("窗口已关闭，程序退出。")
 
 

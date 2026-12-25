@@ -8,6 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 
 
+<meta name="theme-color" content="#2f6fed">
 <title>星座轨道实时查看器 · 千帆 / 中国星网</title>
 <style>
 :root{
@@ -355,6 +356,12 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
         <button class="chip" data-p="stuck">抬升中止</button>
         <button class="chip" data-p="work">工作轨道</button>
       </div>
+      <div class="chips" id="shellPresets" style="margin-top:5px">
+        <button class="chip on" data-sh="all">全部壳层</button>
+        <button class="chip" data-sh="50">50°</button>
+        <button class="chip" data-sh="86">86.5°</button>
+        <button class="chip" data-sh="89">89°</button>
+      </div>
       <input type="text" id="q" placeholder="搜索：名称 / NORAD / COSPAR ID">
     </div>
     <div class="pane grow" style="border-bottom:0;display:flex;flex-direction:column;padding-bottom:0">
@@ -436,6 +443,15 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
           <button class="btn" id="pvClear" title="清除观测点（不影响已保存的其他设置）">清除</button>
         </div>
         <div class="pv-msg" id="pvMsg"></div>
+        <div class="chips" id="pvPresets" style="margin:6px 0 2px;align-items:center">
+          <span style="font-size:11.5px;color:var(--muted);margin-right:2px">常用观测点：</span>
+          <button type="button" class="chip" data-lat="39.9042" data-lon="116.4074">北京</button>
+          <button type="button" class="chip" data-lat="31.2304" data-lon="121.4737">上海</button>
+          <button type="button" class="chip" data-lat="22.5431" data-lon="114.0579">深圳</button>
+          <button type="button" class="chip" data-lat="19.6145" data-lon="110.9511">文昌</button>
+          <button type="button" class="chip" data-lat="40.9581" data-lon="100.2917">酒泉</button>
+          <button type="button" class="chip" data-lat="38.8489" data-lon="111.6080">太原</button>
+        </div>
 
         <div class="pv-cfg">
           <span class="lab">最低仰角</span>
@@ -487,8 +503,11 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
   <aside id="right">
     <div class="pane">
-      <h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">选中卫星
-        <button class="btn sm" id="btnDeselect" style="display:none" title="取消选中这颗卫星，回到未选状态">取消选中</button></h3>
+      <h3 style="display:flex;justify-content:space-between;align-items:center;gap:6px">选中卫星
+        <span style="display:inline-flex;gap:5px;align-items:center">
+          <button class="btn sm" id="btnCopyLink" style="display:none" title="复制这颗卫星的直达分享链接">复制链接</button>
+          <button class="btn sm" id="btnDeselect" style="display:none" title="取消选中这颗卫星，回到未选状态">取消选中</button>
+        </span></h3>
       <div id="detail" class="detail"><div class="hint">在视图或左侧列表中点选一颗卫星，这里显示它的实时状态、所属批次与发射任务。</div></div>
     </div>
     <div class="pane">
@@ -557,6 +576,7 @@ const S = {
   trailSpan: 90 * 60 * 1000,   // 轨迹长度 90 分钟（模拟时间）
   altMin: 0, altMax: 2000,
   preset: "all",
+  shell: "all",
   q: "",
   batchFilter: null,       // {group, batch} —— 组次聚焦（二级页面选中后只看这一批）
   selected: null,
@@ -1001,6 +1021,10 @@ function propagateAll(date) {
 function passFilter(s) {
   if (s.alt < S.altMin || s.alt > S.altMax) return false;
   if (S.preset === "stuck" && !(s.alt < 1000 && s.launchDays > 365)) return false;
+  if (S.shell && S.shell !== "all") {
+    if (S.shell === "89" && s.group !== "qianfan") return false;
+    if ((S.shell === "50" || S.shell === "86") && (s.group !== "gw" || String(shellOf(s.incl)) !== S.shell)) return false;
+  }
   if (S.batchFilter) {
     if (s.group !== S.batchFilter.group) return false;
     const mb = s.meta || {};
@@ -2020,7 +2044,7 @@ function updateList(rebuild) {
       badge = _st.badge; cls = _st.cls;
     }
     d.innerHTML = "<span class='dot' style='background:rgb(" + s.color.join(",") + ")'></span>" +
-      "<span class='n'>" + esc(s.name) + "</span>" +
+      "<span class='n' title='" + esc(s.name) + "'>" + esc(s.name) + "</span>" +
       (badge ? "<span class='badge " + cls + "'>" + badge + "</span>" : "") +
       "<span class='a'>" + (hasAlt ? num(s.alt, 1) + " km" : "—") + "</span>";
     frag.appendChild(d);
@@ -2055,7 +2079,9 @@ function updateListValues() {
 function renderDetail() {
   const s = S.selected;
   const ds = $("#btnDeselect");
+  const cl = $("#btnCopyLink");
   if (ds) ds.style.display = s ? "" : "none";   // 有选中才显示「取消选中」
+  if (cl) cl.style.display = s ? "" : "none";   // 有选中才显示「复制链接」
   const box = $("#detail");
   if (!s) {
     box.innerHTML = "<div class='hint'>在视图或左侧列表中点选一颗卫星，这里显示它的实时状态、所属批次与发射任务。</div>";
@@ -3018,6 +3044,25 @@ function bindUI() {
     $("#altMin").value = p[0]; $("#altMax").value = p[1];
     applyFilters();
   });
+  const _shBox = $("#shellPresets");
+  if (_shBox) {
+    _shBox.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      S.shell = b.dataset.sh || "all";
+      for (const c of _shBox.children) c.classList.toggle("on", c === b);
+      applyFilters();
+    });
+  }
+  const _pvBox = $("#pvPresets");
+  if (_pvBox) {
+    _pvBox.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      $("#pvLat").value = b.dataset.lat;
+      $("#pvLon").value = b.dataset.lon;
+      for (const c of _pvBox.querySelectorAll(".chip")) c.classList.toggle("on", c === b);
+      applyObserver(true);
+    });
+  }
 
   
   // 列表选中
@@ -3134,6 +3179,72 @@ function bindUI() {
     if (S.view === "raise") {
       S._raiseSelNorad = null;
       if (!loadRaiseBatch() && $("#raiseFrame").src.indexOf("sat.html") >= 0) $("#raiseFrame").src = RAISE_SRC.qianfan;
+    }
+  });
+  function showAppToast(msg) {
+    let el = document.getElementById("covToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "covToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:99999;"
+        + "background:#1e293b;color:#f8fafc;border-radius:10px;padding:8px 14px;font-size:12.5px;"
+        + "line-height:1.5;max-width:min(640px,92vw);box-shadow:0 8px 24px rgba(16,32,52,.22);"
+        + "text-align:center;pointer-events:none;transition:opacity .18s";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = "block";
+    el.style.opacity = "1";
+    clearTimeout(showAppToast._t);
+    showAppToast._t = setTimeout(() => {
+      el.style.opacity = "0";
+      setTimeout(() => { if (el.style.opacity === "0") el.style.display = "none"; }, 190);
+    }, 2400);
+  }
+  const _btnCopy = $("#btnCopyLink");
+  if (_btnCopy) {
+    _btnCopy.addEventListener("click", async () => {
+      if (!S.selected) return;
+      const hash = "#" + (S.view === "3d" ? "" : S.view + "&") + "sel=" + S.selected.norad;
+      const url = location.origin + location.pathname + hash;
+      try {
+        await navigator.clipboard.writeText(url);
+        showAppToast("已复制直达链接：" + S.selected.name);
+      } catch (err) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+          showAppToast("已复制直达链接：" + S.selected.name);
+        } catch (e2) {
+          prompt("请手动复制链接：", url);
+        }
+      }
+    });
+  }
+  // 全局快捷键：Space 播放/暂停，/ 聚焦搜索，Esc 收起抽屉或取消选中
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    const editing = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable);
+    if (e.key === "Escape") {
+      if (document.body.classList.contains("mb-l") || document.body.classList.contains("mb-r")) {
+        document.body.classList.remove("mb-l", "mb-r");
+        return;
+      }
+      if (S.selected) { $("#btnDeselect").click(); return; }
+      const bp = $("#batchPanel");
+      if (bp && bp.style.display !== "none" && bp.style.display !== "") { bp.style.display = "none"; }
+      return;
+    }
+    if (editing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "/") {
+      e.preventDefault();
+      const q = $("#q");
+      if (q) { q.focus(); q.select(); }
+    } else if (e.code === "Space" && tag !== "button" && tag !== "a") {
+      e.preventDefault();
+      const bp = $("#btnPlay");
+      if (bp) bp.click();
     }
   });
   $("#btnFit").addEventListener("click", () => {
