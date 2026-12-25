@@ -3260,8 +3260,8 @@ async function boot() {
     else setTimeout(() => showBatchPanel(gB), 350);
   }
   requestAnimationFrame((t) => { lastFrame = t; loop(t); });
-  // 每 6 小时自动刷新一次
-  setInterval(() => { loadAll(true).catch(() => { }); }, 6 * 3600 * 1000);
+  // 每 24 小时自动刷新一次（2026-12-25 用户：由 6 小时改为 24 小时）
+  setInterval(() => { loadAll(true).catch(() => { }); }, 24 * 3600 * 1000);
   watchBootId();
 }
 
