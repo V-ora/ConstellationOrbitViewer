@@ -301,7 +301,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
   #progView .pg-head .pg-kpi b{color:var(--text);font-size:14px}
 #passView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
 #passView.on{display:block}
-#passView .pv-wrap{padding:15px 20px 28px;max-width:1680px;margin:0 auto}   /* 2026-12-21 复查：1220px 太窄，两栏各 583px 装不下过境行，右侧时间被裁 */
+#passView .pv-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}   /* 与「组网进度 / 轨道爬升图」统一 1220px 居中自适应（两侧收起时不过度拉伸；行内容已简化，两栏各 ~557px 充足） */
 #passView h2{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:7px}
 #passView .pv-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.65}
 #passView .pv-sub b{color:var(--accent)}
