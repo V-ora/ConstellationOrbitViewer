@@ -239,7 +239,7 @@ SAT_HIST = read_json(os.path.join(DATA_DIR, "sat_hist.json"),
 # 爬升历史自动补齐（2026-10-01）：包内 sat_hist.json 是打包时快照，CelesTrak 新编目的
 # 星永远不在里面 → 批次爬升图 404。这里让服务端自己发现缺历史的星、自己从 CelesTrak
 # graph-orbit-data 补抓逐日高度，存到用户可写目录（CACHE_DIR/sat_hist_extra.json），
-# 并入内存 SAT_HIST 立即生效——**无需重打包**。每 3 小时检查一轮，每颗星每天最多试一次
+# 并入内存 SAT_HIST 立即生效——**无需重打包**。每 24 小时检查一轮（2026-12-25 用户：3 → 24 小时），每颗星每天最多试一次
 # （刚发射还没积累历元的星，CelesTrak 那边暂时也没有 plotData，隔天再试即可）。
 _HIST_EXTRA_PATH = os.path.join(CACHE_DIR, "sat_hist_extra.json")
 _HIST_GRAPH_URL = "https://celestrak.org/NORAD/elements/graph-orbit-data.php?CATNR="
@@ -490,8 +490,8 @@ def _hist_backfill_once(max_fetch=40):
     return n_new + n_app
 
 
-def start_hist_backfill(delay=90.0, interval=3 * 3600):
-    """启动时并入本地补抓历史（同步），并拉起每 3 小时一轮的自动补齐线程。"""
+def start_hist_backfill(delay=90.0, interval=24 * 3600):
+    """启动时并入本地补抓历史（同步），并拉起每 24 小时一轮的自动补齐线程（2026-12-25 用户：3 → 24 小时）。"""
     _hist_load_extras()
 
     def _loop():
@@ -3846,7 +3846,7 @@ def main():
         log("爬升大图：包内快照（未找到 %s —— exe 里的大图会停在打包日；"
             "跑一次 refresh_deliverables.py 即可生成）" % WEB_LIVE_RAISE)
     maybe_start_wiki_sync(delay=20.0)   # 启动即同步卫星百科任务表，之后每 24 小时一次
-    start_hist_backfill(delay=90.0)     # 并入本地补抓历史 + 每 3 小时自动补齐缺历史的新星
+    start_hist_backfill(delay=90.0)     # 并入本地补抓历史 + 每 24 小时自动补齐缺历史的新星
     maybe_start_deliverables_refresh(delay=60.0)   # 每 24 小时重生成两张爬升大图（HTML+PNG）
     start_update_check(delay=15.0)      # 后台查新版本：不阻塞启动、失败静默、6 小时最多查一次
     srv, port = bind_server(a.port, host)
