@@ -46,7 +46,7 @@ def start_backend(port=8770):
     server.probe_st_credentials()        # SpaceTrack 版缺凭据时，界面直接给出说明
     server.maybe_start_wiki_sync(delay=20.0)
     server.start_hist_backfill(delay=90.0)   # 并入本地补抓历史 + 每 3 小时自动补齐缺历史的新星
-    server.maybe_start_deliverables_refresh(delay=60.0)   # 每 12 小时重生成两张爬升大图
+    server.maybe_start_deliverables_refresh(delay=60.0)   # 每 24 小时重生成两张爬升大图
     server.start_update_check(delay=15.0)   # 后台查新版本：不阻塞启动、失败静默
     if real_port != port:
         server.log("提示：端口 %d 被占用，已改用 %d" % (port, real_port))

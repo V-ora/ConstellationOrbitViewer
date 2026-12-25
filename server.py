@@ -2680,13 +2680,13 @@ def maybe_start_wiki_sync(delay=20.0):
 
 
 # ---------------------------------------------------------------- 交付物自动更新
-# 把「两张爬升大图（HTML + PNG）」也纳入自动更新：查看器启动后台跑一次，之后每 12 小时一次。
+# 把「两张爬升大图（HTML + PNG）」也纳入自动更新：查看器启动后台跑一次，之后每 24 小时一次。
 # 重活交给项目里的 refresh_deliverables.py（追平历史末点 → 重生成大图 → Edge 截图）。
 # ★ 为什么不用系统计划任务：本机 schtasks.exe 被安全策略禁用；
 #   而用 JSON 配置传中文路径也不会有 .bat 的代码页乱码问题。
 DELIV_CONFIG = os.path.join(CACHE_DIR, "deliverables_refresh.json")
-_DELIV_TTL = 12 * 3600     # 大图重生成间隔（启动时另有一次即时重生成）。
-                           # 曲线数据每天才长一个点，12 小时足够新。
+_DELIV_TTL = 24 * 3600     # 大图重生成间隔（启动时另有一次即时重生成；2026-12-25 用户：12 → 24 小时）。
+                           # 曲线数据每天才长一个点，24 小时足够新。
 
 
 # 「两张爬升大图能不能自动更新」的现状。★ 2026-10-20：以前脚本缺失是**静默跳过**，
@@ -2750,7 +2750,7 @@ def _deliv_run_once(force=False):
 
 
 def maybe_start_deliverables_refresh(delay=60.0):
-    """启动后延迟一次，之后每 10 分钟醒来检查一次 TTL（默认 12 小时跑一轮）。"""
+    """启动后延迟一次，之后每 10 分钟醒来检查一次 TTL（默认 24 小时跑一轮）。"""
     def _loop():
         time.sleep(delay)
         while True:
@@ -2762,7 +2762,7 @@ def maybe_start_deliverables_refresh(delay=60.0):
     threading.Thread(target=_loop, daemon=True, name="deliv-refresh").start()
     _ds = deliv_probe()
     if _ds["ok"]:
-        log("爬升大图自动更新：已启用（启动后一次，之后每 12 小时一次；脚本 %s）" % _ds["script"])
+        log("爬升大图自动更新：已启用（启动后一次，之后每 24 小时一次；脚本 %s）" % _ds["script"])
     else:
         log("！！爬升大图自动更新不可用：%s" % _ds["why"])
 
@@ -3847,7 +3847,7 @@ def main():
             "跑一次 refresh_deliverables.py 即可生成）" % WEB_LIVE_RAISE)
     maybe_start_wiki_sync(delay=20.0)   # 启动即同步卫星百科任务表，之后每 24 小时一次
     start_hist_backfill(delay=90.0)     # 并入本地补抓历史 + 每 3 小时自动补齐缺历史的新星
-    maybe_start_deliverables_refresh(delay=60.0)   # 每 12 小时重生成两张爬升大图（HTML+PNG）
+    maybe_start_deliverables_refresh(delay=60.0)   # 每 24 小时重生成两张爬升大图（HTML+PNG）
     start_update_check(delay=15.0)      # 后台查新版本：不阻塞启动、失败静默、6 小时最多查一次
     srv, port = bind_server(a.port, host)
     # 浏览器地址永远写回环：绑 0.0.0.0 时 `http://0.0.0.0:8770/` 部分浏览器会直接拒绝

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """一键把轨道交付物更新到最新。
 
-通常不需要手动跑 —— 查看器（exe 或 start.bat）启动 60 秒后、之后每 12 小时
+通常不需要手动跑 —— 查看器（exe 或 start.bat）启动 60 秒后、之后每 24 小时
 会自己调用本脚本一次（见 server.py 的 maybe_start_deliverables_refresh）。
 本文件也支持手动双击 refresh_deliverables.bat 立即更新一次。
 
