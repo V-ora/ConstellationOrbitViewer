@@ -1783,7 +1783,7 @@ function satStatus(s) {
   // 2026-12-24：优先用大图的详细状态（server meta.st_detail = make_*_html 算的 st）
   const _sd = (s.meta || {}).st_detail;
   if (_sd) {
-    if (_sd.indexOf("已抵达") === 0) return { badge: "已抵达工作轨道", cls: "ok" };
+    if (_sd.indexOf("已抵达") === 0) return { badge: "工作轨道", cls: "ok" };   // 2026-12-25 用户：列表徽标不写「已抵达」，只写「工作轨道」
     if (_sd.indexOf("在轨调整") >= 0) return { badge: "在轨调整", cls: "mid" };
     if (_sd.indexOf("入轨停泊") >= 0) return { badge: "入轨停泊", cls: "mid" };
     if (_sd.indexOf("抬升中止") >= 0) return { badge: "抬升中止", cls: "" };

@@ -13,7 +13,7 @@
 <meta property="og:image:height" content="838">
 <meta property="og:image:alt" content="星座轨道实时查看器 · 3D 地球视图">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.__COV_STATIC__={"date":"2026-12-24","counts":{"qianfan":274,"gw":267},"total":541};</script>
+<script>window.__COV_STATIC__={"date":"2026-12-25","counts":{"qianfan":274,"gw":267},"total":541};</script>
 <script src="pages_shim.js"></script>
 
 <!-- 图标：与 assets/logo.svg 同一套设计（蓝色圆角方块 + 白色轨道环 + 白点），内联成 data URI，
@@ -1797,7 +1797,7 @@ function satStatus(s) {
   // 2026-12-24：优先用大图的详细状态（server meta.st_detail = make_*_html 算的 st）
   const _sd = (s.meta || {}).st_detail;
   if (_sd) {
-    if (_sd.indexOf("已抵达") === 0) return { badge: "已抵达工作轨道", cls: "ok" };
+    if (_sd.indexOf("已抵达") === 0) return { badge: "工作轨道", cls: "ok" };   // 2026-12-25 用户：列表徽标不写「已抵达」，只写「工作轨道」
     if (_sd.indexOf("在轨调整") >= 0) return { badge: "在轨调整", cls: "mid" };
     if (_sd.indexOf("入轨停泊") >= 0) return { badge: "入轨停泊", cls: "mid" };
     if (_sd.indexOf("抬升中止") >= 0) return { badge: "抬升中止", cls: "" };
