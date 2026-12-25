@@ -2850,6 +2850,9 @@ def backfill_missing(group_key, sats, meta_map, net):
 # 首次联网时 NAME 检索会漏 9~19 颗已编目星，逐颗 CATNR 补抓要一分多钟。
 # 所以改成：先立刻返回主体数据，补抓在后台线程跑，跑完写回 .tle 缓存，
 # 前端看到 backfill.running=true 就隔几秒自动再拉一次。
+# 2026-12-25 用户：补齐缺星改为每 24 小时最多自动跑一次（原先跟随 TLE 缓存的 2 小时 TTL）；
+#   手动「刷新 TLE」（force=True）仍会清零门闩立即补抓。
+BACKFILL_TTL = 24 * 3600
 _backfill_lock = threading.Lock()
 _backfill_state = {}   # group -> {"running","added","last","note"}
 
@@ -2872,10 +2875,10 @@ def _int_or_none(v):
 
 
 def maybe_start_backfill(group_key, sats, meta_map, net, meta, force=False):
-    """按需在后台补齐缺星；同一分组同一 TTL 内只跑一次。
+    """按需在后台补齐缺星；同一分组 24 小时内只自动跑一次（BACKFILL_TTL）。
 
-    ★ force=True（用户手动「刷新 TLE」）会重置 2 小时门闩。
-      否则强刷会先丢掉补回的星、又在 2 小时内拒绝补回（2026-10-03 实测：
+    ★ force=True（用户手动「刷新 TLE」）会重置 24 小时门闩。
+      否则强刷会先丢掉补回的星、又被门闩拒绝补回（2026-10-03 实测：
       刷新后国网从 213 掉回 186，55 秒后仍是 186 且 note='无需补抓'）。
     """
     if not GROUPS[group_key].get("backfill"):
@@ -2886,7 +2889,7 @@ def maybe_start_backfill(group_key, sats, meta_map, net, meta, force=False):
     with _backfill_lock:
         if force:
             st["last"] = 0.0      # ★ 手动强刷：门闩清零，立刻重补
-        if st["running"] or time.time() - st["last"] < GROUPS[group_key]["ttl"]:
+        if st["running"] or time.time() - st["last"] < BACKFILL_TTL:
             return
         have = {s["norad"] for s in sats}
         pending = [n for n in (_int_or_none(k) for k in meta_map) if n and n not in have]
