@@ -30,7 +30,7 @@ html, body { overscroll-behavior: none; }
 }
 
 /* 抽屉与桌面折叠按钮按断点互斥显示 */
-#mbLeft, #mbRight, #mbFull, #mbMask, .mb-x { display: none; }
+#mbLeft, #mbRight, #mbFull, #mbMask, .mb-x, .mb-grab { display: none; }
 
 /* ================================================================ ≤1460px */
 /* 顶栏含「主题切换」按钮后，1440px 下略收紧间距确保全员单行 */
@@ -50,164 +50,198 @@ html, body { overscroll-behavior: none; }
 }
 
 /* ================================================================ ≤1100px */
-/* ★ 这里**不动三栏宽度**。曾经试过 300/320 → 252/274 给地球腾地方，
-   结果侧栏变窄后「星座数据源」卡片换行变高，把下面的卫星列表挤到页脚底下
-   （1052×900 实测：列表第一行 y=832~858，中心点 845 落在页脚上，点选直接失效）。
-   省下的 96px 换不来这点代价，所以只做「不占版面」的收敛。 */
 @media (max-width: 1100px) {
   header { gap: 10px; padding: 0 12px; }
   header .brand { min-width: 0; }
-  header .brand span { display: none; }    /* 副标题「千帆 QIANFAN · 国网星网 GW」先让位 */
+  header .brand span { display: none; }
   #vlabel { max-width: calc(100% - 140px); }
 }
 
 /* ================================================================ ≤900px */
-/* 900 而不是 820：844px 是手机**横屏**的常见宽度（iPhone 14），
-   卡在 820 就会让它掉回三栏，地球被挤成 318px 宽。 */
+/* 900 而不是 820：844px 是手机**横屏**的常见宽度（iPhone 14） */
 @media (max-width: 900px) {
-  /* 单栏：header / 舞台 / 页脚。左右面板脱离文档流变抽屉 */
+  /* 单栏：header / 舞台 / 页脚。页脚行高用 auto，完整容纳时间轴与底部安全区 */
   body, body.hide-l, body.hide-r { --pad-l: 8px; --pad-r: 8px; --side-l: 0px; --side-r: 0px; }
   #dockLeft, #dockRight { display: none !important; }
   #app {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) 52px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     height: 100vh;
   }
   @supports (height: 100dvh) {
     #app { height: 100dvh; }
   }
 
-  /* ---- 顶栏：两行（操作行 + 视图切换行），压缩到 76px 左右 ---- */
+  /* ---- 顶栏：紧凑两行（单行控制 + 等分视图标签），告别拥挤 ---- */
   header {
     grid-column: 1; grid-row: 1;
-    flex-wrap: wrap; row-gap: 5px; column-gap: 6px;
-    padding: 6px 9px;
+    flex-wrap: wrap; row-gap: 5px; column-gap: 5px;
+    padding: 6px 8px;
+    background: var(--panel);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--line2);
   }
-  header .brand { order: 1; min-width: 0; gap: 7px; }
-  header .brand .logo { width: 23px; height: 23px; border-radius: 7px; font-size: 12px; }
-  /* 手机上顶栏一行要塞「播放 / 现在 / 刷新 / 倍速」四个控件，标题字留着必然换行。
-     品牌信息由 logo 承担 —— 页面是用户自己刚打开的，不需要再用 8 个字自我介绍。 */
-  header .brand b { display: none; }
-  header .grow, header .clock { display: none; }
+  header .brand { order: 1; min-width: 0; gap: 0; margin-right: 2px; }
+  header .brand .logo { width: 22px; height: 22px; border-radius: 6px; }
+  header .brand b, header .brand span, header .grow, header .clock { display: none; }
 
   #btnPlay    { order: 2; }
   #btnNow     { order: 3; }
-  #btnRefresh { order: 4; }
-  #speed      { order: 5; margin-left: auto; }
+  #speed      { order: 4; margin-left: auto; }
+  #btnTheme   { order: 5; min-width: 30px; padding: 4px 6px; }
+  #btnRefresh { order: 6; }
 
   header .btn, header select {
-    font-size: 11.5px; padding: 5px 8px; border-radius: 7px; min-height: 30px;
+    font-size: 11px; padding: 4px 7px; border-radius: 7px; min-height: 28px;
   }
-  /* 视图切换独占一行，可横向滑动（4 个按钮在 390px 上放不下） */
+  /* 视图切换：5 个标签等宽铺满，无需横向拖动 */
   .seg {
-    order: 6; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none;
-    -ms-overflow-style: none; padding: 2px;
+    order: 7; flex: 1 0 100%; display: flex; gap: 2px;
+    overflow: hidden; padding: 2px;
   }
-  .seg::-webkit-scrollbar { display: none; }
-  .seg button { padding: 5px 11px; white-space: nowrap; flex: none; min-height: 28px; }
+  .seg button {
+    flex: 1 1 0; min-width: 0; padding: 4px 2px;
+    font-size: 11.5px; text-align: center; white-space: nowrap; min-height: 27px;
+  }
 
-  /* ---- 舞台 ---- */
-  main { grid-column: 1; grid-row: 2; }
+  /* ---- 舞台：裁剪内部浮层，杜绝与底栏之间产生缝隙或残留线 ---- */
+  main { grid-column: 1; grid-row: 2; overflow: hidden; }
 
-  /* ---- 页脚 → 手机操作条：[☰] [时间轴] [ℹ] [⤢] ---- */
+  /* ---- 页脚：无硬边横线/模糊接缝，内容与底部安全区对齐居中 ---- */
   footer {
     grid-column: 1; grid-row: 3;
-    padding: 0 6px;
-    gap: 6px;
-    min-height: 52px;
+    padding: 8px 10px 10px;
+    gap: 8px;
+    min-height: 0;
+    align-items: center;
+    background: var(--panel);
+    border-top: 0;
+    box-shadow: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
   }
   footer .times { display: none; }
-  /* 时间轴原本是绝对定位居中（桌面版为了窗口正中）；手机上改成普通 flex 项 */
   footer > span:nth-of-type(2) {
     position: static !important;
     left: auto !important; top: auto !important; transform: none !important;
     flex: 1 1 auto; min-width: 0; gap: 0 !important;
+    display: flex; align-items: center; height: 34px;
   }
-  footer > span:nth-of-type(2) input[type=range] { min-width: 0; }
-  /* 「退出程序」在手机上是危险按钮：按下去杀的是电脑那端，误触代价太高 → 隐藏 */
+  footer > span:nth-of-type(2) input[type=range] {
+    min-width: 0; width: 100%; margin: 0; height: 22px;
+  }
   #btnQuit { display: none !important; }
 
-  /* 抽屉按钮：桌面端不存在，这里才显示 */
+  /* 底部操作条按钮 */
   #mbLeft, #mbRight, #mbFull {
     display: inline-flex; align-items: center; justify-content: center;
-    flex: none; width: 44px; height: 38px; padding: 0;
-    border: 1px solid var(--line); background: var(--panel); border-radius: 9px;
-    font-size: 15px; line-height: 1; color: var(--text);
+    flex: none; width: 38px; height: 34px; padding: 0;
+    border: 1px solid var(--line); background: var(--panel2); border-radius: 9px;
+    font-size: 14.5px; line-height: 1; color: var(--text);
   }
   #mbLeft.on, #mbRight.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-  /* ---- 左右面板：抽屉（覆盖桌面悬浮毛玻璃规则） ---- */
+  /* ---- 底部抽屉（Bottom Sheet）：筛选/列表 与 选中详情 ---- */
   #left, #right {
-    position: fixed; top: 0; bottom: 0; z-index: 60;
-    width: min(88vw, 352px);
-    border-radius: 0;
-    border-top: 0; border-bottom: 0;
+    position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 60;
+    width: 100%; max-width: none;
+    border-radius: 18px 18px 0 0;
+    border: 0; border-top: 1px solid var(--glass-border);
     background: var(--panel);
-    box-shadow: 0 0 26px rgba(16, 32, 52, .22);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: none;                       /* 收起时零阴影，杜绝边缘残留 */
     overscroll-behavior: contain;
-    transition: transform .22s cubic-bezier(.22, .61, .36, 1);
+    transition: transform .24s cubic-bezier(.22, .61, .36, 1), box-shadow .24s ease;
     will-change: transform;
     opacity: 1 !important; pointer-events: auto !important;
+    padding-top: 14px;
   }
-  #left  { left: 0;  right: auto; width: 300px; max-width: calc(100vw - 44px); }
-  #right { right: 0; left: auto;  width: 320px; max-width: calc(100vw - 44px); }
-  #left  { transform: translateX(-102%); }
-  #right { transform: translateX(102%); }
-  body.hide-l #left  { transform: translateX(-102%); }
-  body.hide-r #right { transform: translateX(102%); }
-  body.mb-l #left  { transform: translateX(0); }
-  body.mb-r #right { transform: translateX(0); }
+  #left  { height: min(68vh, 560px); transform: translateY(108%); }
+  #right { height: min(56vh, 460px); transform: translateY(108%); }
+  @supports (height: 1dvh) {
+    #left  { height: min(68dvh, 560px); }
+    #right { height: min(56dvh, 460px); }
+  }
+  body.hide-l #left  { transform: translateY(108%); }
+  body.hide-r #right { transform: translateY(108%); }
+  body.mb-l #left {
+    transform: translateY(0);
+    box-shadow: 0 -10px 32px rgba(10, 22, 42, .22);
+  }
+  body.mb-r #right {
+    transform: translateY(0);
+    box-shadow: 0 -10px 32px rgba(10, 22, 42, .22);
+  }
+  /* 顶部居中抓手条（支持下拉关闭） */
+  .mb-grab {
+    display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 38px; height: 4px; border-radius: 999px; background: var(--line);
+    cursor: grab; z-index: 4;
+  }
   #progView, #passView, #raiseBar, #raiseFrame { left: 0 !important; right: 0 !important; width: 100% !important; }
-  #right .pane:nth-child(1) { min-height: 120px; }
-  .pane { padding: 11px 12px; }
+  #left .pane:first-child { max-height: 44%; overflow: auto; }
+  #left .pane:nth-child(2) { flex: none; padding: 9px 12px; }
+  #left .pane.grow { min-height: 120px; }
+  #right .pane:nth-child(1) { min-height: 100px; }
+  .pane { padding: 10px 12px; }
 
   /* 抽屉遮罩 */
   #mbMask {
     display: block; position: fixed; inset: 0; z-index: 55;
-    background: rgba(14, 27, 45, .38);
+    background: rgba(10, 20, 36, .38);
     opacity: 0; pointer-events: none; transition: opacity .22s;
   }
   body.mb-l #mbMask, body.mb-r #mbMask { opacity: 1; pointer-events: auto; }
 
-  /* 抽屉右上角的关闭按钮：抽屉本身盖住了左下的 ☰ / 右下的 ℹ，
-     光靠「点右侧那条遮罩」不够直观 */
+  /* 抽屉右上角关闭按钮 */
   .mb-x {
-    display: block; position: absolute; top: 7px; right: 7px; z-index: 3;
-    width: 30px; height: 30px; line-height: 1; padding: 0;
-    border: 1px solid var(--line); background: rgba(255, 255, 255, .94);
-    border-radius: 8px; color: var(--muted); font-size: 13px;
+    display: grid; place-items: center; position: absolute; top: 9px; right: 10px; z-index: 4;
+    width: 28px; height: 28px; line-height: 1; padding: 0;
+    border: 1px solid var(--line); background: var(--panel2);
+    border-radius: 999px; color: var(--muted); font-size: 12px;
   }
   #left .pane:first-child h3, #right .pane:first-child h3 { padding-right: 34px; }
 
-  /* ---- 舞台内浮层 ---- */
-  #hud { left: 8px; top: 8px; padding: 5px 8px; font-size: 10.5px; line-height: 1.4; max-width: 54vw; }
-  #hud b { font-size: 11.5px; }
+  /* ---- HUD 收成单行紧凑胶囊 ---- */
+  #hud {
+    left: 8px; right: auto; top: 8px;
+    display: flex; align-items: center; gap: 7px; flex-wrap: nowrap;
+    max-width: calc(100% - 16px);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 10.5px; line-height: 1.25; white-space: nowrap;
+    overflow: hidden;
+  }
+  #hud .hr { display: inline-flex; align-items: baseline; gap: 3px; flex: none; }
+  #hud .hr + .hr::before { content: "·"; color: var(--muted2); margin-right: 4px; }
+  #hud .k-long { display: none; }
+  #hud .k-sep { color: var(--muted2); }
+  #hud .k-tot { color: var(--muted); }
+  #hud b { font-size: 11px; }
   #hud .k { font-size: 10.5px; }
 
-  /* 轨迹/覆盖圆/跟随 一排按钮：挪到底部、横向滑动（拇指够得着，也不挡球） */
+  /* ---- 跟随/适配按钮：挪到右下角并极致瘦身，腾出左下地图面积 ---- */
   #vlabel {
-    left: 8px; right: 8px; top: auto; bottom: 8px;
-    max-width: none; flex-wrap: nowrap; justify-content: flex-start;
-    overflow-x: auto; scrollbar-width: none; gap: 5px; padding-bottom: 1px;
-    pointer-events: auto;
+    left: auto; right: 8px; top: auto; bottom: 8px;
+    max-width: calc(100% - 16px); flex-wrap: nowrap; justify-content: flex-end;
+    gap: 5px; pointer-events: auto;
   }
-  #vlabel::-webkit-scrollbar { display: none; }
   #vlabel .btn.sm, #vlabel select.btn.sm {
-    flex: none; font-size: 10.5px; padding: 4px 8px; white-space: nowrap; min-height: 28px;
+    flex: none; font-size: 10.5px; padding: 4px 9px; white-space: nowrap;
+    min-height: 26px; border-radius: 999px;
+    background: var(--hud-bg);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
 
   #banner { top: auto !important; bottom: 44px; max-width: 92%; font-size: 11.5px; padding: 6px 10px; z-index: 20; }
   #updBar { white-space: normal; font-size: 11px; max-width: 86%; }
-  #batchBar { max-width: 62%; }
-  /* 2026-12-21：原来 left:8 right:8 让它横跨整个顶部，白底压住图内的「适应全部高度范围」
-     等按钮（手机滚动后更明显）。改成右上角自适应宽度的小胶囊，遮挡面积缩到最小。 */
+  #batchBar { left: 8px; top: 38px; max-width: calc(100% - 16px); }
   #raiseBar {
     left: auto !important; right: 8px !important; top: 8px !important;
-    background: rgba(255, 255, 255, .94); border-radius: 10px; padding: 2px 5px;
-    box-shadow: 0 1px 6px rgba(20, 40, 80, .10);
+    background: var(--hud-bg); border-radius: 10px; padding: 2px 5px;
+    border-bottom: 0;
+    box-shadow: 0 1px 6px rgba(20, 40, 80, .12);
   }
-  #raiseBar > span { display: none; }          /* 「历史曲线为当时分析快照…」长提示，手机上不显示 */
-  #tip { display: none !important; }           /* 触屏没有 hover，tip 只会在拖拽时误弹 */
+  #raiseBar > span { display: none; }
+  #tip { display: none !important; }
 
   /* ---- 过境预报视图 ---- */
   #passView .pv-wrap { padding: 12px 11px 24px; }
@@ -225,33 +259,35 @@ html, body { overscroll-behavior: none; }
 
 /* ================================================================ ≤480px */
 @media (max-width: 480px) {
-  header .btn, header select { font-size: 11px; padding: 4px 7px; }
-  #hud { max-width: 62vw; }
-  #vlabel { bottom: 6px; }
-  #left  { width: calc(100vw - 40px); }
-  #right { width: calc(100vw - 40px); }
-  footer { min-height: 50px; }
-  #mbLeft, #mbRight { width: 40px; }
+  header .btn, header select { font-size: 10.5px; padding: 4px 6px; }
+  #mbLeft, #mbRight, #mbFull { width: 34px; height: 32px; }
+  footer { padding: 7px 8px 9px; gap: 6px; }
 }
 
-/* 横屏矮窗（手机横放 / 分屏）：把顶栏与页脚再压一压，别把球挤没了 */
+/* 横屏矮窗（手机横放 / 分屏） */
 @media (max-width: 900px) and (max-height: 460px) {
-  #app { grid-template-rows: auto minmax(0, 1fr) 44px; }
   header { padding: 4px 8px; row-gap: 4px; }
-  header .brand b { display: none; }
-  /* 横屏宽度够（844px），把视图切换收回第一行，省掉一整行 ~30px 高度 */
   .seg { flex: 0 0 auto; }
-  footer { min-height: 44px; }
-  #mbLeft, #mbRight, #mbFull { height: 32px; width: 38px; font-size: 13px; }
+  #left  { height: min(82vh, 360px); }
+  #right { height: min(76vh, 340px); }
+  footer { padding: 5px 8px 6px; }
+  #mbLeft, #mbRight, #mbFull { height: 30px; width: 34px; font-size: 13px; }
   #hud { display: none; }
 }
 
-/* 刘海屏安全区 */
+/* 刘海屏 / 全面屏底部安全区：与时间轴和按钮统一对齐 */
 @supports (padding: env(safe-area-inset-bottom)) {
   @media (max-width: 900px) {
-    footer { padding-bottom: env(safe-area-inset-bottom); }
-    #left  { padding-left: env(safe-area-inset-left); }
-    #right { padding-right: env(safe-area-inset-right); }
+    footer {
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(10px, env(safe-area-inset-right));
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    #left, #right {
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
   }
 }
 

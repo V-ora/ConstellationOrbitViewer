@@ -1985,10 +1985,11 @@ function drawHUD() {
   let raising = 0;
   vis.forEach(s => { const b = satStatus(s).badge; if (b === "\u722c\u5347\u4e2d" || b === "\u62ac\u5347\u4e2d\u6b62") raising++; });
   const off = S.simTime - Date.now();
+  const offTxt = Math.abs(off) < 1500 ? "实时" : (off > 0 ? "+" : "−") + fmtDur(off);
   $("#hud").innerHTML =
-    "<div><span class='k'>可见卫星</span> <b>" + vis.length + "</b> / " + S.sats.length + "</div>" +
-    "<div><span class='k'>其中 &lt;1000 km（爬升中/抬升中止）</span> <b>" + raising + "</b></div>" +
-    "<div><span class='k'>时间偏移</span> <b>" + (Math.abs(off) < 1500 ? "实时" : (off > 0 ? "+" : "−") + fmtDur(off)) + "</b></div>";
+    "<div class='hr'><span class='k'>可见<span class='k-long'>卫星</span></span> <b>" + vis.length + "</b><span class='k-sep'> / </span><span class='k-tot'>" + S.sats.length + "</span></div>" +
+    "<div class='hr'><span class='k'><span class='k-long'>其中 &lt;1000 km（</span>爬升/中止<span class='k-long'>）</span></span> <b>" + raising + "</b></div>" +
+    "<div class='hr'><span class='k k-long'>时间偏移 </span><b>" + offTxt + "</b></div>";
   $("#offTxt").textContent = Math.abs(off) < 30000 ? "现在" : (off > 0 ? "+" : "−") + fmtDur(off);
 }
 

@@ -57,18 +57,78 @@
     if (e.key === "Escape") closeDrawers();
   });
 
-  // 抽屉右上角的 ✕：抽屉打开时会把左下的 ☰ / 右下的 ℹ 盖住，没有明确的关闭入口
+  // 抽屉顶部抓手条（下拉关闭）与右上角 ✕ 关闭按钮
   ["left", "right"].forEach(function (id) {
     var a = document.getElementById(id);
     if (!a) return;
+    var grab = document.createElement("div");
+    grab.className = "mb-grab";
+    grab.title = "下拉收起";
+    a.appendChild(grab);
+
     var x = document.createElement("button");
     x.type = "button"; x.className = "mb-x"; x.textContent = "✕"; x.title = "收起面板";
     x.addEventListener("click", closeDrawers);
     a.appendChild(x);
+
+    // 触屏下拉抓手收起底部抽屉（不干扰列表内部滚动）
+    var sy = null;
+    grab.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches.length === 1) sy = e.touches[0].clientY;
+    }, { passive: true });
+    grab.addEventListener("touchmove", function (e) {
+      if (sy == null || !narrow() || !e.touches || e.touches.length !== 1) return;
+      var dy = e.touches[0].clientY - sy;
+      if (dy > 0) a.style.transform = "translateY(" + dy + "px)";
+    }, { passive: true });
+    grab.addEventListener("touchend", function (e) {
+      if (sy == null) return;
+      var ey = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : sy;
+      var dy = ey - sy;
+      sy = null;
+      a.style.transform = "";
+      if (dy > 64) closeDrawers();
+    }, { passive: true });
   });
 
-  // 转回宽屏时一定要把抽屉状态清掉，否则 aside 会带着 transform 留在原位挡住布局
-  window.addEventListener("resize", function () { if (!narrow()) closeDrawers(); });
+  // 窄屏文案精简：顶栏标签、按钮与右下浮层短字（回到宽屏自动还原）
+  var _shortMap = [
+    ["#btnNow", "现在", "回到现在"],
+    ["#btnFit", "适配", "适配视野"],
+    ["#viewSeg button[data-v='3d']", "3D", "3D 地球"],
+    ["#viewSeg button[data-v='2d']", "2D", "2D 地图"],
+    ["#viewSeg button[data-v='raise']", "爬升", "轨道爬升图"],
+    ["#viewSeg button[data-v='prog']", "进度", "组网进度"],
+    ["#viewSeg button[data-v='pass']", "过境", "过境预报"]
+  ];
+  function syncMobileText() {
+    var m = narrow();
+    _shortMap.forEach(function (it) {
+      var el = document.querySelector(it[0]);
+      if (el) el.textContent = m ? it[1] : it[2];
+    });
+    var bf = document.getElementById("btnFollow");
+    if (bf) {
+      var on = (bf.textContent || "").indexOf("开") >= 0;
+      bf.textContent = (m ? "跟随：" : "跟随选中：") + (on ? "开" : "关");
+    }
+    var rf = document.getElementById("btnRefresh");
+    if (rf && typeof window.__COV_STATIC__ !== "undefined") {
+      rf.textContent = m ? "⏸ 快照" : "⏸ 数据快照";
+    }
+  }
+  syncMobileText();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(syncMobileText, 0); });
+  } else {
+    setTimeout(syncMobileText, 0);
+  }
+  // 点击「跟随选中」后窄屏下保持短文案
+  var bfEl = document.getElementById("btnFollow");
+  if (bfEl) bfEl.addEventListener("click", function () { setTimeout(syncMobileText, 0); });
+
+  // 转回宽屏时一定要把抽屉状态清掉并还原长文案
+  window.addEventListener("resize", function () { if (!narrow()) closeDrawers(); syncMobileText(); });
 
   // 在列表里点一颗星 → 收起抽屉，让人立刻看到地球上的位置
   var list = document.getElementById("list");
