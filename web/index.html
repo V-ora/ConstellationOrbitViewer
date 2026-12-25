@@ -33,6 +33,16 @@
   --shadow:0 2px 6px rgba(0,0,0,.32),0 12px 30px rgba(2,8,20,.48);
   color-scheme:dark;
 }
+[data-theme="dark"] *{scrollbar-color:rgba(148,175,214,.30) transparent;scrollbar-width:thin}
+[data-theme="dark"] ::-webkit-scrollbar{width:8px;height:8px}
+[data-theme="dark"] ::-webkit-scrollbar-track{background:transparent}
+[data-theme="dark"] ::-webkit-scrollbar-thumb{background:rgba(148,175,214,.26);border-radius:999px;border:2px solid transparent;background-clip:content-box}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:rgba(148,175,214,.42);background-clip:content-box}
+.mini-hist{margin:8px 0 10px;padding:7px 9px 6px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}
+.mini-hist .mh-hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.mini-hist svg{display:block;width:100%;height:68px}
+.pv-ics{margin-left:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:6px;padding:2px 6px;font-size:10.5px;line-height:1.4;cursor:pointer;flex:none}
+.pv-ics:hover{border-color:var(--accent);color:var(--accent)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
@@ -1919,7 +1929,13 @@ function loop(ts) {
     sampleTrails(S.simTime);
     lastPropSim = S.simTime;
   }
-  if (S.followOn && S.selected && S.selected.ok) {
+  if (S.fly && S.view === "3d" && !S.followOn) {
+    const u = clamp((ts - S.fly.t0) / S.fly.dur, 0, 1);
+    const e = 1 - Math.pow(1 - u, 3);
+    S.cam.lon = S.fly.lon0 + S.fly.dlon * e;
+    S.cam.lat = S.fly.lat0 + (S.fly.lat1 - S.fly.lat0) * e;
+    if (u >= 1) S.fly = null;
+  } else if (S.followOn && S.selected && S.selected.ok) {
     S.cam.lon += shortestDelta(S.cam.lon, S.selected.lon) * 0.12;
     S.cam.lat += (S.selected.lat - S.cam.lat) * 0.12;
   }
@@ -2294,7 +2310,61 @@ function renderDetail() {
   if (s.alt < 1000) {
     html += "<div class='hint' style='margin-top:9px;color:var(--warn)'>当前高度 &lt; 1000 km：仍在爬升或处于低轨运行阶段。</div>";
   }
+  const _mhSlot = "<div class='mini-hist' id='miniHistBox'><div class='mh-hd'><span>高度爬升曲线</span><span id='miniHistMeta'>加载中…</span></div><div id='miniHistSvg'></div></div>";
+  html = html.replace("<div class='grid'>", _mhSlot + "<div class='grid'>");
   box.innerHTML = html;
+  loadMiniHist(s);
+}
+
+/* 选星面板迷你爬升曲线（按需请求 /api/sat_hist 并按 NORAD 缓存） */
+const _miniHistCache = new Map();
+function drawMiniHist(boxEl, metaEl, d, s) {
+  if (!boxEl || !metaEl) return;
+  if (!d || !Array.isArray(d.pts) || d.pts.length < 2) {
+    boxEl.parentElement.style.display = "none";
+    return;
+  }
+  const pts = d.pts;
+  const t0 = pts[0][0], t1 = Math.max(pts[pts.length - 1][0], t0 + 1);
+  let a0 = Infinity, a1 = -Infinity;
+  for (const p of pts) { if (p[1] < a0) a0 = p[1]; if (p[1] > a1) a1 = p[1]; }
+  if (d.target) { a0 = Math.min(a0, d.target); a1 = Math.max(a1, d.target); }
+  const pad = Math.max((a1 - a0) * 0.14, 10);
+  a0 -= pad; a1 += pad;
+  const W = 252, H = 68, P = 4;
+  const X = (t) => P + (t - t0) / (t1 - t0) * (W - P * 2);
+  const Y = (a) => P + (a1 - a) / (a1 - a0) * (H - P * 2);
+  const col = "rgb(" + s.color.join(",") + ")";
+  const path = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+  const lx = X(pts[pts.length - 1][0]).toFixed(1), ly = Y(pts[pts.length - 1][1]).toFixed(1);
+  let svg = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none'>";
+  if (d.target) {
+    const ty = Y(d.target).toFixed(1);
+    svg += "<line x1='" + P + "' y1='" + ty + "' x2='" + (W - P) + "' y2='" + ty + "' stroke='#22c55e' stroke-opacity='0.6' stroke-dasharray='4 3' stroke-width='1.1'/>";
+  }
+  svg += "<path d='" + path + "' fill='none' stroke='" + col + "' stroke-width='1.9' stroke-linejoin='round'/>";
+  svg += "<circle cx='" + lx + "' cy='" + ly + "' r='3' fill='" + col + "'/>";
+  svg += "</svg>";
+  boxEl.innerHTML = svg;
+  metaEl.textContent = num(pts[0][1], 0) + " → " + num(pts[pts.length - 1][1], 0) + " km" + (d.target ? " · 目标 " + num(d.target, 0) : "");
+}
+async function loadMiniHist(s) {
+  const n = String(s.norad);
+  const boxEl = $("#miniHistSvg"), metaEl = $("#miniHistMeta");
+  if (!boxEl || !metaEl) return;
+  if (_miniHistCache.has(n)) {
+    drawMiniHist(boxEl, metaEl, _miniHistCache.get(n), s);
+    return;
+  }
+  try {
+    const r = await fetch("/api/sat_hist?norad=" + encodeURIComponent(n));
+    const d = r.ok ? await r.json() : null;
+    const valid = (d && !d.error && Array.isArray(d.pts) && d.pts.length >= 2) ? d : null;
+    _miniHistCache.set(n, valid);
+    if (S.selected && String(S.selected.norad) === n) drawMiniHist($("#miniHistSvg"), $("#miniHistMeta"), valid, s);
+  } catch (e) {
+    if (S.selected && String(S.selected.norad) === n && boxEl.parentElement) boxEl.parentElement.style.display = "none";
+  }
 }
 
 /* ================================================================= 交互 */
@@ -2672,7 +2742,7 @@ function renderPassList() {
   }
   const now = Date.now();
   const _shown = ps.slice(0, 100);
-  box.innerHTML = _shown.map(p => {
+  box.innerHTML = _shown.map((p, idx) => {
     const st = obsRowStyle(p.sat);
     const live = now >= p.start && now <= p.end;
     const mins = Math.max(1, Math.round((p.end - p.start) / 60000));
@@ -2684,10 +2754,46 @@ function renderPassList() {
       "' style='border-left:3px solid " + st.col + "'>" +
       "<span class='nm'>" + esc(p.sat.name) + "</span>" +
       "<span class='rt'><b>" + when + "</b><span class='mt2'>" + num(p.maxEl, 1) + "° · " +
-      mins + " 分</span></span></div>";
+      mins + " 分</span></span>" +
+      "<button type='button' class='pv-ics' data-ics='" + idx + "' title='导出 .ics 日历提醒'>日历</button></div>";
   }).join("") + (ps.length > _shown.length
     ? "<div class='pv-empty'>仅显示前 100 次（共 " + ps.length + " 次）；缩短预报时长可看到全部。</div>"
     : "");
+  if (!box._icsBound) {
+    box._icsBound = true;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ics]");
+      if (!b) return;
+      e.stopPropagation();
+      exportPassIcs(OBS.passes[Number(b.dataset.ics)]);
+    });
+  }
+}
+function exportPassIcs(p) {
+  if (!p) return;
+  const f = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const uid = "cov-" + p.sat.norad + "-" + Math.round(p.start / 1000) + "@constellationorbitviewer";
+  const loc = OBS.lat != null ? (num(OBS.lat, 4) + ", " + num(OBS.lon, 4)) : "";
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ConstellationOrbitViewer//Pass//ZH",
+    "BEGIN:VEVENT",
+    "UID:" + uid,
+    "DTSTAMP:" + f(Date.now()),
+    "DTSTART:" + f(p.start),
+    "DTEND:" + f(p.end),
+    "SUMMARY:过境 · " + p.sat.name + " (最大仰角 " + num(p.maxEl, 1) + "°)",
+    "DESCRIPTION:NORAD " + p.sat.norad + " 几何过境提醒（最低仰角 " + OBS.minEl + "°）",
+    loc ? "LOCATION:" + loc : "",
+    "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY",
+    "DESCRIPTION:10 分钟后过境：" + p.sat.name, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"
+  ].filter(Boolean).join("\r\n");
+  const blob = new Blob([lines], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pass_" + p.sat.norad + "_" + f(p.start) + ".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
 /* ---- 观测点应用 / 清除 / 定位 / 地图取点 ---- */
@@ -3319,6 +3425,7 @@ function bindUI() {
     // 过境预报面板同理：它的输入框/下拉/按钮都在 stage 里，捕获走开就没法聚焦与选择文本
     if (e.target.closest("#passView")) return;
     drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    S.fly = null;
     stage.classList.add("dragging");
     try { stage.setPointerCapture(e.pointerId); } catch (err) { }
   });
@@ -3496,10 +3603,19 @@ function bindUI() {
 
 function select(s) {
   S.selected = s;
-  // 选中远距离目标（同步轨道）时自动把视野拉到能看见它
+  // 选中远距离目标（同步轨道）时自动把视野拉到能看见它；3D 模式下平滑飞跃至目标
   if (S.view === "3d" && s && s.ok) {
     const r = len3(s.scene) || 1;
     if (r > S.cam.dist * 0.75) S.cam.dist = clamp(r * 1.6, 1.35, 45);
+    if (!S.followOn && s.lon != null && s.lat != null) {
+      S.fly = {
+        t0: performance.now(), dur: 520,
+        lon0: S.cam.lon, lat0: S.cam.lat,
+        dlon: shortestDelta(S.cam.lon, s.lon), lat1: clamp(s.lat, -89, 89)
+      };
+    }
+  } else {
+    S.fly = null;
   }
   renderDetail();
   updateRaiseForSel();

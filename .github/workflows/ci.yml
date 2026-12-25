@@ -13,6 +13,7 @@ name: 自检
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -87,7 +88,9 @@ jobs:
     name: 打包并拆包核对
     runs-on: windows-latest
     timeout-minutes: 25
-    # 打包一次要几分钟，PR 上不跑；推 main 或手动触发时跑。
+    permissions:
+      contents: write
+    # 打包一次要几分钟，PR 上不跑；推 main / 打 tag / 手动触发时跑。
     if: github.event_name != 'pull_request'
 
     steps:
@@ -120,3 +123,29 @@ jobs:
 
       - name: 拆包核对（包内 web/ 与仓库一致、变体归属正确）
         run: python tools/dev/_verify_exe_payload.py --ci
+
+      - name: 发布桌面版 Release（仅 tag v* 触发）
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $ct = "dist/星座轨道实时查看器_CelesTrak版.exe"
+          $st = "dist/星座轨道实时查看器_SpaceTrack版.exe"
+          $h1 = (Get-FileHash $ct -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash $st -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$h1  星座轨道实时查看器_CelesTrak版.exe"
+            "$h2  星座轨道实时查看器_SpaceTrack版.exe"
+          ) | Set-Content -Encoding utf8 "dist/SHA256SUMS.txt"
+          $notes = "### 桌面版校验值（SHA-256）`n`n" +
+                   "- ``$h1``  星座轨道实时查看器_CelesTrak版.exe`n" +
+                   "- ``$h2``  星座轨道实时查看器_SpaceTrack版.exe`n`n" +
+                   "Windows SmartScreen 提示未签名属正常现象，下载后可用 ``Get-FileHash`` 核对。"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $ct $st "dist/SHA256SUMS.txt" --clobber
+          } else {
+            gh release create $tag $ct $st "dist/SHA256SUMS.txt" --title "星座轨道实时查看器 $tag（桌面版）" --notes $notes --generate-notes
+          }

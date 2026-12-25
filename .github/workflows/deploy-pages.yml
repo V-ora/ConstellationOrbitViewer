@@ -1,0 +1,110 @@
+name: 同步前端到静态站
+
+# 当 main 上的前端代码/适配层更新时，自动把最新前端装进 auto-data 分支的 /docs，
+# 保留 auto-data 分支原本最新的 docs/api/* 轨道数据快照，从此无需手工双边同步 docs/。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "pages_shim.js"
+      - "build_pages.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-orbital-data
+  cancel-in-progress: false
+
+jobs:
+  sync-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出 main（前端源）
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: 检出 auto-data（线上静态站）
+        uses: actions/checkout@v4
+        with:
+          ref: auto-data
+          path: site
+
+      - name: 装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 合并前端代码并保留 auto-data 最新数据快照
+        run: |
+          python - <<'PY'
+          import io, json, os, re, shutil
+
+          SRC = "src"
+          SITE_DOCS = os.path.join("site", "docs")
+
+          # 1. 复制前端静态资源（不动 site/docs/api 与两张带数据的爬升大图）
+          for pair in [
+              ("pages_shim.js", "pages_shim.js"),
+              ("web/mobile.css", "web/mobile.css"),
+              ("web/mobile.js", "web/mobile.js"),
+              ("web/satellite.min.js", "web/satellite.min.js"),
+              ("web/world.js", "web/world.js"),
+              ("web/raise/chart_core.js", "web/raise/chart_core.js"),
+          ]:
+              shutil.copyfile(os.path.join(SRC, pair[0]), os.path.join(SITE_DOCS, pair[1]))
+
+          for sub in ("batch.html", "sat.html"):
+              txt = io.open(os.path.join(SRC, "web/raise", sub), encoding="utf-8").read()
+              if "pages_shim.js" not in txt:
+                  txt = txt.replace("<title>", '<script src="../../pages_shim.js"></script>\n<title>', 1)
+              with io.open(os.path.join(SITE_DOCS, "web/raise", sub), "w", encoding="utf-8", newline="\n") as f:
+                  f.write(txt)
+
+          # 2. 用 auto-data 现有 docs/api/ 统计重新生成 docs/index.html 的静态元信息与注入头
+          old_doc = io.open(os.path.join(SITE_DOCS, "index.html"), encoding="utf-8").read()
+          m_inj = re.search(r'<meta name="description"[\s\S]*?<script src="pages_shim\.js"></script>\r?\n', old_doc)
+          if not m_inj:
+              raise SystemExit("找不到现有 docs/index.html 的注入头")
+          inject = m_inj.group(0)
+          html = io.open(os.path.join(SRC, "web/index.html"), encoding="utf-8").read()
+          html = html.replace('"/web/', '"web/')
+          html = re.sub(r'<meta charset="utf-8">\r?\n', lambda m: m.group(0) + inject, html, count=1)
+          if "manifest.json" not in html:
+              html = html.replace(
+                  '<meta name="theme-color" content="#2f6fed">',
+                  '<meta name="theme-color" content="#2f6fed">\n<link rel="manifest" href="manifest.json">',
+                  1,
+              )
+          with io.open(os.path.join(SITE_DOCS, "index.html"), "w", encoding="utf-8", newline="\n") as f:
+              f.write(html)
+
+          # 3. 同步 manifest.json（若 main 有）
+          mf_src = os.path.join(SRC, "docs/manifest.json")
+          if os.path.isfile(mf_src):
+              shutil.copyfile(mf_src, os.path.join(SITE_DOCS, "manifest.json"))
+
+          print("前端同步完成（保留 auto-data 最新 docs/api/*）")
+          PY
+
+      - name: 校验静态站一致性
+        working-directory: site
+        run: python check_site_consistency.py
+
+      - name: 提交并推送到 auto-data
+        working-directory: site
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs
+          if git diff --cached --quiet; then
+            echo "前端无变化，跳过推送。"
+            exit 0
+          fi
+          git commit -m "自动同步前端到静态站（保留最新轨道数据快照）"
+          git push origin HEAD:refs/heads/auto-data

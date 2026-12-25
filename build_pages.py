@@ -297,8 +297,10 @@ def main():
         raw = json.load(io.open(hist_path, encoding="utf-8"))
         sats = {}
         for norad in (raw.get("sats") or {}):
-            # 2026-12-24 用户要求：EUHT技术试验卫星从网站里删掉，静态快照也跟着排除
-            if str(norad) in ("100709", "69320"):
+            # 2026-12-24 用户要求：EUHT技术试验卫星从网站里删掉；2026-12-26 顺手过滤已下线的 gaogui 残留
+            if str(norad) in ("100709", "69320", "59069", "60327", "61503"):
+                continue
+            if (raw["sats"].get(norad) or {}).get("src") == "gaogui":
                 continue
             try:
                 one = http_json(base + "/api/sat_hist?norad=" + urllib.parse.quote(str(norad)))
