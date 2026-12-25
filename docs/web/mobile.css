@@ -29,8 +29,16 @@ html, body { overscroll-behavior: none; }
   #app { height: 100dvh; }
 }
 
-/* 抽屉只会出现在窄屏；宽屏下不生成可见元素（JS 仍会建，靠这里隐藏） */
+/* 抽屉与桌面折叠按钮按断点互斥显示 */
 #mbLeft, #mbRight, #mbFull, #mbMask, .mb-x { display: none; }
+
+/* ================================================================ ≤1460px */
+/* 顶栏含「主题切换」按钮后，1440px 下略收紧间距确保全员单行 */
+@media (max-width: 1460px) {
+  header { gap: 8px; padding: 0 10px; }
+  .seg button { padding: 5px 9px; }
+  header .btn { padding: 5px 9px; }
+}
 
 /* ================================================================ ≤1360px */
 /* 1280px 笔记本与小桌面窗口：提前收起品牌副标题并收紧顶栏间距，保证单行不折行 */
@@ -58,6 +66,8 @@ html, body { overscroll-behavior: none; }
    卡在 820 就会让它掉回三栏，地球被挤成 318px 宽。 */
 @media (max-width: 900px) {
   /* 单栏：header / 舞台 / 页脚。左右面板脱离文档流变抽屉 */
+  body, body.hide-l, body.hide-r { --pad-l: 8px; --pad-r: 8px; --side-l: 0px; --side-r: 0px; }
+  #dockLeft, #dockRight { display: none !important; }
   #app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) 52px;
@@ -126,21 +136,28 @@ html, body { overscroll-behavior: none; }
   }
   #mbLeft.on, #mbRight.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-  /* ---- 左右面板：抽屉 ---- */
+  /* ---- 左右面板：抽屉（覆盖桌面悬浮毛玻璃规则） ---- */
   #left, #right {
     position: fixed; top: 0; bottom: 0; z-index: 60;
     width: min(88vw, 352px);
+    border-radius: 0;
+    border-top: 0; border-bottom: 0;
+    background: var(--panel);
     box-shadow: 0 0 26px rgba(16, 32, 52, .22);
     overscroll-behavior: contain;
     transition: transform .22s cubic-bezier(.22, .61, .36, 1);
     will-change: transform;
+    opacity: 1 !important; pointer-events: auto !important;
   }
   #left  { left: 0;  right: auto; width: 300px; max-width: calc(100vw - 44px); }
   #right { right: 0; left: auto;  width: 320px; max-width: calc(100vw - 44px); }
   #left  { transform: translateX(-102%); }
   #right { transform: translateX(102%); }
+  body.hide-l #left  { transform: translateX(-102%); }
+  body.hide-r #right { transform: translateX(102%); }
   body.mb-l #left  { transform: translateX(0); }
   body.mb-r #right { transform: translateX(0); }
+  #progView, #passView, #raiseBar, #raiseFrame { left: 0 !important; right: 0 !important; width: 100% !important; }
   #right .pane:nth-child(1) { min-height: 120px; }
   .pane { padding: 11px 12px; }
 

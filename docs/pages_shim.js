@@ -296,16 +296,13 @@
       }
     }, true);
 
-    // 「数据状态」里补一条说明
+    // 「数据状态」已精简为单行摘要 + 可展开详情（不再额外在底部追加占空间的静态段落）
     var st = document.getElementById("status");
-    if (st && st.parentNode) {
+    if (st && !document.getElementById("statusFold") && st.parentNode) {
       var d = document.createElement("div");
       d.className = "hint";
       d.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);color:var(--muted2)";
-      // 2026-12-22 按用户要求：只保留「快照时间 + 数量」，去掉位置说明和下载桌面版两行
-      d.innerHTML = "<b>静态演示版</b>　" + META.date + " 的快照，共 " + META.total
-        + " 颗（千帆 " + (META.counts.qianfan || 0) + " / 星网低轨 " + (META.counts.gw || 0)
-        + "）。";
+      d.innerHTML = "<b>静态快照</b> · " + META.date + " · 共 " + META.total + " 颗";
       st.parentNode.appendChild(d);
     }
   }

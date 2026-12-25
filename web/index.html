@@ -9,6 +9,7 @@
 
 
 <meta name="theme-color" content="#2f6fed">
+<script>(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 <title>星座轨道实时查看器 · 千帆 / 中国星网</title>
 <style>
 :root{
@@ -17,7 +18,20 @@
   --accent:#2f6fed; --accent-soft:#e8f0ff;
   --qf:#22c55e; --gw:#2f7de1; --gw2:#7a5cf0;
   --warn:#d9534f; --ok:#2f9e6f;
-  --shadow:0 1px 2px rgba(24,45,73,.06),0 6px 18px rgba(24,45,73,.06);
+  --glass:rgba(255,255,255,.80); --glass-border:rgba(210,222,236,.85);
+  --hud-bg:rgba(255,255,255,.88); --backdrop:rgba(247,249,252,.72);
+  --shadow:0 1px 2px rgba(24,45,73,.06),0 8px 24px rgba(24,45,73,.09);
+}
+[data-theme="dark"]{
+  --bg:#0b1220; --panel:#10192b; --panel2:#162238; --line:rgba(148,175,214,.20); --line2:rgba(148,175,214,.12);
+  --text:#e6eef8; --muted:#9ab0cc; --muted2:#6f86a6;
+  --accent:#5b9cff; --accent-soft:rgba(91,156,255,.20);
+  --qf:#22c55e; --gw:#5b9cff;
+  --warn:#f87171; --ok:#34d399;
+  --glass:rgba(16,25,43,.78); --glass-border:rgba(148,175,214,.22);
+  --hud-bg:rgba(16,25,43,.84); --backdrop:rgba(8,14,26,.72);
+  --shadow:0 2px 6px rgba(0,0,0,.32),0 12px 30px rgba(2,8,20,.48);
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -25,20 +39,23 @@ body{
   font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
   background:var(--bg); color:var(--text); font-size:13px; overflow:hidden;
   -webkit-font-smoothing:antialiased;
+  --pad-l:324px; --pad-r:324px; --side-l:312px; --side-r:312px;
 }
+body.hide-l{--pad-l:12px; --side-l:0px}
+body.hide-r{--pad-r:12px; --side-r:0px}
 button,input,select{font-family:inherit;font-size:13px;color:inherit}
 button{cursor:pointer}
 
-#app{display:grid;grid-template-columns:300px 1fr 320px;grid-template-rows:54px 1fr 58px;height:100vh}
-#left{grid-column:1;grid-row:2}
-#right{grid-column:3;grid-row:2}
-main{grid-column:2;grid-row:2}
-header{grid-column:1/4;grid-row:1}
+/* v3 空间构图：全画布铺底 + 悬浮毛玻璃侧栏 + 可收起按钮 */
+#app{display:grid;grid-template-columns:1fr;grid-template-rows:54px 1fr 58px;height:100vh;position:relative}
+main{grid-column:1;grid-row:2}
+header{grid-column:1;grid-row:1}
 header{
   display:flex;align-items:center;gap:10px;padding:0 12px;
-  background:var(--panel);border-bottom:1px solid var(--line);z-index:5;
+  background:var(--glass);border-bottom:1px solid var(--line);z-index:20;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
-footer{grid-column:1/4;grid-row:3}
+footer{grid-column:1;grid-row:3;z-index:20}
 header .brand{display:flex;align-items:center;gap:9px;min-width:0;flex-shrink:0}
 header .brand .logo{width:26px;height:26px;flex:none;display:grid;place-items:center}
 header .brand .logo svg{display:block;width:100%;height:100%}
@@ -63,25 +80,67 @@ header .grow{flex:1;min-width:0}
   display:inline-flex;align-items:center;gap:5px;color:var(--text);font-weight:600;transition:.15s;
   white-space:nowrap;flex-shrink:0
 }
-.btn:hover{border-color:#c3d3e6;background:#fbfdff}
+.btn:hover{border-color:#c3d3e6;background:var(--panel2)}
+[data-theme="dark"] .btn:hover{border-color:rgba(148,175,214,.36);background:rgba(30,45,72,.92)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.pri:hover{background:#2a63d6}
+[data-theme="dark"] .btn.pri:hover{background:#4789f5}
 .btn.sm{padding:4px 9px;font-size:12px;border-radius:7px}
 .btn:disabled{opacity:.5;cursor:default}
+#btnTheme{padding:5px 8px;min-width:34px;justify-content:center}
 #vlabel select{padding:4px 6px;font-size:12px;border-radius:7px;background:var(--panel);color:var(--text)}
 
-aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;overflow:hidden}
-#left{border-right:1px solid var(--line);width:300px}
+aside{
+  background:var(--glass);min-height:0;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--shadow);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  position:fixed;top:66px;bottom:70px;z-index:12;
+  transition:transform .24s cubic-bezier(.22,.61,.36,1),opacity .2s ease;
+}
+#left{left:12px;width:300px}
+#right{right:12px;width:300px}
+body.hide-l #left{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+body.hide-r #right{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+.dock-btn{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:13;
+  width:20px;height:48px;padding:0;border-radius:9px;
+  border:1px solid var(--glass-border);background:var(--glass);color:var(--muted);
+  box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:grid;place-items:center;font-size:14px;line-height:1;
+  transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),color .15s,background .15s;
+}
+.dock-btn:hover{color:var(--accent);background:var(--panel)}
+#dockLeft{left:316px}
+#dockRight{right:316px}
+body.hide-l #dockLeft{left:8px}
+body.hide-r #dockRight{right:8px}
 /* 2026-12-22 用户反馈：组次资料卡片把下面的筛选/卫星列表挤跑了。
    左栏第一块（星座卡片 + 组次资料）限高并内部滚动，和右侧「选中卫星」一样。 */
 /* 2026-12-22 用户要求：星座数据源保持原本高度（两张卡的自然高度），
    组次资料卡片**按它的高度对齐**并内部滚动，这样切换时下面也不跳。 */
 #left .pane:first-child{flex:0 0 auto;min-height:0}
 #batchInfo{max-height:var(--srcH, 300px);overflow-y:auto}
-#right{border-left:1px solid var(--line);width:320px}
 #right .pane:nth-child(1){flex:1 1 auto;min-height:160px}
-#right .pane:nth-child(2){flex:none}
-#right .pane:nth-child(3){flex:none;max-height:34%;}
+#right .pane:nth-child(2){flex:none;padding:9px 13px;max-height:42%;overflow:auto}
+/* 精简右侧：单行图例 + 可折叠数据状态 */
+.legend-inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:11px;color:var(--muted);padding-bottom:7px;border-bottom:1px dashed var(--line)}
+.legend-inline .li{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.legend-inline .dot{width:7px;height:7px;box-shadow:none}
+.legend-inline .src{margin-left:auto;color:var(--muted2)}
+.legend-inline a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.status-fold{margin-top:7px}
+.status-fold summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;
+  font-size:11.5px;color:var(--muted);user-select:none;
+}
+.status-fold summary::-webkit-details-marker{display:none}
+.status-fold .sdot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)}
+.status-fold .sdot.warn{background:#d97706}
+.status-fold .stxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-fold .sact{flex:none;font-size:11px;color:var(--accent)}
+.status-fold[open] .sact::after{content:"收起"}
+.status-fold:not([open]) .sact::after{content:"详情"}
+.status-fold .sbody{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line)}
 .pane{padding:12px 13px;border-bottom:1px solid var(--line2);overflow:auto;min-height:0}
 .pane.grow{flex:1}
 .pane h3{
@@ -90,7 +149,7 @@ aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;ov
 }
 .pane h3 .r{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
 
-.gcard{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;transition:.15s;background:var(--panel)}
+.gcard{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;transition:.15s;background:var(--panel2)}
 .gcard.off{opacity:.5}
 .gcard .top{display:flex;align-items:center;gap:8px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(0,0,0,.04)}
@@ -102,6 +161,7 @@ aside{background:var(--panel);min-height:0;display:flex;flex-direction:column;ov
 .switch{position:relative;width:34px;height:19px;flex:none}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .switch i{position:absolute;inset:0;background:#ccd7e3;border-radius:20px;transition:.18s}
+[data-theme="dark"] .switch i{background:rgba(148,175,214,.28)}
 .switch i:before{content:"";position:absolute;width:15px;height:15px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .switch input:checked + i{background:var(--accent)}
 .switch input:checked + i:before{transform:translateX(15px)}
@@ -133,7 +193,10 @@ input[type=text]:focus,input[type=number]:focus{border-color:var(--accent);box-s
 #list .item .a{color:var(--muted);font-size:11.5px}
 #list .item .badge{font-size:10px;padding:1px 5px;border-radius:5px;background:#fdecea;color:var(--warn);font-weight:600}
 #list .item .badge.ok{background:#e8f6ef;color:var(--ok)}
-#list .item .badge.mid{background:#e8f0ff;color:#2f6fed}
+#list .item .badge.mid{background:#e8f0ff;color:var(--accent)}
+[data-theme="dark"] #list .item .badge{background:rgba(248,113,113,.16)}
+[data-theme="dark"] #list .item .badge.ok{background:rgba(52,211,153,.16)}
+[data-theme="dark"] #list .item .badge.mid{background:rgba(91,156,255,.18)}
 
 main{position:relative;min-width:0;min-height:0;background:var(--panel)}
 #cv3d,#cv2d{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -144,47 +207,60 @@ main.vraise #cv3d,main.vraise #cv2d{display:none}
 /* 爬升图视图：彻底隐藏轨迹/覆盖圆按钮排——跟随选中/适配视野只对 3D/2D 有意义，
    爬升图里出现只会叠在页面上碍事（用户反馈 2026-09-30） */
 main.vraise #vlabel{display:none}
-#raiseBar{display:none;gap:6px;align-items:center}
+#raiseBar{display:none;gap:6px;align-items:center;top:0;left:var(--side-l);right:var(--side-r);height:44px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto;z-index:9;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
+#raiseFrame{position:absolute;top:44px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 44px);border:0;display:none;background:#fff;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
+[data-theme="dark"] #raiseFrame{filter:brightness(.92) contrast(1.04)}
   #raiseBar .grow{flex:1}
 main.vraise #hud{display:none}
-main{cursor:grab}
+main{cursor:grab;background:var(--bg)}
 main.dragging{cursor:grabbing}
 .overlay{position:absolute;pointer-events:none}
 #hud{
-  left:12px;top:12px;background:rgba(255,255,255,.9);border:1px solid var(--line);
-  border-radius:10px;padding:8px 11px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums;line-height:1.5
+  left:var(--pad-l);top:12px;background:var(--hud-bg);border:1px solid var(--glass-border);
+  border-radius:10px;padding:8px 11px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums;line-height:1.5;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:left .24s cubic-bezier(.22,.61,.36,1);
 }
 #hud .k{color:var(--muted);font-size:11.5px}
 #hud b{font-size:13px}
-#vlabel{right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 180px)}
+#vlabel{
+  right:var(--pad-r);top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;
+  max-width:calc(100% - var(--pad-l) - var(--pad-r) - 180px);
+  transition:right .24s cubic-bezier(.22,.61,.36,1);
+}
 #vlabel button{pointer-events:auto}
 #tip{
   background:rgba(28,39,51,.92);color:#fff;border-radius:8px;padding:6px 9px;font-size:12px;
   line-height:1.45;white-space:nowrap;display:none
 }
+[data-theme="dark"] #tip{background:rgba(12,18,32,.95);border:1px solid var(--line)}
 #banner{
   left:50%;transform:translateX(-50%);top:12px;background:#fff6e5;border:1px solid #f0d9a8;color:#8a5b00;
-  border-radius:9px;padding:7px 13px;box-shadow:var(--shadow);display:none;max-width:70%
+  border-radius:9px;padding:7px 13px;box-shadow:var(--shadow);display:none;max-width:min(560px,calc(100% - var(--pad-l) - var(--pad-r)))
 }
+[data-theme="dark"] #banner{background:#3a2b10;border-color:#785519;color:#fcd38d}
 #banner.err{background:#fdecea;border-color:#f3c3bf;color:#a1302b}
+[data-theme="dark"] #banner.err{background:#3b161b;border-color:#7f2a35;color:#fca5a5}
 #batchBar{
-  left:12px;top:12px;background:#e8f1fd;border:1px solid var(--accent);color:#1a3c66;
+  left:var(--pad-l);top:12px;background:#e8f1fd;border:1px solid var(--accent);color:#1a3c66;
   border-radius:8px;padding:4px 9px;box-shadow:var(--shadow);display:none;align-items:center;gap:6px;
-  font-size:11px;font-weight:600;max-width:46%;
-  pointer-events:auto;z-index:5
+  font-size:11px;font-weight:600;max-width:calc(100% - var(--pad-l) - var(--pad-r) - 160px);
+  pointer-events:auto;z-index:5;transition:left .24s cubic-bezier(.22,.61,.36,1);
 }
+[data-theme="dark"] #batchBar{background:rgba(37,99,235,.22);color:#dbeafe}
 #batchBar .btn.sm{font-size:10px;padding:2px 7px;line-height:1.2}
 #updBar{
   left:50%;transform:translateX(-50%);top:12px;background:#e8f0fe;border:1px solid var(--accent);
   color:#1a3c66;border-radius:9px;padding:7px 13px;box-shadow:var(--shadow);display:none;
   font-size:12.5px;font-weight:650;cursor:pointer;z-index:9;pointer-events:auto;white-space:nowrap
 }
+[data-theme="dark"] #updBar{background:#172a4b;color:#dbeafe}
 #batchPanel{
-  position:absolute;inset:0;background:rgba(247,249,252,.72);display:none;place-items:center;z-index:8;
+  position:absolute;inset:0;padding:0 var(--side-r) 0 var(--side-l);background:var(--backdrop);display:none;place-items:center;z-index:8;
   backdrop-filter:blur(2px)
 }
 #batchPanel .bp{
-  background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
   width:min(600px,92%);max-height:84%;overflow:auto;box-shadow:var(--shadow)
 }
 #batchPanel h3{margin:2px 0 10px}
@@ -202,21 +278,21 @@ main.vpass #cv3d,main.vpass #cv2d{display:none}
   main.vprog #vlabel,main.vprog #hud,main.vprog #tip{display:none}
 main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
   /* ---- 组网进度（2026-12-21）：与过境预报同款全屏面板 ---- */
-  #progView{position:absolute;inset:0;background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default}
+  #progView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
   #progView.on{display:block}
   #progView .pg-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}
   #progView h2{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:7px}
   #progView .pg-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.65}
   #progView .pg-sub b{color:var(--accent)}
   #progView .pg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
-  #progView .pg-kpi{background:var(--panel2,#f7f9fc);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+  #progView .pg-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
   #progView .pg-kpi s{display:block;text-decoration:none;color:var(--muted);font-size:11px;margin-bottom:2px}
   #progView .pg-kpi b{font-size:19px;font-variant-numeric:tabular-nums}
-  #progView .pg-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  #progView .pg-box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   #progView canvas{display:block;width:100%;height:clamp(320px,52vh,560px)}
   #progView .pg-note{color:var(--muted);font-size:11.5px;line-height:1.7;margin-top:9px}
   #progView .pg-seg{display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap}
-  #progView .pg-seg button{border:1px solid var(--line);background:#fff;border-radius:16px;
+  #progView .pg-seg button{border:1px solid var(--line);background:var(--panel);border-radius:16px;
     padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text)}
   #progView .pg-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   #progView .pg-block{margin:0 0 16px}
@@ -224,7 +300,7 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
   #progView .pg-head .pg-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
   #progView .pg-head .pg-kpi{color:var(--muted);font-size:12.5px;margin-left:2px}
   #progView .pg-head .pg-kpi b{color:var(--text);font-size:14px}
-#passView{position:absolute;inset:0;background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default}
+#passView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
 #passView.on{display:block}
 #passView .pv-wrap{padding:15px 20px 28px;max-width:1680px;margin:0 auto}   /* 2026-12-21 复查：1220px 太窄，两栏各 583px 装不下过境行，右侧时间被裁 */
 #passView h2{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:7px}
@@ -234,14 +310,14 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-prefix{color:var(--muted);font-size:12.5px;white-space:nowrap;align-self:flex-end;padding:0 2px 9px 0}
 #passView .pv-field{display:flex;flex-direction:column;gap:3px}
 #passView .pv-field label{color:var(--muted);font-size:11px}
-#passView .pv-field input{width:270px;max-width:54vw;border:1px solid var(--line);border-radius:8px;padding:6.5px 9px;background:#fff;font-size:13px;outline:none;font-family:inherit}
+#passView .pv-field input{width:270px;max-width:54vw;border:1px solid var(--line);border-radius:8px;padding:6.5px 9px;background:var(--panel);font-size:13px;outline:none;font-family:inherit}
 #passView .pv-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #passView .pv-msg{margin:9px 2px 0;font-size:12px;min-height:17px;color:var(--muted);line-height:1.55}
-#passView .pv-msg.err{color:#a1302b}
-#passView .pv-msg.ok{color:#177a3d}
+#passView .pv-msg.err{color:var(--warn)}
+#passView .pv-msg.ok{color:var(--ok)}
 #passView .pv-cfg{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:11px 0 2px;font-size:12px}
 #passView .pv-cfg .lab{color:var(--muted)}
-#passView select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:#fff;outline:none;font-family:inherit}
+#passView select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--panel);outline:none;font-family:inherit}
 #passView .pv-bar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:8px 0 0;display:none}
 #passView .pv-bar.on{display:block}
 #passView .pv-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
@@ -253,8 +329,9 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #passView .pv-col h3 .r{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
 #passView .pv-list{display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow-y:auto;overflow-x:hidden}
 #passView .pv-list .pv-row{width:100%;box-sizing:border-box;flex:0 0 auto}   /* 2026-12-21 复查 P0：flex column + max-height 下 pv-row 被压成 14px，文字上下截断 */   /* 2026-12-21 复查：flex column 下没撑满，导致时间列被裁 */
-#passView .pv-row{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px;min-width:0;overflow:hidden}
+#passView .pv-row{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px;min-width:0;overflow:hidden}
 #passView .pv-row.now{border-color:#f0b429;background:#fffaef}
+[data-theme="dark"] #passView .pv-row.now{border-color:#d99a26;background:rgba(240,180,41,.14)}
 #passView .pv-row .nm{flex:1 1 auto;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #passView .pv-row .mt{flex:0 1 auto;min-width:0;max-width:42%;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #passView .pv-row .rt{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -269,21 +346,23 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
 #obs3d .pin{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:13px solid #e0342b;margin:0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 #obs3d .lb{background:rgba(224,52,43,.94);color:#fff;font-size:10.5px;border-radius:5px;padding:1px 6px;white-space:nowrap;margin-top:1px;display:inline-block}
 #loading{
-  position:absolute;inset:0;background:rgba(247,249,252,.82);display:grid;place-items:center;z-index:6;
+  position:absolute;inset:0;background:var(--backdrop);display:grid;place-items:center;z-index:6;
   backdrop-filter:blur(2px)
 }
-#loading .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 22px;box-shadow:var(--shadow);text-align:center}
+#loading .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 22px;box-shadow:var(--shadow);text-align:center}
 .spin{width:22px;height:22px;border:2.5px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;margin:0 auto 9px;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 footer{
-  display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);
-  border-top:1px solid var(--line);position:relative
+  display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);
+  border-top:1px solid var(--line);position:relative;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
 footer .times{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=range]{
-  -webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:linear-gradient(90deg,#cfdcec,#cfdcec);
+  -webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:#cfdcec;
   flex:1;outline:none
 }
+[data-theme="dark"] input[type=range]{background:rgba(148,175,214,.30)}
 input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);
   border:2.5px solid #fff;box-shadow:0 1px 4px rgba(24,45,73,.3);cursor:pointer
@@ -332,8 +411,12 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <option value="0">暂停</option>
     </select>
     <button class="btn" id="btnNow">回到现在</button>
+    <button class="btn" id="btnTheme" title="切换深空 / 晴昼主题" aria-label="切换深空 / 晴昼主题">🌙</button>
     <button class="btn pri" id="btnRefresh">↻ 刷新 TLE</button>
   </header>
+
+  <button type="button" class="dock-btn" id="dockLeft" title="收起左侧面板" aria-label="收起左侧面板" aria-expanded="true">‹</button>
+  <button type="button" class="dock-btn" id="dockRight" title="收起右侧面板" aria-label="收起右侧面板" aria-expanded="true">›</button>
 
   <aside id="left">
     <div class="pane">
@@ -375,14 +458,14 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <canvas id="cv3d"></canvas>
     <canvas id="cv2d"></canvas>
     <!-- 顶部工具条：占 44px 真实高度，iframe 从它下面开始，不再遮挡图表内容 -->
-    <div class="overlay" id="raiseBar" style="display:none;top:0;left:0;right:0;height:44px;padding:0 12px;background:#fff;border-bottom:1px solid var(--line);pointer-events:auto;z-index:9">
+    <div class="overlay" id="raiseBar" style="display:none">
       <button class="btn sm" id="raiseBackBtn" style="display:none" title="退出单星爬升图，回到发射任务表与总览大图">← 返回</button>
       <span class="grow"></span>
       <button class="btn sm on" data-r="qianfan">千帆</button>
       <button class="btn sm" data-r="gw">星网</button>
       <button class="btn sm" data-r="sel" id="raiseSelBtn" style="display:none">选中星</button>
     </div>
-    <iframe id="raiseFrame" title="轨道爬升图" style="position:absolute;top:44px;left:0;width:100%;height:calc(100% - 44px);border:0;display:none;background:#fff"></iframe>
+    <iframe id="raiseFrame" title="轨道爬升图"></iframe>
     <div class="overlay" id="hud"></div>
     <div class="overlay" id="banner"></div>
     <div class="overlay" id="updBar" title="点击立即刷新">🔄 程序已更新，点击这里刷新页面使用新版</div>
@@ -508,21 +591,22 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
           <button class="btn sm" id="btnCopyLink" style="display:none" title="复制这颗卫星的直达分享链接">复制链接</button>
           <button class="btn sm" id="btnDeselect" style="display:none" title="取消选中这颗卫星，回到未选状态">取消选中</button>
         </span></h3>
-      <div id="detail" class="detail"><div class="hint">在视图或左侧列表中点选一颗卫星，这里显示它的实时状态、所属批次与发射任务。</div></div>
-    </div>
-    <div class="pane">
-      <h3>图例与说明</h3>
-      <div class="legend">
-        <div class="li"><span class="dot" style="background:#22c55e"></span>千帆星座 · 89° 壳层</div>
-        <div class="li"><span class="dot" style="background:#ef4444"></span>中国星网 · 50° 壳层</div>
-        <div class="li"><span class="dot" style="background:#257ddd"></span>中国星网 · 86.5° 壳层</div>
-        <div class="li" style="margin-top:3px;color:var(--muted2)"><span style="white-space:nowrap">数据来源：<a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener" style="color:inherit">CelesTrak</a></span>；发射任务整理自卫星百科。</div>
-      </div>
+      <div id="detail" class="detail"><div class="hint">点选卫星查看实时遥测与发射信息。</div></div>
     </div>
     <div class="pane" style="border-bottom:0">
-      <h3>数据状态</h3>
-      <div id="status" class="hint">—</div>
-      <div id="perf" class="hint" style="margin-top:6px;color:var(--muted2)"></div>
+      <div class="legend-inline">
+        <span class="li"><span class="dot" style="background:#22c55e"></span>千帆 89°</span>
+        <span class="li"><span class="dot" style="background:#ef4444"></span>星网 50°</span>
+        <span class="li"><span class="dot" style="background:#257ddd"></span>86.5°</span>
+        <span class="src"><a id="legendSrc" href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a> · 卫星百科</span>
+      </div>
+      <details class="status-fold" id="statusFold">
+        <summary><span class="sdot" id="statusDot"></span><span class="stxt" id="statusSummary">正在加载数据…</span><span class="sact"></span></summary>
+        <div class="sbody">
+          <div id="status" class="hint">—</div>
+          <div id="perf" class="hint" style="margin-top:6px;color:var(--muted2)"></div>
+        </div>
+      </details>
     </div>
   </aside>
 
@@ -618,14 +702,20 @@ async function api(url) {
   return j;
 }
 
+const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
 /* ------------------------------------------------------------ 世界底图绘制 */
 let MAP_CV = null, MAP_W = 2048, MAP_H = 1024;
 function buildMapCanvas() {
+  const dark = isDark();
   const W = MAP_W, H = MAP_H;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "#9ec2e4"); grad.addColorStop(.5, "#93bade"); grad.addColorStop(1, "#9ec2e4");
+  if (dark) {
+    grad.addColorStop(0, "#142640"); grad.addColorStop(.5, "#0f1f36"); grad.addColorStop(1, "#142640");
+  } else {
+    grad.addColorStop(0, "#9ec2e4"); grad.addColorStop(.5, "#93bade"); grad.addColorStop(1, "#9ec2e4");
+  }
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
 
   const px = (lon) => (lon + 180) / 360 * W, py = (lat) => (90 - lat) / 180 * H;
@@ -695,10 +785,10 @@ function buildMapCanvas() {
     if (!ring || ring.length < 3) continue;
     g.beginPath();
     addRingPath(g, ring, true);
-    g.fillStyle = "#d9e7c6"; g.fill();
+    g.fillStyle = dark ? "#24374d" : "#d9e7c6"; g.fill();
   }
   // 海岸线（描边不走极地闭合，避免沿图边多描一条线）
-  g.strokeStyle = "rgba(72,106,142,.9)"; g.lineWidth = 1.4;
+  g.strokeStyle = dark ? "rgba(116,154,204,.55)" : "rgba(72,106,142,.9)"; g.lineWidth = 1.4;
   for (const ring of land) {
     if (!ring || ring.length < 3) continue;
     g.beginPath();
@@ -708,7 +798,9 @@ function buildMapCanvas() {
   // 经纬网 30°
   g.lineWidth = 1;
   for (let lat = -60; lat <= 60; lat += 30) {
-    g.strokeStyle = lat === 0 ? "rgba(70,105,145,.6)" : "rgba(100,132,166,.38)";
+    g.strokeStyle = dark
+      ? (lat === 0 ? "rgba(130,170,220,.32)" : "rgba(130,170,220,.16)")
+      : (lat === 0 ? "rgba(70,105,145,.6)" : "rgba(100,132,166,.38)");
     g.beginPath(); g.moveTo(0, py(lat)); g.lineTo(W, py(lat)); g.stroke();
   }
   for (let lon = -180; lon <= 180; lon += 30) {
@@ -716,7 +808,7 @@ function buildMapCanvas() {
     // 上下边缘 = 极点，球面上所有经线收拢于极点；若渐隐会让经线在极区悬空不闭合。
     // 另外贴图在极区被剧烈压缩采样，1px 细线会发糊 → 全程加粗，极区段（|纬度|>60°）再叠一遍加深。
     // 所有经线一视同仁（2026-09-29 用户反馈：0° 经线不该有加粗特例，比别的都粗很难看）
-    const col = "100,132,166", a = .48, w = 1.6;
+    const col = dark ? "130,170,220" : "100,132,166", a = dark ? .20 : .48, w = 1.6;
     g.strokeStyle = "rgba(" + col + "," + a + ")";
     g.lineWidth = w;
     g.beginPath(); g.moveTo(px(lon), 0); g.lineTo(px(lon), H); g.stroke();
@@ -740,11 +832,17 @@ function initGL() {
 
   const vsGlobe = "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying vec2 vUV;varying vec3 vN;" +
     "void main(){vUV=aUV;vN=normalize(aPos);gl_Position=uMVP*vec4(aPos,1.0);}";
-  const fsGlobe = "precision mediump float;uniform sampler2D uTex;uniform vec3 uSun;varying vec2 vUV;varying vec3 vN;" +
+  const fsGlobe = "precision mediump float;uniform sampler2D uTex;uniform vec3 uSun;uniform float uDark;varying vec2 vUV;varying vec3 vN;" +
     "void main(){vec3 c=texture2D(uTex,vUV).rgb;float d=dot(normalize(vN),normalize(uSun));" +
-    "float lit=clamp(d,0.0,1.0);float lam=0.55+0.55*pow(lit,0.8);vec3 col=c*lam;" +
-    "col=mix(col*vec3(0.80,0.86,1.06),col,smoothstep(-0.18,0.18,d));" +
+    "float lit=clamp(d,0.0,1.0);float lam=mix(0.55+0.55*pow(lit,0.8),0.46+0.68*pow(lit,0.82),uDark);" +
+    "vec3 col=c*lam;vec3 nightTint=mix(vec3(0.80,0.86,1.06),vec3(0.52,0.62,0.88),uDark);" +
+    "col=mix(col*nightTint,col,smoothstep(-0.18,0.18,d));" +
     "gl_FragColor=vec4(col,1.0);}";
+  const vsStar = "attribute vec2 aPos;attribute float aSz;attribute float aB;varying float vB;" +
+    "void main(){vB=aB;gl_Position=vec4(aPos,0.99,1.0);gl_PointSize=aSz;}";
+  const fsStar = "precision mediump float;varying float vB;" +
+    "void main(){vec2 d=gl_PointCoord-0.5;float r=length(d)*2.0;if(r>1.0)discard;" +
+    "float a=(1.0-smoothstep(0.15,1.0,r))*vB;gl_FragColor=vec4(0.86,0.92,1.0,a);}";
   const vsPt = "attribute vec3 aPos;attribute vec3 aColor;attribute float aSize;uniform mat4 uMVP;" +
     "uniform float uScale;varying vec3 vC;" +
     "void main(){vC=aColor;vec4 p=uMVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=aSize*uScale;}";
@@ -773,6 +871,25 @@ function initGL() {
   GL.pGlobe = mk(vsGlobe, fsGlobe, ["aPos", "aUV"]);
   GL.pPt = mk(vsPt, fsPt, ["aPos", "aColor", "aSize"]);
   GL.pLn = mk(vsLn, fsLn, ["aPos", "aColor"]);
+  GL.pStar = mk(vsStar, fsStar, ["aPos", "aSz", "aB"]);
+  // 静态星空缓冲（仅深空主题下绘制；确定性伪随机，每帧零分配）
+  {
+    const NS = 240, sp = [], ss = [], sb = [];
+    let sd = 20261226;
+    const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < NS; i++) {
+      sp.push(rnd() * 2 - 1, rnd() * 2 - 1);
+      ss.push(0.9 + Math.pow(rnd(), 3) * 2.1);
+      sb.push(0.18 + Math.pow(rnd(), 2) * 0.52);
+    }
+    GL.starCount = NS;
+    GL.bStarPos = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, GL.bStarPos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sp), gl.STATIC_DRAW);
+    GL.bStarSz = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, GL.bStarSz);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ss), gl.STATIC_DRAW);
+    GL.bStarB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, GL.bStarB);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sb), gl.STATIC_DRAW);
+  }
 
   // --- 球体
   const LAT = 72, LON = 144, pos = [], uv = [], idx = [];
@@ -1274,21 +1391,43 @@ function cameraMatrix(w, h) {
 }
 
 function render3D(dpr) {
+  const dark = isDark();
   const gl = GL.gl, cv = $("#cv3d"), w = cv.width, h = cv.height;
   gl.viewport(0, 0, w, h);
-  const bg = [0.937, 0.957, 0.976, 1];
+  const bg = dark ? [0.043, 0.071, 0.125, 1] : [0.937, 0.957, 0.976, 1];
   gl.clearColor(bg[0], bg[1], bg[2], 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
+  const gl2 = gl;
+  // 深空主题：底层静态星点背景
+  if (dark && GL.pStar) {
+    gl2.disable(gl2.DEPTH_TEST);
+    gl2.depthMask(false);
+    gl2.enable(gl2.BLEND);
+    gl2.blendFunc(gl2.SRC_ALPHA, gl2.ONE_MINUS_SRC_ALPHA);
+    const pst = GL.pStar;
+    gl2.useProgram(pst.p);
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.bStarPos);
+    gl2.enableVertexAttribArray(pst.a.aPos); gl2.vertexAttribPointer(pst.a.aPos, 2, gl2.FLOAT, false, 0, 0);
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.bStarSz);
+    gl2.enableVertexAttribArray(pst.a.aSz); gl2.vertexAttribPointer(pst.a.aSz, 1, gl2.FLOAT, false, 0, 0);
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.bStarB);
+    gl2.enableVertexAttribArray(pst.a.aB); gl2.vertexAttribPointer(pst.a.aB, 1, gl2.FLOAT, false, 0, 0);
+    gl2.drawArrays(gl2.POINTS, 0, GL.starCount);
+    gl2.disableVertexAttribArray(pst.a.aSz);
+    gl2.disableVertexAttribArray(pst.a.aB);
+    gl2.depthMask(true);
+  }
+  gl2.enable(gl2.DEPTH_TEST);
 
   const { m, eye } = cameraMatrix(w, h);
 
   // 地球
-  const g1 = GL.pGlobe, gl2 = gl;
+  const g1 = GL.pGlobe;
   gl2.useProgram(g1.p);
   gl2.uniformMatrix4fv(g1.u.uMVP, false, m);
   const su = sunECEF(new Date(S.simTime));
   gl2.uniform3f(g1.u.uSun, su[0], su[1], su[2]);
+  gl2.uniform1f(g1.u.uDark, dark ? 1.0 : 0.0);
   gl2.activeTexture(gl2.TEXTURE0); gl2.bindTexture(gl2.TEXTURE_2D, GL.tex);
   gl2.uniform1i(g1.u.uTex, 0);
   gl2.bindBuffer(gl2.ARRAY_BUFFER, GL.vSphere);
@@ -1456,7 +1595,8 @@ function uploadAttr(buf, loc, data, n) {
 let _nightCv = null, _nightKey = null;
 function nightMask(sunLon, sunLat) {
   const NW = 720, NH = 360;
-  const key = (Math.round(sunLon * 2) + 720) + "_" + Math.round(sunLat * 2);
+  const dark = isDark();
+  const key = (dark ? "D_" : "L_") + (Math.round(sunLon * 2) + 720) + "_" + Math.round(sunLat * 2);
   if (_nightCv && _nightKey === key) return _nightCv;
   const c = document.createElement("canvas"); c.width = NW; c.height = NH;
   const ng = c.getContext("2d");
@@ -1472,7 +1612,8 @@ function nightMask(sunLon, sunLat) {
       const alt = sLat * sl + cLat * cl * Math.cos((lon - sunLon) * D2R);
       if (alt < 0) {
         const k = (j * NW + i) * 4;
-        d[k] = 26; d[k + 1] = 48; d[k + 2] = 78; d[k + 3] = 56;   // rgba(26,48,78,.22)
+        if (dark) { d[k] = 4; d[k + 1] = 9; d[k + 2] = 20; d[k + 3] = 102; }
+        else { d[k] = 26; d[k + 1] = 48; d[k + 2] = 78; d[k + 3] = 56; }
       }
     }
   }
@@ -1545,7 +1686,7 @@ function render2D(dpr) {
   const g = CTX2D;
   const L = layout2D(w, h);   // 带缩放/平移的生效矩形（底图仍是 L.base）
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = "#eef2f7"; g.fillRect(0, 0, w, h);
+  g.fillStyle = isDark() ? "#0b1220" : "#eef2f7"; g.fillRect(0, 0, w, h);
   // ★ 不裁到底图矩形：放大后让地图自然铺满整个画布（手机竖屏就是靠这个才不「条」）。
   //   canvas 本身会裁掉越界部分，所以这里只要打开平滑即可。
   g.imageSmoothingEnabled = true;
@@ -1927,7 +2068,7 @@ function syncBlock() {
   const LBL = { ok: "正常", warn: "有降级", bad: "失败", never: "尚未同步", running: "正在同步…" };
   const res = s.running ? "running" : (s.result || "never");
   const box = res === "bad"
-    ? "margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:#fdecea"
+    ? "margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:rgba(217,83,79,.14)"
     : "margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)";
   let h = "<div style='" + box + "'>发射任务表同步：<b style='color:" + (COL[res] || "inherit") + "'>" +
     esc(LBL[res] || res) + "</b>";
@@ -1981,11 +2122,28 @@ function renderStatus() {
   }
   const stc = (_status && _status.st) || null;
   if (stc && stc.cred_missing) {
-    rows.push("<div style='margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:#fdecea'>" +
+    rows.push("<div style='margin-top:6px;padding:6px 8px;border:1px solid var(--warn);border-radius:6px;background:rgba(217,83,79,.14)'>" +
       "<b>Space-Track 账号未配置</b><br>" + esc(stc.hint || "") + "</div>");
     showStCredModal(stc.hint || "");
   }
   $("#status").innerHTML = rows.join("");
+  // 精简右侧单行摘要 + 异常自动展开
+  const _sumEl = $("#statusSummary"), _dotEl = $("#statusDot"), _fold = $("#statusFold");
+  const _hasStale = Object.keys(S.payload).some(g => S.payload[g].stale);
+  const _minAge = ages.length ? Math.min.apply(null, ages).toFixed(2) : "—";
+  const _sDate = (typeof window.__COV_STATIC__ !== "undefined" && window.__COV_STATIC__.date) ? window.__COV_STATIC__.date : "";
+  const _urgent = _hasStale || (_deliv && _deliv.ok === false) ||
+    (_status && _status.launch_sync && _status.launch_sync.result === "bad") ||
+    (up && up.has_new) || (stc && stc.cred_missing);
+  if (_dotEl) _dotEl.className = "sdot" + (_urgent ? " warn" : "");
+  if (_sumEl) {
+    _sumEl.textContent = _hasStale
+      ? "缓存兜底 · 数据龄 " + _minAge + " 天"
+      : (_isStatic
+          ? "静态快照" + (_sDate ? " " + _sDate : "") + " · 龄 " + _minAge + " 天"
+          : "在线数据 · 龄 " + _minAge + " 天");
+  }
+  if (_fold && _urgent) _fold.open = true;
   loadStatusState();        // 首次调用时异步取一次，回来后自己重画；之后每 30 秒刷一次
 }
 
@@ -2084,7 +2242,7 @@ function renderDetail() {
   if (cl) cl.style.display = s ? "" : "none";   // 有选中才显示「复制链接」
   const box = $("#detail");
   if (!s) {
-    box.innerHTML = "<div class='hint'>在视图或左侧列表中点选一颗卫星，这里显示它的实时状态、所属批次与发射任务。</div>";
+    box.innerHTML = "<div class='hint'>点选卫星查看实时遥测与发射信息。</div>";
     return;
   }
   const m = s.meta || {};
@@ -2738,11 +2896,15 @@ function pgDrawOne(cvId, d, color, label) {
   const Y = v => T + ph - (v / yTop) * ph;
 
   // 横向网格 + 纵轴刻度
+  const _dk = isDark();
+  const _grid1 = _dk ? 'rgba(148,175,214,.14)' : '#eef2f7';
+  const _grid2 = _dk ? 'rgba(148,175,214,.08)' : '#f4f7fa';
+  const _axisTxt = _dk ? '#8ea6c6' : '#8a94a6';
   g.font = '11.5px system-ui'; g.textBaseline = 'middle';
   for (let i = 0; i <= 4; i++) {
     const v = yTop * i / 4, y = Y(v);
-    g.strokeStyle = '#eef2f7'; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
-    g.fillStyle = '#8a94a6'; g.textAlign = 'right';
+    g.strokeStyle = _grid1; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillStyle = _axisTxt; g.textAlign = 'right';
     g.fillText(Math.round(v), L - 8, y);
   }
   // 横轴日期
@@ -2750,9 +2912,9 @@ function pgDrawOne(cvId, d, color, label) {
   g.textBaseline = 'top';
   for (let i = 0; i <= NT; i++) {
     const t = t0 + (t1 - t0) * i / NT, x = X(t);
-    g.strokeStyle = '#f4f7fa'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
+    g.strokeStyle = _grid2; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
     const dd = new Date(t);
-    g.fillStyle = '#8a94a6';
+    g.fillStyle = _axisTxt;
     g.textAlign = i === 0 ? 'left' : (i === NT ? 'right' : 'center');
     g.fillText(dd.getUTCFullYear() + '-' + String(dd.getUTCMonth() + 1).padStart(2, '0'),
       i === 0 ? L : (i === NT ? L + pw : x), T + ph + 9);
@@ -2974,6 +3136,62 @@ function bindUI() {
 
   // 刷新
   $("#btnRefresh").addEventListener("click", async () => { await loadAll(true); });
+
+  // 双主题切换（晴昼 / 深空，持久化至 localStorage）
+  const applyTheme = (t, skipSave) => {
+    const dark = t === "dark";
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    const bt = $("#btnTheme");
+    if (bt) {
+      bt.textContent = dark ? "☀" : "🌙";
+      bt.title = dark ? "切回晴昼浅色主题" : "切换深空值守主题";
+    }
+    const mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) mc.setAttribute("content", dark ? "#0b1220" : "#2f6fed");
+    if (!skipSave) { try { localStorage.setItem("cov_theme", dark ? "dark" : "light"); } catch (e) { } }
+    // 同步重建底图与 3D 纹理、清夜间掩膜缓存并重绘组网进度
+    try {
+      buildMapCanvas();
+      _nightCv = null; _nightKey = null;
+      if (GL.ok && GL.gl && GL.tex) {
+        const gl = GL.gl;
+        gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, MAP_CV);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      }
+      if (S.view === "prog") pgDraw();
+    } catch (e) { }
+  };
+  try {
+    const savedT = localStorage.getItem("cov_theme");
+    if (savedT === "dark" || savedT === "light") applyTheme(savedT, true);
+  } catch (e) { }
+  const _btEl = $("#btnTheme");
+  if (_btEl) _btEl.addEventListener("click", () => applyTheme(isDark() ? "light" : "dark"));
+
+  // 桌面端悬浮侧栏收起/展开（持久化至 localStorage）
+  const applyDock = (side, hide, skipSave) => {
+    const cls = side === "l" ? "hide-l" : "hide-r";
+    document.body.classList.toggle(cls, !!hide);
+    const btn = $(side === "l" ? "#dockLeft" : "#dockRight");
+    if (btn) {
+      btn.textContent = side === "l" ? (hide ? "›" : "‹") : (hide ? "‹" : "›");
+      const label = (hide ? "展开" : "收起") + (side === "l" ? "左侧面板" : "右侧面板");
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("aria-expanded", hide ? "false" : "true");
+    }
+    if (!skipSave) { try { localStorage.setItem("cov_dock_" + side, hide ? "1" : "0"); } catch (e) { } }
+    setTimeout(() => { try { fitCanvas(); if (S.view === "prog") pgDraw(); } catch (e) { } }, 260);
+  };
+  try {
+    if (localStorage.getItem("cov_dock_l") === "1") applyDock("l", true, true);
+    if (localStorage.getItem("cov_dock_r") === "1") applyDock("r", true, true);
+  } catch (e) { }
+  const _dl = $("#dockLeft"), _dr = $("#dockRight");
+  if (_dl) _dl.addEventListener("click", () => applyDock("l", !document.body.classList.contains("hide-l")));
+  if (_dr) _dr.addEventListener("click", () => applyDock("r", !document.body.classList.contains("hide-r")));
 
   // 「程序已更新」提示条：整条可点，点击刷新页面加载新版
   $("#updBar").addEventListener("click", () => location.reload());
