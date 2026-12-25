@@ -2427,7 +2427,7 @@ def wiki_launch_sync(net=None, force=False):
 # ★ 铁律（2026-12-08，用户要求「别人拿到 exe 双击就能用」）：
 #   ① 纯后台、绝不参与启动：页面先可用，它在后台线程里晚一步跑；
 #   ② 任何失败都只是「这一轮没有兜底」，主程序照常，绝不抛给上层、绝不重试到卡住；
-#   ③ 频率极低：6 小时最多一次，单次 12 秒超时，失败后 30 分钟起退避（翻倍，封顶 6 小时）；
+#   ③ 频率极低：24 小时最多一次（2026-12-25 用户：6 → 24 小时），单次 12 秒超时，失败后 30 分钟起退避（翻倍，封顶 6 小时）；
 #   ④ 可一键关闭：环境变量 COV_LAUNCH_FALLBACK=0，或在缓存目录放 launch_fallback.json
 #      写 {"enabled": false}；
 #   ⑤ 只下载一个公开 JSON，不上传任何东西。
@@ -2439,7 +2439,7 @@ LAUNCH_FALLBACK_URLS = (
     "https://fastly.jsdelivr.net/gh/v-ora/ConstellationOrbitViewer@main/cache/launches_auto.json",
     "https://github.com/v-ora/ConstellationOrbitViewer/raw/main/cache/launches_auto.json",
 )
-LAUNCH_FALLBACK_TTL = 6 * 3600          # 最多 6 小时拉一次
+LAUNCH_FALLBACK_TTL = 24 * 3600         # 最多 24 小时拉一次（2026-12-25 用户：6 → 24 小时）
 LAUNCH_FALLBACK_BACKOFF = 30 * 60       # 失败后 30 分钟起再试
 LAUNCH_FALLBACK_BACKOFF_MAX = 6 * 3600  # 连续失败翻倍，封顶 6 小时
 LAUNCH_FALLBACK_TIMEOUT = 12            # 单个镜像 12 秒超时，不让它拖住线程
