@@ -341,6 +341,40 @@ HTML = r"""<!DOCTYPE html>
     .th{width:15px;height:26px;top:2px}
   }
 </style>
+
+<style id="covDarkCss">
+  [data-theme="dark"]{color-scheme:dark}
+  [data-theme="dark"] body{background:#0b1220;color:#e6eef8}
+  [data-theme="dark"] .sub,[data-theme="dark"] .stats,[data-theme="dark"] .foot,[data-theme="dark"] .panel p.note,[data-theme="dark"] .card .k,[data-theme="dark"] .card .u,[data-theme="dark"] .batchp .bphead .sp,[data-theme="dark"] table.tb td.c,[data-theme="dark"] table.tb td.mono,[data-theme="dark"] table.tb td.dv,[data-theme="dark"] .st{color:#9ab0cc}
+  [data-theme="dark"] .stats em,[data-theme="dark"] .panel p.note em{color:#7cb2ff}
+  [data-theme="dark"] .rk{color:#e6eef8}
+  [data-theme="dark"] button{background:#162238;border-color:rgba(148,175,214,.24);color:#e6eef8}
+  [data-theme="dark"] button.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
+  [data-theme="dark"] button:hover{filter:brightness(1.12)}
+  [data-theme="dark"] .wrap,[data-theme="dark"] .panel,[data-theme="dark"] .card,[data-theme="dark"] table.lau{background:#10192b;border-color:rgba(148,175,214,.18);box-shadow:0 4px 20px rgba(2,8,20,.45)}
+  [data-theme="dark"] .card.green .v{color:#34d399}
+  [data-theme="dark"] .card.red .v{color:#f87171}
+  [data-theme="dark"] .card.blue .v{color:#60a5fa}
+  [data-theme="dark"] .card.amber .v{color:#fbbf24}
+  [data-theme="dark"] .card.grey .v{color:#c084fc}
+  [data-theme="dark"] .card.sh89 .v{color:#34d399}
+  [data-theme="dark"] .card.sh50 .v{color:#f87171}
+  [data-theme="dark"] .card.sh86 .v{color:#60a5fa}
+  [data-theme="dark"] table.tb th{background:#162238;color:#c9d8ec;border-bottom-color:rgba(148,175,214,.18)}
+  [data-theme="dark"] table.tb td,[data-theme="dark"] table.lau td{border-bottom-color:rgba(148,175,214,.11)}
+  [data-theme="dark"] table.tb tbody tr:hover td,[data-theme="dark"] table.lau tbody tr:hover{background:rgba(91,156,255,.15)}
+  [data-theme="dark"] table.tb tbody tr.rowcur td,[data-theme="dark"] body.emb table.tb tbody tr.rowcur td{background:rgba(59,130,246,.24) !important}
+  [data-theme="dark"] table.lau th{background:#1e3a6e}
+  [data-theme="dark"] .pill,[data-theme="dark"] .bchip{background:#162238;border-color:rgba(148,175,214,.24);color:var(--c,#cfe0f5)}
+  [data-theme="dark"] .sn{background:rgba(59,130,246,.18);border-color:rgba(96,165,250,.35);color:#93c5fd}
+  [data-theme="dark"] .vsb .vtrk,[data-theme="dark"] .tk{background:#1d2c46}
+  [data-theme="dark"] .vsb .vsel,[data-theme="dark"] .tsel{background:#5b9cff;opacity:.55}
+  [data-theme="dark"] .vsb .vth,[data-theme="dark"] .th{background:#162238;border-color:#5b9cff}
+  [data-theme="dark"] .th:hover{background:#223454}
+  [data-theme="dark"] .batchp{border-left-color:#5b9cff}
+  [data-theme="dark"] #tip{background:rgba(10,16,30,.96);border:1px solid rgba(148,175,214,.24);color:#eef4fc}
+</style>
+<script>window._covDk=function(){return document.documentElement.getAttribute("data-theme")==="dark";};window._ct=function(l,d){return window._covDk()?d:l;};(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 </head>
 <body>
 <header>
@@ -556,7 +590,7 @@ function fmtDate(t) {
 
 function draw() {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = _ct('#fff', '#10192b'); ctx.fillRect(0, 0, W, H);
   const L = css.padL, R = W - css.padR, T = css.padT, B = H - css.padB;
 
   // 网格 + Y 轴
@@ -564,13 +598,13 @@ function draw() {
   const yTicks = 8;
   for (let i = 0; i <= yTicks; i++) {
     const a = yMin + (yMax - yMin) * i / yTicks, y = Y(a);
-    ctx.strokeStyle = '#e4eaf2'; ctx.lineWidth = 1;
+    ctx.strokeStyle = _ct('#e4eaf2', 'rgba(148,175,214,.15)'); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
-    ctx.fillStyle = '#6b7686'; ctx.fillText(a.toFixed(0), L - 10, y);
+    ctx.fillStyle = _ct('#6b7686', '#9ab0cc'); ctx.fillText(a.toFixed(0), L - 10, y);
   }
   if (!_MOBILE) {
     ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = _ct('#39424f', '#d6e3f3'); ctx.font = '13px "Microsoft YaHei",sans-serif';
     ctx.fillText('平均轨道高度（km）', 0, 0); ctx.restore();
   }
 
@@ -590,10 +624,10 @@ function draw() {
     if (REF < yMin - 25 || REF > yMax + 25) return;
     const y = Y(REF);
     ctx.save();
-    ctx.strokeStyle = '#9aa4b2'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = _ct('#9aa4b2', 'rgba(148,175,214,.38)'); ctx.lineWidth = 1.2; ctx.setLineDash([4, 6]);
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#8b96a6'; ctx.font = '12px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle = _ct('#8b96a6', '#9ab0cc'); ctx.font = '12px "Microsoft YaHei",sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     ctx.fillText('1000 km', R + 8, y - 3);
     ctx.restore();
@@ -609,9 +643,9 @@ function draw() {
   const tick = (t, label) => {
     const x = X(t);
     if (x - lastTickX < 62) return;       // 间距不足就跳过，防重叠
-    ctx.strokeStyle = '#e9eef5'; ctx.lineWidth = 1;
+    ctx.strokeStyle = _ct('#e9eef5', 'rgba(148,175,214,.09)'); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, B); ctx.stroke();
-    ctx.fillStyle = '#6b7686';
+    ctx.fillStyle = _ct('#6b7686', '#9ab0cc');
     ctx.fillText(label, x, B + 9);
     lastTickX = x;
   };
@@ -637,14 +671,14 @@ function draw() {
       t += stepD;
     }
   }
-  ctx.strokeStyle = '#c8d2df'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(R, B); ctx.stroke();
-  ctx.fillStyle = '#39424f'; ctx.font = '13px "Microsoft YaHei",sans-serif';
+  ctx.strokeStyle = _ct('#c8d2df', 'rgba(148,175,214,.28)'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+  ctx.fillStyle = _ct('#39424f', '#d6e3f3'); ctx.font = '13px "Microsoft YaHei",sans-serif';
   ctx.fillText('时间（UTC）', (L + R) / 2, B + 30);
 
   // 悬停发射列的竖向高亮带（置于曲线之下）
   if (hoverLaunch !== null) {
     const px = X(hoverLaunch);
-    ctx.fillStyle = 'rgba(47,85,151,.09)';
+    ctx.fillStyle = _ct('rgba(47,85,151,.09)', 'rgba(91,156,255,.16)');
     ctx.fillRect(px - 9, T, 18, B - T);
   }
 
@@ -680,15 +714,15 @@ function draw() {
 
   const tnow = (new Date(DATA.now.replace(' ', 'T')) - new Date(DATA.t0)) / 86400000;
   if (tnow >= tMin && tnow <= tMax) {
-    ctx.strokeStyle = '#b9c4d2'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = _ct('#b9c4d2', 'rgba(148,175,214,.34)'); ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(X(tnow), T); ctx.lineTo(X(tnow), B); ctx.stroke(); ctx.setLineDash([]);
     const _lbl = '数据截至 ' + DATA.now.slice(0, 10);
     ctx.font = '11.5px "Microsoft YaHei",sans-serif';
     ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     const _lw = ctx.measureText(_lbl).width;
-    ctx.fillStyle = 'rgba(255,255,255,.88)';                 // 白底衬：避免被曲线穿过
+    ctx.fillStyle = _ct('rgba(255,255,255,.88)', 'rgba(16,25,43,.90)');                 // 白底衬：避免被曲线穿过
     ctx.fillRect(X(tnow) - 6 - _lw - 5, T + 1, _lw + 9, 16);
-    ctx.fillStyle = '#8b96a6';
+    ctx.fillStyle = _ct('#8b96a6', '#9ab0cc');
     ctx.fillText(_lbl, X(tnow) - 6, T + 2);
   }
   ctx.restore();   // 结束曲线裁剪
@@ -715,7 +749,7 @@ function draw() {
       rowsX[row] = px;
       const by = B - 23 - row * 15.5;
       ctx.beginPath(); ctx.arc(px, by, 7.2, 0, Math.PI * 2);
-      ctx.fillStyle = hl ? c : '#fff'; ctx.fill();
+      ctx.fillStyle = hl ? c : _ct('#fff', '#10192b'); ctx.fill();
       ctx.lineWidth = hl ? 2 : 1.2; ctx.strokeStyle = c; ctx.stroke();
       ctx.fillStyle = hl ? '#fff' : c;
       ctx.font = 'bold 9px "Microsoft YaHei",sans-serif';
@@ -725,9 +759,9 @@ function draw() {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = '11.5px "Microsoft YaHei",sans-serif';
     const _hint = '轴上气泡数字 = 发射组号（极轨 XX 组）；悬停刻度或表格行查看运载火箭与遥号';
-    ctx.fillStyle = 'rgba(255,255,255,.88)';                  // 白底衬：曲线不穿字
+    ctx.fillStyle = _ct('rgba(255,255,255,.88)', 'rgba(16,25,43,.90)');                  // 白底衬：曲线不穿字
     ctx.fillRect(L + 2, T + 2, ctx.measureText(_hint).width + 8, 17);
-    ctx.fillStyle = '#8e9aa9';
+    ctx.fillStyle = _ct('#8e9aa9', '#9ab0cc');
     if (!_MOBILE) ctx.fillText(_hint, L + 4, T + 4);
   }
   syncTbar();                              // 重绘后同步滑块把手（缩放/复位/聚焦共用这条路径）
@@ -830,7 +864,7 @@ function highlight(h) {
   ctx.beginPath();
   s.p.forEach((q, k) => { const x = X(q[0]), y = Y(q[1]); k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
   ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = COL[s.s]; ctx.lineWidth = 2.2;
+  ctx.fillStyle = _ct('#fff', '#10192b'); ctx.strokeStyle = COL[s.s]; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.arc(X(h.q[0]), Y(h.q[1]), 5.2, 0, 6.284); ctx.fill(); ctx.stroke();
 }
 cv.addEventListener('mouseleave', () => { hover = null; hoverLaunch = null; hoverCos = null; tip.style.display = 'none'; draw(); });
@@ -942,6 +976,21 @@ resize();
 })();
 </script>
 
+
+<script>
+(function(){
+  function apply(dk){
+    if(dk) document.documentElement.setAttribute("data-theme","dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try{ if(typeof draw==="function") draw(); }catch(e){}
+    try{ if(typeof bpDraw==="function") bpDraw(); }catch(e){}
+  }
+  window.addEventListener("message",function(e){
+    var d=e&&e.data;
+    if(d&&d.type==="cov-theme") apply(!!d.dark);
+  });
+})();
+</script>
 </body>
 </html>
 """

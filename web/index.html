@@ -208,8 +208,7 @@ main.vraise #cv3d,main.vraise #cv2d{display:none}
    爬升图里出现只会叠在页面上碍事（用户反馈 2026-09-30） */
 main.vraise #vlabel{display:none}
 #raiseBar{display:none;gap:6px;align-items:center;top:0;left:var(--side-l);right:var(--side-r);height:44px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto;z-index:9;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
-#raiseFrame{position:absolute;top:44px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 44px);border:0;display:none;background:#fff;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
-[data-theme="dark"] #raiseFrame{filter:brightness(.92) contrast(1.04)}
+#raiseFrame{position:absolute;top:44px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 44px);border:0;display:none;background:var(--panel);transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
   #raiseBar .grow{flex:1}
 main.vraise #hud{display:none}
 main{cursor:grab;background:var(--bg)}
@@ -3138,6 +3137,23 @@ function bindUI() {
   // 刷新
   $("#btnRefresh").addEventListener("click", async () => { await loadAll(true); });
 
+  const syncRaiseTheme = () => {
+    const f = $("#raiseFrame");
+    if (!f) return;
+    const dk = isDark();
+    try {
+      const doc = f.contentDocument;
+      if (doc && doc.documentElement) {
+        if (dk) doc.documentElement.setAttribute("data-theme", "dark");
+        else doc.documentElement.removeAttribute("data-theme");
+      }
+    } catch (e) { }
+    try {
+      if (f.contentWindow) f.contentWindow.postMessage({ type: "cov-theme", dark: dk }, "*");
+    } catch (e) { }
+  };
+  const _rfEl = $("#raiseFrame");
+  if (_rfEl) _rfEl.addEventListener("load", syncRaiseTheme);
   // 双主题切换（晴昼 / 深空，持久化至 localStorage）
   const applyTheme = (t, skipSave) => {
     const dark = t === "dark";
@@ -3151,7 +3167,7 @@ function bindUI() {
     const mc = document.querySelector('meta[name="theme-color"]');
     if (mc) mc.setAttribute("content", dark ? "#0b1220" : "#2f6fed");
     if (!skipSave) { try { localStorage.setItem("cov_theme", dark ? "dark" : "light"); } catch (e) { } }
-    // 同步重建底图与 3D 纹理、清夜间掩膜缓存并重绘组网进度
+    // 同步重建底图与 3D 纹理、清夜间掩膜缓存并重绘组网进度与爬升图 iframe
     try {
       buildMapCanvas();
       _nightCv = null; _nightKey = null;
@@ -3162,6 +3178,7 @@ function bindUI() {
         gl.generateMipmap(gl.TEXTURE_2D);
       }
       if (S.view === "prog") pgDraw();
+      syncRaiseTheme();
     } catch (e) { }
   };
   try {

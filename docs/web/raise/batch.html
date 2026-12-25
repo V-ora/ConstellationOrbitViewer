@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <script src="../../pages_shim.js"></script>
-
 <title>组次轨道爬升叠加图</title>
 <style>
   *{box-sizing:border-box}
@@ -31,6 +30,19 @@
   #msg{margin:auto;text-align:center;color:#5b6675;font-size:14px;line-height:2}
   #msg .big{font-size:40px}
 </style>
+
+<style id="covDarkCss">
+  [data-theme="dark"]{color-scheme:dark}
+  [data-theme="dark"] body{background:#0b1220;color:#e6eef8}
+  [data-theme="dark"] h1 .nn,[data-theme="dark"] .sub,[data-theme="dark"] #msg{color:#9ab0cc}
+  [data-theme="dark"] .wrap{background:#10192b;border:1px solid rgba(148,175,214,.18);box-shadow:0 4px 20px rgba(2,8,20,.45)}
+  [data-theme="dark"] .chip{background:#162238;border-color:rgba(148,175,214,.22);color:#cfe0f5}
+  [data-theme="dark"] .chip.ok{border-color:#34d399;color:#6ee7b7;background:rgba(52,211,153,.14)}
+  [data-theme="dark"] .chip.rising{border-color:#f59e0b;color:#fcd34d;background:rgba(245,158,11,.14)}
+  [data-theme="dark"] .chip.stuck{border-color:#f87171;color:#fca5a5;background:rgba(248,113,113,.14)}
+  [data-theme="dark"] #tip{background:rgba(10,16,30,.96);border:1px solid rgba(148,175,214,.24);color:#eef4fc}
+</style>
+<script>window._covDk=function(){return document.documentElement.getAttribute("data-theme")==="dark";};window._ct=function(l,d){return window._covDk()?d:l;};(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 </head>
 <body>
 <header>
@@ -176,7 +188,7 @@ function draw(){
 
   ctx.font = "11px 'Microsoft YaHei',sans-serif";
   // 横向网格 + 高度刻度
-  ctx.strokeStyle = "#eef2f7"; ctx.fillStyle = "#8a94a6";
+  ctx.strokeStyle = _ct("#eef2f7", "rgba(148,175,214,.14)"); ctx.fillStyle = _ct("#8a94a6", "#8ea6c6");
   ctx.lineWidth = 1; ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (let i = 0; i <= 4; i++){
     const a = a0 + (a1 - a0) * i / 4, y = Y(a);
@@ -188,9 +200,9 @@ function draw(){
   const NT = Math.min(7, Math.max(3, Math.floor(g.pw / 130)));
   for (let i = 0; i <= NT; i++){
     const t = t0 + (t1 - t0) * i / NT, x = X(t);
-    ctx.strokeStyle = "#eef2f7";
+    ctx.strokeStyle = _ct("#eef2f7", "rgba(148,175,214,.14)");
     ctx.beginPath(); ctx.moveTo(x, g.T); ctx.lineTo(x, g.T + g.ph); ctx.stroke();
-    ctx.fillStyle = "#8a94a6";
+    ctx.fillStyle = _ct("#8a94a6", "#8ea6c6");
     ctx.textAlign = i === 0 ? "left" : (i === NT ? "right" : "center");
     ctx.fillText(fmtDate(tToDate(t)), i === 0 ? g.L : (i === NT ? g.W - g.R : x), g.T + g.ph + 8);
   }
@@ -209,9 +221,9 @@ function draw(){
   if (GROUP === "qianfan") {
     const ry = Y(1000);
     if (ry > g.T + 2 && ry < g.T + g.ph - 2) {
-      ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = "#9aa4b2"; ctx.lineWidth = 1.2;
+      ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = _ct("#9aa4b2", "rgba(148,175,214,.38)"); ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(g.L, ry); ctx.lineTo(g.W - g.R, ry); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = "#8b96a6"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+      ctx.fillStyle = _ct("#8b96a6", "#9ab0cc"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
       ctx.font = "12px 'Microsoft YaHei',sans-serif";
       ctx.fillText("1000 km", g.L + 6, ry - 3);
     }
@@ -237,7 +249,7 @@ function draw(){
   // 悬停竖线
   if (hoverT != null){
     const x = X(hoverT);
-    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#9aa7ba"; ctx.lineWidth = 1;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = _ct("#9aa7ba", "rgba(148,175,214,.42)"); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, g.T); ctx.lineTo(x, g.T + g.ph); ctx.stroke(); ctx.restore();
   }
 }
@@ -302,6 +314,20 @@ function onMove(e){
 }
 
 load();
+</script>
+
+<script>
+(function(){
+  function apply(dk){
+    if(dk) document.documentElement.setAttribute("data-theme","dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try{ if(typeof draw==="function") draw(); }catch(e){}
+  }
+  window.addEventListener("message",function(e){
+    var d=e&&e.data;
+    if(d&&d.type==="cov-theme") apply(!!d.dark);
+  });
+})();
 </script>
 </body>
 </html>
