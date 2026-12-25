@@ -1579,14 +1579,14 @@ def st_hist_daily(norad):
 # 且 satcat.txt 下载文件比实时库滞后，不能作为判断依据。
 _SATCAT_IDX_LOCK = threading.Lock()
 _INTDES_CACHE = {}    # cos -> {"t": ts, "rows": [[norad, intdes, name], ...]}
-_INTDES_TTL = 12 * 3600
+_INTDES_TTL = 24 * 3600     # 2026-12-25 用户：COSPAR 扩展检索缓存 12 → 24 小时
 _SATCAT_BLOCKED = {"until": 0.0}   # 403 限流退避：半小时内不再请求
 LOCAL_LAUNCHES = {}
 
 
 def intdes_lookup(cos, net):
     """按国际标识符前缀查 SATCAT 实时编目库，返回 [[norad, intdes, name], ...]（仅载荷）。
-    结果缓存 12 小时；遇 403 退避 30 分钟。"""
+    结果缓存 24 小时；遇 403 退避 30 分钟。"""
     with _SATCAT_IDX_LOCK:
         c = _INTDES_CACHE.get(cos)
         if c and time.time() - c["t"] < _INTDES_TTL:
