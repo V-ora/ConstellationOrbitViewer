@@ -1016,7 +1016,7 @@ resize();
     if(dk) document.documentElement.setAttribute("data-theme","dark");
     else document.documentElement.removeAttribute("data-theme");
     try{ if(typeof draw==="function") draw(); }catch(e){}
-    try{ if(typeof bpDraw==="function") bpDraw(); }catch(e){}
+    try{ if(typeof window.bpDraw==="function") window.bpDraw(); }catch(e){}
   }
   window.addEventListener("message",function(e){
     var d=e&&e.data;
