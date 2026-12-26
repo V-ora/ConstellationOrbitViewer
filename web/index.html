@@ -41,6 +41,58 @@
 .mini-hist{margin:8px 0 10px;padding:7px 9px 6px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}
 .mini-hist .mh-hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .mini-hist svg{display:block;width:100%;height:68px}
+/* v3.2 右侧空态实时概览卡 */
+.ov-sub{font-size:11px;color:var(--muted);margin:0 0 9px;line-height:1.45}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.ov-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-variant-numeric:tabular-nums}
+.ov-kpi .ok{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.ov-kpi .ok .od{width:6px;height:6px;border-radius:50%;flex:none}
+.ov-kpi .ov{font-size:16px;font-weight:700;color:var(--text);margin-top:1px;line-height:1.25}
+.ov-kpi .os{font-size:10px;color:var(--muted2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:9px}
+.ov-ch{font-size:10.5px;font-weight:700;color:var(--muted2);letter-spacing:.6px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.ov-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;gap:2px;background:var(--line2);margin-bottom:7px}
+.ov-bar i{display:block;height:100%;border-radius:999px;transition:width .25s ease}
+.ov-srow{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:2px 0;font-variant-numeric:tabular-nums}
+.ov-srow .dot{width:7px;height:7px;box-shadow:none;flex:none}
+.ov-srow .nm{flex:1;color:var(--text)}
+.ov-srow .cnt{font-weight:650;color:var(--text)}
+.ov-srow .pct{width:38px;text-align:right;font-size:10.5px;color:var(--muted)}
+.ov-batch{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:5px;font-size:11.5px;transition:border-color .15s,background .15s}
+.ov-batch:first-of-type{margin-top:0}
+.ov-batch:hover{border-color:var(--accent);background:var(--accent-soft)}
+.ov-batch .dot{width:7px;height:7px;box-shadow:none;flex:none}
+.ov-batch .ob-m{flex:1;min-width:0}
+.ov-batch .ob-t{font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-batch .ob-s{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ov-batch .ob-n{font-size:11px;font-weight:650;color:var(--accent);flex:none;font-variant-numeric:tabular-nums}
+/* v3.2 明暗切换轻柔过渡（仅在切换瞬间挂 body.theme-anim，不影响画布与侧栏位移） */
+@media (prefers-reduced-motion: no-preference){
+  body.theme-anim,
+  body.theme-anim header,
+  body.theme-anim aside,
+  body.theme-anim footer,
+  body.theme-anim main,
+  body.theme-anim #hud,
+  body.theme-anim #raiseBar,
+  body.theme-anim #progView,
+  body.theme-anim #passView,
+  body.theme-anim .dock-btn,
+  body.theme-anim .btn,
+  body.theme-anim .seg,
+  body.theme-anim .seg button,
+  body.theme-anim .gcard,
+  body.theme-anim .cell,
+  body.theme-anim .chip,
+  body.theme-anim .ov-kpi,
+  body.theme-anim .ov-card,
+  body.theme-anim .ov-batch,
+  body.theme-anim .mini-hist,
+  body.theme-anim .pane,
+  body.theme-anim input{
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+  }
+}
 .pv-ics{margin-left:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:6px;padding:2px 6px;font-size:10.5px;line-height:1.4;cursor:pointer;flex:none}
 .pv-ics:hover{border-color:var(--accent);color:var(--accent)}
 *{box-sizing:border-box}
@@ -217,8 +269,14 @@ main.vraise #cv3d,main.vraise #cv2d{display:none}
 /* 爬升图视图：彻底隐藏轨迹/覆盖圆按钮排——跟随选中/适配视野只对 3D/2D 有意义，
    爬升图里出现只会叠在页面上碍事（用户反馈 2026-09-30） */
 main.vraise #vlabel{display:none}
-#raiseBar{display:none;gap:6px;align-items:center;top:0;left:var(--side-l);right:var(--side-r);height:44px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto;z-index:9;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
-#raiseFrame{position:absolute;top:44px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 44px);border:0;display:none;background:var(--panel);transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
+#raiseBar{display:none;gap:8px;align-items:center;top:12px;left:var(--pad-l);right:var(--pad-r);height:42px;padding:0 10px 0 12px;background:var(--glass);border:1px solid var(--glass-border);border-radius:11px;box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto;z-index:9;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
+#raiseBar .rb-lbl{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.3px;white-space:nowrap}
+#raiseBar .rb-seg{display:flex;align-items:center;padding:2px;gap:2px}
+#raiseBar .rb-seg button{border:0;background:transparent;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:none}
+#raiseBar .rb-seg button:hover{color:var(--text);background:transparent}
+#raiseBar .rb-seg button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(24,45,73,.14)}
+[data-theme="dark"] #raiseBar .rb-seg button.on{background:rgba(91,156,255,.18);color:#93c5fd;box-shadow:none}
+#raiseFrame{position:absolute;top:62px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 62px);border:0;display:none;background:var(--bg);transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
   #raiseBar .grow{flex:1}
 main.vraise #hud{display:none}
 main{cursor:grab;background:var(--bg)}
@@ -466,13 +524,16 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
   <main id="stage" role="tabpanel" aria-label="轨道视图">
     <canvas id="cv3d"></canvas>
     <canvas id="cv2d"></canvas>
-    <!-- 顶部工具条：占 44px 真实高度，iframe 从它下面开始，不再遮挡图表内容 -->
+    <!-- 顶部浮动切换条：与两侧圆角侧栏留 12px 间距，统一使用顶栏同款分段按钮 -->
     <div class="overlay" id="raiseBar" style="display:none">
       <button class="btn sm" id="raiseBackBtn" style="display:none" title="退出单星爬升图，回到发射任务表与总览大图">← 返回</button>
+      <span class="rb-lbl">轨道爬升图</span>
       <span class="grow"></span>
-      <button class="btn sm on" data-r="qianfan">千帆</button>
-      <button class="btn sm" data-r="gw">星网</button>
-      <button class="btn sm" data-r="sel" id="raiseSelBtn" style="display:none">选中星</button>
+      <div class="seg rb-seg" role="group" aria-label="爬升图星座切换">
+        <button class="on" data-r="qianfan">千帆</button>
+        <button data-r="gw">星网</button>
+        <button data-r="sel" id="raiseSelBtn" style="display:none">选中星</button>
+      </div>
     </div>
     <iframe id="raiseFrame" title="轨道爬升图"></iframe>
     <div class="overlay" id="hud"></div>
@@ -595,7 +656,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
   <aside id="right">
     <div class="pane">
-      <h3 style="display:flex;justify-content:space-between;align-items:center;gap:6px">选中卫星
+      <h3 style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span id="detailTitle">实时概览</span>
         <span style="display:inline-flex;gap:5px;align-items:center">
           <button class="btn sm" id="btnCopyLink" style="display:none" title="复制这颗卫星的直达分享链接">复制链接</button>
           <button class="btn sm" id="btnDeselect" style="display:none" title="取消选中这颗卫星，回到未选状态">取消选中</button>
@@ -2250,15 +2311,103 @@ function updateListValues() {
   drawHUD();
 }
 
+function renderRightOverview(box) {
+  const sats = S.sats || [];
+  if (!sats.length) {
+    box.innerHTML = "<div class='hint'>正在加载卫星数据…</div>";
+    return;
+  }
+  let nQf = 0, nGw = 0, nGw50 = 0, nGw86 = 0;
+  let nWork = 0, nClimb = 0, nOther = 0, nStuck = 0;
+  const latestByGroup = {};
+  for (const s of sats) {
+    if (s.group === "qianfan") nQf++;
+    else if (s.group === "gw") {
+      nGw++;
+      if (s.shell === 50) nGw50++;
+      else nGw86++;
+    }
+    const st = satStatus(s);
+    if (st.cls === "ok") nWork++;
+    else if (st.badge === "抬升中止") nStuck++;
+    else if (st.badge === "爬升中") nClimb++;
+    else nOther++;
+    const m = s.meta || {};
+    const bk = m.batch || "";
+    const dt = s.launchDate || "";
+    if (bk && dt) {
+      const cur = latestByGroup[s.group];
+      if (!cur || dt > cur.date || (dt === cur.date && (m.batch_index || 0) > cur.idx)) {
+        latestByGroup[s.group] = {
+          group: s.group, batch: bk, date: dt,
+          idx: m.batch_index || 0,
+          name: m.group || m.mission || bk,
+          rocket: m.rocket || "",
+          size: m.batch_size || 0,
+          count: 1,
+        };
+      } else if (cur && cur.batch === bk) {
+        cur.count++;
+      }
+    }
+  }
+  const tot = sats.length || 1;
+  const p = (n) => (n * 100 / tot).toFixed(1) + "%";
+  const shells = [
+    { label: "千帆 89°", n: nQf, color: "#22c55e" },
+    { label: "星网 50°", n: nGw50, color: "#ef4444" },
+    { label: "星网 86.5°", n: nGw86, color: "#257ddd" },
+  ].filter(x => x.n > 0);
+  const batches = [latestByGroup.qianfan, latestByGroup.gw].filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));
+
+  let html = "<div class='ov-sub'>点选地球、地图或列表中的卫星查看实时遥测与爬升曲线。</div>";
+  html += "<div class='ov-grid'>" +
+    "<div class='ov-kpi'><div class='ok'><span class='od' style='background:var(--accent)'></span>在轨总数</div><div class='ov'>" + sats.length + "</div><div class='os'>千帆 " + nQf + " · 星网 " + nGw + "</div></div>" +
+    "<div class='ov-kpi'><div class='ok'><span class='od' style='background:var(--ok)'></span>工作轨道</div><div class='ov'>" + nWork + "</div><div class='os'>占比 " + p(nWork) + "</div></div>" +
+    "<div class='ov-kpi'><div class='ok'><span class='od' style='background:#5b9cff'></span>爬升 / 调整</div><div class='ov'>" + (nClimb + nOther) + "</div><div class='os'>爬升 " + nClimb + (nOther ? " · 调整/停泊 " + nOther : "") + "</div></div>" +
+    "<div class='ov-kpi'><div class='ok'><span class='od' style='background:var(--warn)'></span>抬升中止</div><div class='ov'>" + nStuck + "</div><div class='os'>占比 " + p(nStuck) + "</div></div>" +
+  "</div>";
+
+  if (shells.length) {
+    html += "<div class='ov-card'><div class='ov-ch'><span>壳层分布</span><span>" + sats.length + " 颗</span></div>" +
+      "<div class='ov-bar'>" + shells.map(x => "<i style='width:" + (x.n * 100 / tot).toFixed(2) + "%;background:" + x.color + "' title='" + x.label + " " + x.n + " 颗'></i>").join("") + "</div>" +
+      shells.map(x => "<div class='ov-srow'><span class='dot' style='background:" + x.color + "'></span><span class='nm'>" + x.label + "</span><span class='cnt'>" + x.n + "</span><span class='pct'>" + p(x.n) + "</span></div>").join("") +
+    "</div>";
+  }
+
+  if (batches.length) {
+    html += "<div class='ov-card'><div class='ov-ch'><span>最新发射批次</span><span>点击聚焦</span></div>" +
+      batches.map(b => {
+        const dc = b.group === "qianfan" ? "#22c55e" : "#2f7de1";
+        const gl = b.group === "qianfan" ? "千帆" : "星网";
+        return "<button type='button' class='ov-batch' data-obg='" + esc(b.group) + "' data-obb='" + esc(b.batch) + "'>" +
+          "<span class='dot' style='background:" + dc + "'></span>" +
+          "<span class='ob-m'><div class='ob-t'>" + gl + " · " + esc(b.name) + "</div>" +
+          "<div class='ob-s'>" + esc(b.date) + (b.rocket ? " · " + esc(b.rocket) : "") + "</div></span>" +
+          "<span class='ob-n'>" + (b.size || b.count) + " 颗</span></button>";
+      }).join("") +
+    "</div>";
+  }
+
+  box.innerHTML = html;
+  box.querySelectorAll(".ov-batch").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.obg && btn.dataset.obb) setBatchFocus(btn.dataset.obg, btn.dataset.obb);
+    });
+  });
+}
+
 function renderDetail() {
   const s = S.selected;
   const ds = $("#btnDeselect");
   const cl = $("#btnCopyLink");
+  const dt = $("#detailTitle");
   if (ds) ds.style.display = s ? "" : "none";   // 有选中才显示「取消选中」
   if (cl) cl.style.display = s ? "" : "none";   // 有选中才显示「复制链接」
+  if (dt) dt.textContent = s ? "选中卫星" : "实时概览";
   const box = $("#detail");
   if (!s) {
-    box.innerHTML = "<div class='hint'>点选卫星查看实时遥测与发射信息。</div>";
+    renderRightOverview(box);
     return;
   }
   const m = s.meta || {};
@@ -3261,8 +3410,14 @@ function bindUI() {
   const _rfEl = $("#raiseFrame");
   if (_rfEl) _rfEl.addEventListener("load", syncRaiseTheme);
   // 双主题切换（晴昼 / 深空，持久化至 localStorage）
+  let _themeAnimTimer = null;
   const applyTheme = (t, skipSave) => {
     const dark = t === "dark";
+    if (!skipSave) {
+      document.body.classList.add("theme-anim");
+      clearTimeout(_themeAnimTimer);
+      _themeAnimTimer = setTimeout(() => document.body.classList.remove("theme-anim"), 230);
+    }
     if (dark) document.documentElement.setAttribute("data-theme", "dark");
     else document.documentElement.removeAttribute("data-theme");
     const bt = $("#btnTheme");

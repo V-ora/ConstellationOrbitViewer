@@ -180,6 +180,7 @@
   [data-theme="dark"] ::-webkit-scrollbar-track{background:transparent}
   [data-theme="dark"] ::-webkit-scrollbar-thumb{background:rgba(148,175,214,.26);border-radius:999px;border:2px solid transparent;background-clip:content-box}
   [data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:rgba(148,175,214,.42);background-clip:content-box}
+  @media (prefers-reduced-motion: no-preference){html.theme-anim body,html.theme-anim .wrap,html.theme-anim .panel,html.theme-anim .card,html.theme-anim .bwrap,html.theme-anim .bchip,html.theme-anim button,html.theme-anim table.lau,html.theme-anim th,html.theme-anim td{transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease !important}}
 </style>
 <script>window._covDk=function(){return document.documentElement.getAttribute("data-theme")==="dark";};window._ct=function(l,d){return window._covDk()?d:l;};(function(){try{if(localStorage.getItem("cov_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
 </head>
@@ -1448,7 +1449,11 @@ resize();
 
 <script>
 (function(){
+  var _ta=null;
   function apply(dk){
+    document.documentElement.classList.add("theme-anim");
+    clearTimeout(_ta);
+    _ta=setTimeout(function(){document.documentElement.classList.remove("theme-anim");},230);
     if(dk) document.documentElement.setAttribute("data-theme","dark");
     else document.documentElement.removeAttribute("data-theme");
     try{ if(typeof draw==="function") draw(); }catch(e){}

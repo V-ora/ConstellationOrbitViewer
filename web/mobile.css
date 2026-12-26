@@ -236,11 +236,14 @@ html, body { overscroll-behavior: none; }
   #batchBar { left: 8px; top: 38px; max-width: calc(100% - 16px); }
   #raiseBar {
     left: auto !important; right: 8px !important; top: 8px !important;
-    background: var(--hud-bg); border-radius: 10px; padding: 2px 5px;
-    border-bottom: 0;
-    box-shadow: 0 1px 6px rgba(20, 40, 80, .12);
+    height: auto !important; padding: 2px !important; gap: 2px !important;
+    background: var(--hud-bg); border: 1px solid var(--glass-border); border-radius: 10px;
+    box-shadow: 0 1px 6px rgba(20, 40, 80, .14);
   }
   #raiseBar > span { display: none; }
+  #raiseBar .rb-seg { border: 0; background: transparent; padding: 0; }
+  #raiseBar .rb-seg button { padding: 4px 8px; font-size: 11.5px; }
+  #raiseFrame { top: 0 !important; height: 100% !important; }
   #tip { display: none !important; }
 
   /* ---- 过境预报视图 ---- */

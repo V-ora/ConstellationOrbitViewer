@@ -372,6 +372,7 @@ HTML = r"""<!DOCTYPE html>
   [data-theme="dark"] .vsb .vth,[data-theme="dark"] .th{background:#162238;border-color:#5b9cff}
   [data-theme="dark"] .th:hover{background:#223454}
   [data-theme="dark"] .batchp{border-left-color:#5b9cff}
+  @media (prefers-reduced-motion: no-preference){html.theme-anim body,html.theme-anim .wrap,html.theme-anim .panel,html.theme-anim .card,html.theme-anim .bwrap,html.theme-anim .bchip,html.theme-anim button,html.theme-anim table.lau,html.theme-anim th,html.theme-anim td{transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease !important}}
   [data-theme="dark"] #tip{background:rgba(10,16,30,.96);border:1px solid rgba(148,175,214,.24);color:#eef4fc}
 
   /* 宽屏自适应居中（与主站「组网进度」1220px 统一，两侧收起时不把大图拉得过宽） */
@@ -1012,7 +1013,11 @@ resize();
 
 <script>
 (function(){
+  var _ta=null;
   function apply(dk){
+    document.documentElement.classList.add("theme-anim");
+    clearTimeout(_ta);
+    _ta=setTimeout(function(){document.documentElement.classList.remove("theme-anim");},230);
     if(dk) document.documentElement.setAttribute("data-theme","dark");
     else document.documentElement.removeAttribute("data-theme");
     try{ if(typeof draw==="function") draw(); }catch(e){}
