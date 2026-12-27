@@ -285,11 +285,24 @@ main.vraise #cv3d,main.vraise #cv2d{display:none}
 main.vraise #vlabel{display:none}
 #raiseBar{display:none;gap:8px;align-items:center;top:12px;left:var(--pad-l);right:var(--pad-r);height:42px;padding:0 10px 0 12px;background:var(--glass);border:1px solid var(--glass-border);border-radius:11px;box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto;z-index:9;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
 #raiseBar .rb-lbl{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.3px;white-space:nowrap}
-#raiseBar .rb-seg{display:flex;align-items:center;padding:2px;gap:2px}
-#raiseBar .rb-seg button{border:0;background:transparent;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:none}
-#raiseBar .rb-seg button:hover{color:var(--text);background:transparent}
-#raiseBar .rb-seg button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(24,45,73,.14)}
-[data-theme="dark"] #raiseBar .rb-seg button.on{background:rgba(91,156,255,.18);color:#93c5fd;box-shadow:none}
+#raiseBar .rb-seg{position:relative;display:flex;align-items:center;padding:2px;gap:2px}
+#raiseBar .rb-seg .rb-thumb{
+  position:absolute;left:0;top:2px;bottom:2px;width:0;border-radius:7px;
+  background:var(--panel);box-shadow:0 1px 3px rgba(24,45,73,.14),0 0 0 1px rgba(24,45,73,.05);
+  pointer-events:none;z-index:0;opacity:0;
+  transform:translate3d(0,0,0);
+  transition:transform .26s cubic-bezier(.22,.61,.36,1),width .26s cubic-bezier(.22,.61,.36,1),opacity .18s ease,background-color .18s ease,box-shadow .18s ease;
+  will-change:transform,width;
+}
+[data-theme="dark"] #raiseBar .rb-seg .rb-thumb{
+  background:rgba(91,156,255,.22);
+  box-shadow:inset 0 0 0 1px rgba(147,197,253,.26),0 1px 4px rgba(0,0,0,.28);
+}
+@media (prefers-reduced-motion: reduce){#raiseBar .rb-seg .rb-thumb{transition:none}}
+#raiseBar .rb-seg button{position:relative;z-index:1;border:0;background:transparent !important;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:none !important;transition:color .2s ease}
+#raiseBar .rb-seg button:hover{color:var(--text)}
+#raiseBar .rb-seg button.on{color:var(--accent)}
+[data-theme="dark"] #raiseBar .rb-seg button.on{color:#93c5fd}
 #raiseFrame{position:absolute;top:62px;left:var(--side-l);right:var(--side-r);width:calc(100% - var(--side-l) - var(--side-r));height:calc(100% - 62px);border:0;display:none;background:var(--bg);transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1),width .24s cubic-bezier(.22,.61,.36,1)}
   #raiseBar .grow{flex:1}
 main.vraise #hud{display:none}
@@ -544,6 +557,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <span class="rb-lbl">轨道爬升图</span>
       <span class="grow"></span>
       <div class="seg rb-seg" role="group" aria-label="爬升图星座切换">
+        <i class="rb-thumb" aria-hidden="true"></i>
         <button class="on" data-r="qianfan">千帆</button>
         <button data-r="gw">星网</button>
         <button data-r="sel" id="raiseSelBtn" style="display:none">选中星</button>
@@ -2536,6 +2550,33 @@ const RAISE_SRC = {
   gw: "web/raise/国网低轨卫星轨道爬升交互大图.html",
 };
 
+// 同步右上角「千帆 | 星网 | 选中星」滑动高亮胶囊的位置与宽度
+function syncRaiseThumb(instant) {
+  const seg = $("#raiseBar .rb-seg");
+  if (!seg) return;
+  const thumb = seg.querySelector(".rb-thumb");
+  if (!thumb) return;
+  const on = seg.querySelector("button[data-r].on");
+  if (!on || on.offsetParent === null || on.offsetWidth === 0) {
+    thumb.style.opacity = "0";
+    return;
+  }
+  const apply = () => {
+    thumb.style.width = on.offsetWidth + "px";
+    thumb.style.transform = "translate3d(" + on.offsetLeft + "px,0,0)";
+    thumb.style.opacity = "1";
+  };
+  if (instant) {
+    const prev = thumb.style.transition;
+    thumb.style.transition = "none";
+    apply();
+    void thumb.offsetWidth;
+    thumb.style.transition = prev || "";
+  } else {
+    apply();
+  }
+}
+
 // 从「单星爬升图」退回「发射任务表 + 总览大图」（2026-12-21 用户要求）
 function exitRaiseSel() {
   S._raiseSelNorad = null;
@@ -2547,6 +2588,7 @@ function exitRaiseSel() {
   for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) {
     x.classList.toggle("on", x.dataset.r === g);
   }
+  syncRaiseThumb();
   $("#raiseFrame").src = RAISE_SRC[g] || RAISE_SRC.qianfan;
 }
 
@@ -2569,6 +2611,7 @@ function loadRaiseSel() {
       $("#raiseFrame").src.indexOf("sat.html") >= 0) return;
   S._raiseSelNorad = String(s.norad);
   for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) x.classList.toggle("on", x === btn);
+  syncRaiseThumb();
   $("#raiseFrame").src = url;
 }
 
@@ -2585,6 +2628,7 @@ function loadRaiseBatch() {
   S._raiseBatchKey = url;
   S._raiseSelNorad = null;
   for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) x.classList.toggle("on", false);
+  syncRaiseThumb();
   $("#raiseFrame").src = url;
   return true;
 }
@@ -2595,6 +2639,7 @@ function updateRaiseForSel() {
     btn.style.display = "none";
     S._raiseSelNorad = null;
     const rb = $("#raiseBackBtn"); if (rb) rb.style.display = "none";   // 取消选中 → 也收起「← 返回」
+    syncRaiseThumb();
     return;
   }
   if (S.view === "raise") loadRaiseSel();
@@ -3282,6 +3327,7 @@ function bindUI() {
         // 换选了别的星就会刷新 —— 修复：以前 src 非空就不再加载，换选星后图表停留在上一颗（2026-09-30 自检发现）
         else if (!$("#raiseFrame").getAttribute("src")) $("#raiseFrame").src = RAISE_SRC.qianfan;
       }
+      requestAnimationFrame(() => syncRaiseThumb(true));
     }
     fitCanvas();
     if (v === "2d") CTX2D = null;
@@ -3348,10 +3394,12 @@ function bindUI() {
     const b = e.target.closest("button[data-r]"); if (!b) return;
     if (b.dataset.r === "sel") { loadRaiseSel(); return; }
     for (const x of $("#raiseBar").querySelectorAll("button[data-r]")) x.classList.toggle("on", x === b);
+    syncRaiseThumb();
     const _back = $("#raiseBackBtn");
   if (_back) _back.style.display = "none";
   $("#raiseFrame").src = RAISE_SRC[b.dataset.r] || RAISE_SRC.qianfan;
   });
+  window.addEventListener("resize", () => { if (S.view === "raise") syncRaiseThumb(true); });
 
   // 过境预报：观测点输入 / 定位 / 地图选点 / 配置 / 计算
   $("#pvApply").addEventListener("click", () => applyObserver(true));
