@@ -83,7 +83,8 @@
 .ov-srow .nm{flex:1;color:var(--muted)}
 .ov-srow .cnt{font-weight:650;color:var(--text)}
 .ov-srow .pct{width:38px;text-align:right;font-size:10px;color:var(--muted2)}
-.ov-batch{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11px;transition:border-color .15s,background .15s}
+.ov-batch{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11px;transition:border-color .15s,background .15s}
+.ov-batch .dot{width:7px;height:7px;box-shadow:none;flex:none}
 .ov-batch:hover{border-color:var(--accent);background:var(--accent-soft)}
 .ov-batch .ob-m{flex:1;min-width:0}
 .ov-batch .ob-t{font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2380,6 +2381,7 @@ function renderRightOverview(box) {
         stObj.latest = {
           group: s.group, batch: bk, date: dt,
           idx: m.batch_index || 0,
+          shell: sk,
           name: m.group || m.mission || bk,
           rocket: m.rocket || "",
           size: m.batch_size || 0,
@@ -2426,7 +2428,9 @@ function renderRightOverview(box) {
       h += "</div>";
     }
     if (b) {
+      const bCol = b.shell === "89" ? "#22c55e" : (b.shell === "50" ? "#ef4444" : "#257ddd");
       h += "<button type='button' class='ov-batch' data-obg='" + esc(b.group) + "' data-obb='" + esc(b.batch) + "' title='点击聚焦该批次并查看爬升图'>" +
+        "<span class='dot' style='background:" + bCol + "'></span>" +
         "<span class='ob-m'><div class='ob-t'>最新 · " + esc(b.name) + "</div>" +
         "<div class='ob-s'>" + esc(b.date) + (b.rocket ? " · " + esc(b.rocket) : "") + "</div></span>" +
         "<span class='ob-n'>" + (b.size || b.count) + " 颗 ›</span></button>";
