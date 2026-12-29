@@ -231,7 +231,9 @@
   .batchp .bphead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
   .batchp .bphead h2{margin:0}
   .batchp .bphead .sp{font-size:12.5px;color:#6b7a94}
-  .batchp #bpClose{margin-left:auto;flex:none}
+  .batchp .bpbtns{margin-left:auto;display:inline-flex;gap:8px;flex:none;align-items:center}
+  .batchp #bpExport{border-color:#2f5597;color:#2f5597;font-weight:600}
+  [data-theme="dark"] .batchp #bpExport{border-color:#5b9cff;color:#93c5fd}
   .blegend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
   .bchip{background:#fff;border:1px solid #d8e0ea;border-radius:14px;padding:3px 11px;font-size:11.5px;
          color:#33415c;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:6px}
@@ -263,7 +265,7 @@
   <div class="bphead">
     <h2 id="bpTitle">组次爬升图</h2>
     <span class="sp" id="bpSub"></span>
-    <button id="bpClose" type="button">收起</button>
+    <span class="bpbtns"><button id="bpExport" type="button" title="导出高清 PNG（含标题、图例与当前缩放视角）">导出 PNG</button><button id="bpClose" type="button">收起</button></span>
   </div>
   <div class="blegend" id="bpLegend"></div>
   <div id="bpEmpty" style="display:none"></div>
@@ -297,7 +299,7 @@
   // 每颗星一个颜色，尽量拉开（与查看器「组次页」batch.html 同一套色板）
   var BPP = ['#e8890c', '#2f7ddd', '#22c55e', '#ef4444', '#9333ea', '#0891b2',
              '#d97706', '#db2777', '#65a30d', '#4f46e5', '#0d9488', '#b45309'];
-  var BP = { key: null, series: [], hoverT: null, hoverS: null, geom: null,
+  var BP = { key: null, lastX: null, series: [], hoverT: null, hoverS: null, geom: null,
              ya: 0, yb: 0, yslim: null,
              tmin: 0, tmax: 0, slim: null };
 
@@ -671,7 +673,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#lauts tbody tr.rowcur'),
                                  function (t) { t.classList.remove('rowcur'); });
     if (tr) tr.classList.add('rowcur');
-    BP.key = key; BP.hoverT = null; BP.hoverS = null; BP.slim = null;
+    BP.key = key; BP.lastX = x; BP.hoverT = null; BP.hoverS = null; BP.slim = null;
     BP.yslim = null;
     BP.series = list.map(function (s, i) {
       // 2026-12-21：把大图提示框要用的字段一并带上（原来是只有 name/norad/pts/target/st）
@@ -688,6 +690,8 @@
       (x.site ? ' · ' + (x.site_s || x.site) : '');
     bpEl.style.display = '';
 
+    var _expBtn = document.getElementById('bpExport');
+    if (_expBtn) _expBtn.style.display = list.length ? '' : 'none';
     if (!list.length) {
       bpWrap.style.display = 'none';
       bpEmpty.style.display = '';
@@ -715,6 +719,181 @@
   }
 
   document.getElementById('bpClose').onclick = bpHide;
+
+  function bpExportPng() {
+    var vis = BP.series.filter(function (s) { return s.visible && s.pts && s.pts.length; });
+    if (!vis.length || bpWrap.style.display === 'none') return;
+    // 确保无悬停残影且按当前窗口重绘
+    var prevHT = BP.hoverT, prevHS = BP.hoverS;
+    BP.hoverT = null; BP.hoverS = null;
+    bpDraw();
+    var srcW = bpCv.clientWidth || 1000;
+    var srcH = bpCv.clientHeight || 420;
+    var dk = (typeof window._covDk === 'function') ? window._covDk() : false;
+    var padX = 28, padTop = 22, padBot = 20;
+    var W = Math.max(960, srcW + padX * 2);
+    var plotW = W - padX * 2;
+    var plotH = Math.round(srcH * (plotW / srcW));
+    var scale = 2;
+
+    // 预排版图例（按可见卫星 + 目标轨道）
+    var items = vis.map(function (s) { return { label: s.name, color: s.color, dash: false }; });
+    var tgs = [];
+    BP.series.forEach(function (s) {
+      if (!s.target) return;
+      var k = s.target.toFixed(0);
+      if (tgs.indexOf(k) < 0) tgs.push(k);
+    });
+    if (tgs.length) items.push({ label: '工作轨道 ' + tgs.join(' / ') + ' km', color: '#2fa06a', dash: true });
+
+    var probe = document.createElement('canvas').getContext('2d');
+    var legFont = '12px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    probe.font = legFont;
+    var legRows = [];
+    var curRow = [], curX = 0, gapX = 10, gapY = 8, chipH = 22;
+    items.forEach(function (it) {
+      var cw = Math.ceil(probe.measureText(it.label).width) + 30;
+      if (curRow.length && curX + cw > plotW) {
+        legRows.push(curRow);
+        curRow = [];
+        curX = 0;
+      }
+      curRow.push({ it: it, x: curX, w: cw });
+      curX += cw + gapX;
+    });
+    if (curRow.length) legRows.push(curRow);
+    var titleH = 26, subH = 20, gapAfterSub = 12;
+    var legH = legRows.length ? (legRows.length * chipH + (legRows.length - 1) * gapY + 14) : 6;
+    var footH = 26;
+    var H = padTop + titleH + subH + gapAfterSub + legH + plotH + 12 + footH + padBot;
+
+    var out = document.createElement('canvas');
+    out.width = W * scale;
+    out.height = H * scale;
+    var c = out.getContext('2d');
+    c.scale(scale, scale);
+
+    // 背景与左侧强调条
+    var bg = dk ? '#10192b' : '#ffffff';
+    var bd = dk ? 'rgba(148,175,214,0.22)' : '#e2e8f2';
+    var fg = dk ? '#e6eef8' : '#1b2430';
+    var mu = dk ? '#9ab0cc' : '#6b7a94';
+    var chipBg = dk ? '#162238' : '#f8fafc';
+    var chipBd = dk ? 'rgba(148,175,214,0.26)' : '#d8e0ea';
+    var accent = dk ? '#5b9cff' : '#2f5597';
+
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = bd;
+    c.lineWidth = 1;
+    c.strokeRect(0.5, 0.5, W - 1, H - 1);
+    c.fillStyle = accent;
+    c.fillRect(0, 0, 5, H);
+
+    // 标题与副标题
+    var titleTxt = (document.getElementById('bpTitle').textContent || '组次爬升图').trim();
+    var subTxt = (document.getElementById('bpSub').textContent || '').trim();
+    c.fillStyle = fg;
+    c.font = '700 18px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    c.textBaseline = 'top';
+    c.textAlign = 'left';
+    c.fillText(titleTxt, padX, padTop);
+
+    c.fillStyle = mu;
+    c.font = '12.5px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    c.fillText(subTxt, padX, padTop + titleH, plotW);
+
+    // 图例胶囊
+    var ly = padTop + titleH + subH + gapAfterSub;
+    c.font = legFont;
+    c.textBaseline = 'middle';
+    legRows.forEach(function (row, ri) {
+      var ry = ly + ri * (chipH + gapY);
+      row.forEach(function (cell) {
+        var rx = padX + cell.x, rw = cell.w, r = 11;
+        c.beginPath();
+        c.moveTo(rx + r, ry);
+        c.arcTo(rx + rw, ry, rx + rw, ry + chipH, r);
+        c.arcTo(rx + rw, ry + chipH, rx, ry + chipH, r);
+        c.arcTo(rx, ry + chipH, rx, ry, r);
+        c.arcTo(rx, ry, rx + rw, ry, r);
+        c.closePath();
+        c.fillStyle = chipBg;
+        c.fill();
+        c.save();
+        if (cell.it.dash) c.setLineDash([3, 3]);
+        c.strokeStyle = chipBd;
+        c.lineWidth = 1;
+        c.stroke();
+        c.restore();
+
+        c.beginPath();
+        c.arc(rx + 12, ry + chipH / 2, 4, 0, Math.PI * 2);
+        c.fillStyle = cell.it.color;
+        c.fill();
+
+        c.fillStyle = dk ? '#cfe0f5' : '#33415c';
+        c.fillText(cell.it.label, rx + 21, ry + chipH / 2 + 0.5);
+      });
+    });
+
+    // 绘制爬升曲线主画布（完整保留当前缩放窗口）
+    var py = ly + legH;
+    c.save();
+    c.strokeStyle = dk ? 'rgba(148,175,214,0.16)' : '#eef2f8';
+    c.lineWidth = 1;
+    c.strokeRect(padX - 0.5, py - 0.5, plotW + 1, plotH + 1);
+    c.drawImage(bpCv, padX, py, plotW, plotH);
+    c.restore();
+
+    // 页脚署名与导出时间
+    var now = new Date();
+    var ts = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
+             String(now.getDate()).padStart(2, '0') + ' ' +
+             String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    c.fillStyle = mu;
+    c.font = '11px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    c.fillText('数据源：CelesTrak / NORAD 通用摄动(GP)历史轨道数据 · 纵轴为平均轨道高度（半长轴 − 6378.137 km）', padX, py + plotH + 12 + footH / 2);
+    c.textAlign = 'right';
+    c.fillText('星座轨道实时查看器 · 导出时间 ' + ts, W - padX, py + plotH + 12 + footH / 2);
+
+    // 还原悬停态
+    BP.hoverT = prevHT; BP.hoverS = prevHS;
+
+    var grp = (BP.lastX && BP.lastX.grp ? String(BP.lastX.grp) : '组次').replace(/[\\/:*?"<>|\s]+/g, '');
+    var cs = (BP.lastX && BP.lastX.cospar ? String(BP.lastX.cospar) : '').replace(/[\\/:*?"<>|\s]+/g, '');
+    var fname = grp + '_轨道爬升图' + (cs && cs !== '—' ? '_' + cs : '') + '.png';
+
+    var btn = document.getElementById('bpExport');
+    var done = function () {
+      if (!btn) return;
+      var old = btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = old;
+      btn.textContent = '已导出 ✓';
+      clearTimeout(btn._doneTimer);
+      btn._doneTimer = setTimeout(function () { btn.textContent = old; }, 1300);
+    };
+    if (out.toBlob) {
+      out.toBlob(function (blob) {
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        done();
+      }, 'image/png');
+    } else {
+      var a = document.createElement('a');
+      a.href = out.toDataURL('image/png'); a.download = fname;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      done();
+    }
+  }
+  var _bpExpEl = document.getElementById('bpExport');
+  if (_bpExpEl) _bpExpEl.onclick = bpExportPng;
 
   bpCv.addEventListener('mousemove', function (e) {
     var g = BP.geom; if (!g) return;
