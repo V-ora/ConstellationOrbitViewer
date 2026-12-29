@@ -254,7 +254,7 @@ node _chk_pages.mjs http://127.0.0.1:8891/orbit-viewer/ 9380
 
 想看这个产品从 `2026-09-30` 的单页静态爬升图，一路演进到桌面双源版与 `v3` 双主题悬浮界面的完整历程，请查看：
 
-- **[CHANGELOG.md · 产品迭代路线（2026-09 ～ 2026-12）](CHANGELOG.md)** —— 按时间线梳理全部 12 个演进阶段，含各历史归档 Release 直达链接（`archive-2026.09.30` ～ `archive-2026.12.09`）与 `2026-10-21` 老版本全套界面预览截图。
+- **[CHANGELOG.md · 产品迭代路线（2026-09 ～ 2026-12）](CHANGELOG.md)** —— 按时间线梳理全部 14 个演进阶段（从 `2026-09-27` 第 1 天初代千帆爬升大图到最新版），含各历史归档 Release 直达链接（`archive-2026.09.27` ～ `archive-2026.12.09`）与 `2026-10-21` 老版本全套界面预览截图。
 - **[GitHub Releases](https://github.com/V-ora/ConstellationOrbitViewer/releases)** —— 所有历史 `.exe` 归档与最新桌面版下载（`archive-*` 标签仅为历史存档，日常使用请选择 `Latest`）。
 
 ---
