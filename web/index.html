@@ -386,10 +386,15 @@ main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
     padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text)}
   #progView .pg-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   #progView .pg-block{margin:0 0 16px}
-  #progView .pg-head{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:13.5px}
+  #progView .pg-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 3px}
+  #progView .pg-title-row h2{margin:0}
+  #progView .pg-head{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:13.5px;flex-wrap:wrap}
   #progView .pg-head .pg-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
   #progView .pg-head .pg-kpi{color:var(--muted);font-size:12.5px;margin-left:2px}
   #progView .pg-head .pg-kpi b{color:var(--text);font-size:14px}
+  #progView .pg-exp{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--accent);border-radius:7px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1.5;flex:none;transition:border-color .15s,background .15s}
+  #progView .pg-exp:hover{border-color:var(--accent);background:var(--accent-soft)}
+  #progView .pg-exp.top{margin-left:0}
 #passView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
 #passView.on{display:block}
 #passView .pv-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}   /* 与「组网进度 / 轨道爬升图」统一 1220px 居中自适应（两侧收起时不过度拉伸；行内容已简化，两栏各 ~557px 充足） */
@@ -573,13 +578,17 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
     <div id="obs3d"><div class="pin"></div><div class="lb" id="obs3dLb">观测点</div></div>
     <section id="progView" aria-label="组网进度">
       <div class="pg-wrap">
-        <h2>📈 组网进度</h2>
+        <div class="pg-title-row">
+          <h2>📈 组网进度</h2>
+          <button type="button" class="pg-exp top" id="pgExpAll" title="将千帆与中国星网组网进度合并导出为一张高清 PNG">导出合图 PNG</button>
+        </div>
         <p class="pg-sub">按<b>发射日期</b>累计当前仍在编的卫星数（阶梯线，只升不降；已再入的整颗不计入）。</p>
         <!-- 2026-12-21 用户要求：千帆与星网各画一张，纵轴独立（叠在一张图上会被数量大的那条压扁） -->
         <div class="pg-block">
           <div class="pg-head">
             <span class="pg-dot" style="background:#22c55e"></span><b>千帆星座</b>
             <span class="pg-kpi" id="pgKpiQf"></span>
+            <button type="button" class="pg-exp" id="pgExpQf" title="导出千帆星座组网进度高清 PNG">导出 PNG</button>
           </div>
           <div class="pg-box"><canvas id="pgCvQf"></canvas></div>
         </div>
@@ -588,6 +597,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
           <div class="pg-head">
             <span class="pg-dot" style="background:#ef4444"></span><span class="pg-dot" style="background:#2563eb;margin-left:3px"></span><b>中国星网</b>
             <span class="pg-kpi" id="pgKpiGw"></span>
+            <button type="button" class="pg-exp" id="pgExpGw" title="导出中国星网组网进度高清 PNG">导出 PNG</button>
           </div>
           <div class="pg-box"><canvas id="pgCvGw"></canvas></div>
         </div>
@@ -3304,6 +3314,167 @@ function pgDraw() {
 function pgRender() {
   pgBuild();
 }
+
+function pgFlashDone(btn) {
+  if (!btn) return;
+  const old = btn.dataset.origLabel || btn.textContent;
+  btn.dataset.origLabel = old;
+  btn.textContent = '已导出 ✓';
+  clearTimeout(btn._doneTimer);
+  btn._doneTimer = setTimeout(() => { btn.textContent = old; }, 1300);
+}
+
+function pgSaveCanvas(canvas, fname, btn) {
+  if (canvas.toBlob) {
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      pgFlashDone(btn);
+    }, 'image/png');
+  } else {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png'); a.download = fname;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    pgFlashDone(btn);
+  }
+}
+
+function pgExportPng(which, btn) {
+  pgDraw();
+  const configs = {
+    qianfan: { cvId: 'pgCvQf', data: PG.data && PG.data.qianfan, title: '千帆星座', dots: ['#22c55e'], accent: '#22c55e' },
+    gw: { cvId: 'pgCvGw', data: PG.data && PG.data.gw, title: '中国星网', dots: ['#ef4444', '#2563eb'], accent: '#2f7de1' },
+  };
+  const list = which === 'all' ? [configs.qianfan, configs.gw] : [configs[which]];
+  const valid = list.filter(x => {
+    const cv = x && document.getElementById(x.cvId);
+    return cv && cv.clientWidth > 0 && cv.clientHeight > 0 && x.data && x.data.rows && x.data.rows.length;
+  });
+  if (!valid.length) return;
+
+  const dk = isDark();
+  const scale = 2;
+  const padX = 28, padTop = 22, padBot = 18;
+  const firstCv = document.getElementById(valid[0].cvId);
+  const srcW = firstCv.clientWidth || 1000;
+  const W = Math.max(960, srcW + padX * 2);
+  const plotW = W - padX * 2;
+  const titleH = 28, subH = 20, gapAfterHead = 16;
+  const blkHeadH = 24, blkGap = 20, footH = 26;
+
+  const panels = valid.map(x => {
+    const cv = document.getElementById(x.cvId);
+    const pw = cv.clientWidth || srcW;
+    const ph = cv.clientHeight || 360;
+    const drawH = Math.round(ph * (plotW / pw));
+    return { cfg: x, cv, drawH };
+  });
+
+  const blocksH = panels.reduce((acc, p, idx) => acc + blkHeadH + 8 + p.drawH + (idx ? blkGap : 0), 0);
+  const H = padTop + titleH + subH + gapAfterHead + blocksH + 14 + footH + padBot;
+
+  const out = document.createElement('canvas');
+  out.width = W * scale;
+  out.height = H * scale;
+  const c = out.getContext('2d');
+  c.scale(scale, scale);
+
+  const bg = dk ? '#10192b' : '#ffffff';
+  const boxBg = dk ? '#162238' : '#f7f9fc';
+  const bd = dk ? 'rgba(148,175,214,0.22)' : '#dfe6ef';
+  const fg = dk ? '#e6eef8' : '#1c2733';
+  const mu = dk ? '#9ab0cc' : '#6b7c90';
+  const accent = valid.length === 1 ? valid[0].accent : (dk ? '#5b9cff' : '#2f6fed');
+
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = bd;
+  c.lineWidth = 1;
+  c.strokeRect(0.5, 0.5, W - 1, H - 1);
+  c.fillStyle = accent;
+  c.fillRect(0, 0, 5, H);
+
+  const mainTitle = valid.length === 1 ? (valid[0].title + ' · 组网进度') : '千帆 / 中国星网 · 组网进度对比';
+  c.fillStyle = fg;
+  c.font = '700 18px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+  c.textBaseline = 'top';
+  c.textAlign = 'left';
+  c.fillText(mainTitle, padX, padTop);
+
+  c.fillStyle = mu;
+  c.font = '12.5px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+  c.fillText('按发射日期累计当前仍在编的卫星数（阶梯线，只升不降；已再入的整颗不计入）', padX, padTop + titleH, plotW);
+
+  let y = padTop + titleH + subH + gapAfterHead;
+  panels.forEach(p => {
+    let hx = padX;
+    p.cfg.dots.forEach(col => {
+      c.beginPath();
+      c.arc(hx + 5, y + blkHeadH / 2, 4.5, 0, Math.PI * 2);
+      c.fillStyle = col;
+      c.fill();
+      hx += 13;
+    });
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    c.fillStyle = fg;
+    c.font = '700 14px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    c.fillText(p.cfg.title, hx + 2, y + blkHeadH / 2);
+    const tw = c.measureText(p.cfg.title).width;
+    c.fillStyle = mu;
+    c.font = '600 12.5px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    c.fillText(p.cfg.data.total + ' 颗 · ' + p.cfg.data.launches + ' 次发射', hx + tw + 12, y + blkHeadH / 2);
+
+    const by = y + blkHeadH + 8;
+    const r = 10;
+    c.beginPath();
+    c.moveTo(padX + r, by);
+    c.arcTo(padX + plotW, by, padX + plotW, by + p.drawH, r);
+    c.arcTo(padX + plotW, by + p.drawH, padX, by + p.drawH, r);
+    c.arcTo(padX, by + p.drawH, padX, by, r);
+    c.arcTo(padX, by, padX + plotW, by, r);
+    c.closePath();
+    c.fillStyle = boxBg;
+    c.fill();
+    c.strokeStyle = bd;
+    c.lineWidth = 1;
+    c.stroke();
+    c.drawImage(p.cv, padX, by, plotW, p.drawH);
+
+    y = by + p.drawH + blkGap;
+  });
+
+  const now = new Date();
+  const ts = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
+             String(now.getDate()).padStart(2, '0') + ' ' +
+             String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const fy = H - padBot - footH / 2;
+  c.fillStyle = mu;
+  c.font = '11px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.fillText('数据源：CelesTrak / NORAD 通用摄动(GP)轨道编目 · 卫星百科发射表', padX, fy);
+  c.textAlign = 'right';
+  c.fillText('星座轨道实时查看器 · 导出时间 ' + ts, W - padX, fy);
+
+  const fname = which === 'all'
+    ? '千帆与星网_组网进度合图.png'
+    : (valid[0].title + '_组网进度.png');
+  pgSaveCanvas(out, fname, btn);
+}
+
+(function () {
+  const b1 = document.getElementById('pgExpQf');
+  const b2 = document.getElementById('pgExpGw');
+  const b3 = document.getElementById('pgExpAll');
+  if (b1) b1.addEventListener('click', () => pgExportPng('qianfan', b1));
+  if (b2) b2.addEventListener('click', () => pgExportPng('gw', b2));
+  if (b3) b3.addEventListener('click', () => pgExportPng('all', b3));
+})();
 
 function bindUI() {
   // 视图切换
