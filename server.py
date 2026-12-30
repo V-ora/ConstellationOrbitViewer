@@ -624,16 +624,20 @@ def static_target(base, rel):
 #     （曾经的「不含过境预报」变体已下线，不再有换错变体页的风险）。
 WEB_LIVE = os.path.join(APP_DIR, "web_live")
 WEB_LIVE_RAISE = os.path.join(WEB_LIVE, "raise")
+CACHE_WEB_LIVE_RAISE = os.path.join(CACHE_DIR, "web_live", "raise")
 
 
 def live_raise_target(rel):
-    """rel 以 `raise/` 开头且 web_live\\raise\\ 里有对应文件 → 返回磁盘路径，否则 None。"""
+    """rel 以 `raise/` 开头时，优先读 exe 同目录 web_live\\raise\\（开发覆盖），
+    其次读 %LOCALAPPDATA%\\...\\web_live\\raise\\（auto-data 在线同步），否则回落包内。"""
     rel = (rel or "").replace("\\", "/")
     if not rel.startswith("raise/"):
         return None
-    p = static_target(WEB_LIVE_RAISE, rel[len("raise/"):])
-    if p and os.path.isfile(p):
-        return p
+    sub = rel[len("raise/"):]
+    for base in (WEB_LIVE_RAISE, CACHE_WEB_LIVE_RAISE):
+        p = static_target(base, sub)
+        if p and os.path.isfile(p):
+            return p
     return None
 
 
@@ -2434,10 +2438,11 @@ def wiki_launch_sync(net=None, force=False):
 LAUNCH_FALLBACK_DEFAULT = True
 LAUNCH_FALLBACK_URLS = (
     # raw.githubusercontent 在国内常连不上，jsDelivr / github.com 往往能通，所以排成一串依次试
-    "https://raw.githubusercontent.com/v-ora/ConstellationOrbitViewer/main/cache/launches_auto.json",
-    "https://cdn.jsdelivr.net/gh/v-ora/ConstellationOrbitViewer@main/cache/launches_auto.json",
-    "https://fastly.jsdelivr.net/gh/v-ora/ConstellationOrbitViewer@main/cache/launches_auto.json",
-    "https://github.com/v-ora/ConstellationOrbitViewer/raw/main/cache/launches_auto.json",
+    # 指向每日自动更新的 auto-data 分支（main 只留代码，不再每日刷新 cache/launches_auto.json）
+    "https://raw.githubusercontent.com/V-ora/ConstellationOrbitViewer/auto-data/cache/launches_auto.json",
+    "https://cdn.jsdelivr.net/gh/V-ora/ConstellationOrbitViewer@auto-data/cache/launches_auto.json",
+    "https://fastly.jsdelivr.net/gh/V-ora/ConstellationOrbitViewer@auto-data/cache/launches_auto.json",
+    "https://github.com/V-ora/ConstellationOrbitViewer/raw/auto-data/cache/launches_auto.json",
 )
 LAUNCH_FALLBACK_TTL = 24 * 3600         # 最多 24 小时拉一次（2026-12-25 用户：6 → 24 小时）
 LAUNCH_FALLBACK_BACKOFF = 30 * 60       # 失败后 30 分钟起再试
@@ -2695,35 +2700,144 @@ _DELIV_TTL = 24 * 3600     # 大图重生成间隔（启动时另有一次即时
 DELIV_STATE = {"ok": False, "why": "尚未探测", "script": ""}
 
 
+REMOTE_RAISE_FILES = (
+    "千帆星座轨道爬升交互大图.html",
+    "国网低轨卫星轨道爬升交互大图.html",
+)
+REMOTE_RAISE_BASES = (
+    "https://raw.githubusercontent.com/V-ora/ConstellationOrbitViewer/auto-data/web/raise/",
+    "https://cdn.jsdelivr.net/gh/V-ora/ConstellationOrbitViewer@auto-data/web/raise/",
+    "https://fastly.jsdelivr.net/gh/V-ora/ConstellationOrbitViewer@auto-data/web/raise/",
+    "https://github.com/V-ora/ConstellationOrbitViewer/raw/auto-data/web/raise/",
+)
+REMOTE_RAISE_CFG = os.path.join(CACHE_DIR, "remote_raise_sync.json")
+REMOTE_RAISE_TTL = 6 * 3600
+REMOTE_RAISE_TIMEOUT = 25
+_remote_raise_lock = threading.Lock()
+
+
+def remote_raise_enabled():
+    env = (os.environ.get("COV_REMOTE_RAISE") or "").strip().lower()
+    if env in ("0", "false", "no", "off"):
+        return False
+    if env in ("1", "true", "yes", "on"):
+        return True
+    cfg = read_json(REMOTE_RAISE_CFG) or {}
+    if isinstance(cfg, dict) and "enabled" in cfg:
+        return bool(cfg.get("enabled"))
+    return True
+
+
+def sync_remote_raise_charts(force=False):
+    """独立桌面版无 refresh_deliverables.py 时，从 auto-data 分支后台拉取最新两张爬升大图，
+    写入 CACHE_WEB_LIVE_RAISE（不污染 exe 目录，且只读目录也能用）。"""
+    import hashlib
+    if not remote_raise_enabled():
+        return 0
+    with _remote_raise_lock:
+        cfg = read_json(REMOTE_RAISE_CFG) or {}
+        now = time.time()
+        all_present = all(os.path.isfile(os.path.join(CACHE_WEB_LIVE_RAISE, nm)) for nm in REMOTE_RAISE_FILES)
+        if not force and all_present and (now - float(cfg.get("last_ok_ts") or 0) < REMOTE_RAISE_TTL):
+            return 0
+        try:
+            os.makedirs(CACHE_WEB_LIVE_RAISE, exist_ok=True)
+        except Exception as e:
+            log("爬升大图在线同步：创建缓存目录失败 %s" % e)
+            return 0
+        try:
+            net = resolve_network() or {}
+        except Exception:
+            net = {}
+        proxy = net.get("proxy")
+        updated = 0
+        failed = 0
+        hashes = dict(cfg.get("sha256") or {})
+        for nm in REMOTE_RAISE_FILES:
+            quoted = urllib.parse.quote(nm)
+            raw = None
+            used = ""
+            for base in REMOTE_RAISE_BASES:
+                url = base + quoted
+                try:
+                    buf = http_get(url, proxy=proxy, timeout=REMOTE_RAISE_TIMEOUT, retries=1)
+                    if (buf and len(buf) >= 200000
+                            and b"</html>" in buf[-2048:].lower()
+                            and b"pages_shim.js" not in buf[:4096]):
+                        raw = buf
+                        used = url
+                        break
+                except Exception:
+                    continue
+            if raw is None:
+                failed += 1
+                log("爬升大图在线同步：%s 暂未取到（保持现有版本）" % nm)
+                continue
+            dst = os.path.join(CACHE_WEB_LIVE_RAISE, nm)
+            h = hashlib.sha256(raw).hexdigest()
+            if os.path.isfile(dst) and hashes.get(nm) == h:
+                continue
+            tmp = dst + ".tmp"
+            try:
+                with open(tmp, "wb") as f:
+                    f.write(raw)
+                os.replace(tmp, dst)
+                hashes[nm] = h
+                updated += 1
+                log("爬升大图在线同步：已更新 %s（%.2f MB，来源 %s）"
+                    % (nm, len(raw) / 1048576.0, used.split("/")[2]))
+            except Exception as e:
+                failed += 1
+                try:
+                    if os.path.exists(tmp):
+                        os.remove(tmp)
+                except Exception:
+                    pass
+                log("爬升大图在线同步：写入 %s 失败 %s" % (nm, e))
+        cfg["sha256"] = hashes
+        cfg["last_attempt_ts"] = now
+        cfg["last_attempt_at"] = iso_local(now_local())
+        if failed == 0:
+            cfg["last_ok_ts"] = now
+            cfg["last_ok_at"] = iso_local(now_local())
+        write_json(REMOTE_RAISE_CFG, cfg)
+        return updated
+
+
 def deliv_probe():
-    """这台机器上「大图自动更新」到底能不能跑。返回 (state, 一次性日志文案)。"""
+    """这台机器上「大图自动更新」到底能不能跑。返回 state。"""
     global DELIV_STATE
     cfg = read_json(DELIV_CONFIG) or {}
     script = (cfg.get("script") or "").strip()
-    if not cfg.get("enabled", True):
-        DELIV_STATE = {"ok": False, "script": script,
+    if script and os.path.exists(script) and cfg.get("enabled", True):
+        DELIV_STATE = {"ok": True, "script": script, "mode": "local", "why": ""}
+    elif remote_raise_enabled():
+        rcfg = read_json(REMOTE_RAISE_CFG) or {}
+        last = rcfg.get("last_ok_at") or ""
+        DELIV_STATE = {"ok": True, "script": "", "mode": "remote",
+                       "why": "在线同步已启用（auto-data" + ("，上次 %s" % last if last else "") + "）"}
+    elif not cfg.get("enabled", True):
+        DELIV_STATE = {"ok": False, "script": script, "mode": "off",
                        "why": "已被手动关闭（删掉 cache\\deliverables_refresh.json 即恢复）"}
-    elif not script:
-        DELIV_STATE = {"ok": False, "script": "",
-                       "why": "尚未配置脚本：跑一次 refresh_deliverables.py 会写入配置"}
-    elif not os.path.exists(script):
-        DELIV_STATE = {"ok": False, "script": script,
-                       "why": "找不到 refresh_deliverables.py（独立 exe 未附带脚本），大图不会自动更新"}
     else:
-        DELIV_STATE = {"ok": True, "script": script, "why": ""}
+        DELIV_STATE = {"ok": False, "script": script, "mode": "off",
+                       "why": "在线同步已关闭（COV_REMOTE_RAISE=0）"}
     return DELIV_STATE
 
 
 def _deliv_run_once(force=False):
-    """到点就跑一次 refresh_deliverables.py。未配置/脚本不存在 → 跳过（原因记进 DELIV_STATE）。"""
-    if not deliv_probe()["ok"]:
+    """本地有 refresh_deliverables.py 就跑本地脚本；否则自动走 auto-data 在线同步两张爬升大图。"""
+    ds = deliv_probe()
+    if not ds["ok"]:
         return 0
+    if ds.get("mode") == "remote":
+        return sync_remote_raise_charts(force=force)
     cfg = read_json(DELIV_CONFIG) or {}
     if not cfg.get("enabled", True):
         return 0
     script = cfg.get("script") or ""
     if not (script and os.path.exists(script)):
-        return 0
+        return sync_remote_raise_charts(force=force)
     py = cfg.get("python") or ""
     if not (py and os.path.exists(py)):
         py = sys.executable
@@ -2750,7 +2864,7 @@ def _deliv_run_once(force=False):
 
 
 def maybe_start_deliverables_refresh(delay=60.0):
-    """启动后延迟一次，之后每 10 分钟醒来检查一次 TTL（默认 24 小时跑一轮）。"""
+    """启动后延迟一次，之后每 10 分钟醒来检查一次 TTL（本地 24 小时 / 在线同步 6 小时）。"""
     def _loop():
         time.sleep(delay)
         while True:
@@ -2761,7 +2875,9 @@ def maybe_start_deliverables_refresh(delay=60.0):
             time.sleep(600)
     threading.Thread(target=_loop, daemon=True, name="deliv-refresh").start()
     _ds = deliv_probe()
-    if _ds["ok"]:
+    if _ds["ok"] and _ds.get("mode") == "remote":
+        log("爬升大图自动更新：已启用 auto-data 在线同步（每 6 小时检查一次，缓存至 %s）" % CACHE_WEB_LIVE_RAISE)
+    elif _ds["ok"]:
         log("爬升大图自动更新：已启用（启动后一次，之后每 24 小时一次；脚本 %s）" % _ds["script"])
     else:
         log("！！爬升大图自动更新不可用：%s" % _ds["why"])
@@ -3640,7 +3756,7 @@ def banner(url, port, from_default_port):
 #   · 绝不拖慢启动 —— 独立 daemon 线程，启动 15 秒后才出发；
 #   · 失败完全静默 —— 离线 / 被墙 / 限流都不弹任何东西，只写日志；
 #   · 不刷 GitHub 限额 —— 结果落 cache/update_check.json，24 小时内不重复联网（2026-12-25 用户：6 → 24 小时）。
-APP_VERSION = "2026.12.30.1"
+APP_VERSION = "2026.12.30.2"
 UPDATE_REPO = "V-ora/ConstellationOrbitViewer"
 UPDATE_INTERVAL = 24 * 3600
 UPDATE_STATE = {"current": APP_VERSION, "latest": "", "url": "",
