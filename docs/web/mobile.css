@@ -177,7 +177,7 @@ html, body { overscroll-behavior: none; }
     width: 38px; height: 4px; border-radius: 999px; background: var(--line);
     cursor: grab; z-index: 4;
   }
-  #progView, #passView, #raiseBar, #raiseFrame { left: 0 !important; right: 0 !important; width: 100% !important; }
+  #progView, #phaseView, #passView, #raiseBar, #raiseFrame { left: 0 !important; right: 0 !important; width: 100% !important; }
   #left .pane:first-child { max-height: 44%; overflow: auto; }
   #left .pane:nth-child(2) { flex: none; padding: 9px 12px; }
   #left .pane.grow { min-height: 120px; }
@@ -301,4 +301,7 @@ html, body { overscroll-behavior: none; }
   .btn:hover { border-color: var(--line); background: var(--panel); }
   .btn.pri:hover { background: var(--accent); }
   #passView .pv-row[data-norad]:hover { border-color: var(--line); }
+  #phaseView .ph-wrap { padding: 12px 11px 24px; }
+  #phaseView .ph-body { grid-template-columns: minmax(0, 1fr); }
+  #phaseView #phCv { height: 320px; }
 }
