@@ -99,6 +99,7 @@
     ["#viewSeg button[data-v='2d']", "2D", "2D 地图"],
     ["#viewSeg button[data-v='raise']", "爬升", "轨道爬升图"],
     ["#viewSeg button[data-v='prog']", "进度", "组网进度"],
+    ["#viewSeg button[data-v='phase']", "相位", "星座相位"],
     ["#viewSeg button[data-v='pass']", "过境", "过境预报"]
   ];
   function syncMobileText() {
@@ -234,7 +235,7 @@
     var b = document.createElement("button");
     b.className = "btn sm";
     b.style.cssText = "margin-top:7px";
-    b.textContent = (on ? "开启手机访问" : "关闭手机访问") + "（会重启程序）";
+    b.textContent = (on ? "开启局域网访问" : "关闭局域网访问") + "（需重启服务）";
     b.addEventListener("click", function () {
       b.disabled = true;
       b.textContent = "正在保存…";
@@ -269,25 +270,25 @@
       return;
     }
     if (!d || !d.lan_enabled) {
-      host.innerHTML = '<div class="mb-hint">局域网访问<b>未开启</b> —— 手机连不上。'
-        + '（默认只听本机：同一个 Wi-Fi 下的其他设备也访问不到本机服务。）</div>';
+      host.innerHTML = '<div class="mb-hint">局域网访问<b>未开启</b>。'
+        + '默认仅监听本机地址（127.0.0.1），同一网络内的其他设备无法访问此服务。</div>';
       host.appendChild(lanToggleBtn(true));
       return;
     }
     var urls = (d.lan || []).filter(Boolean);
     if (!urls.length) {
-      host.innerHTML = '<div class="mb-hint">已开启局域网模式，但没探测到本机 IP。'
-        + '请确认电脑已连上 Wi‑Fi / 网线。</div>';
+      host.innerHTML = '<div class="mb-hint">已开启局域网访问，但未检测到可用局域网 IP。'
+        + '请确认本机已接入网络。</div>';
       return;
     }
-    host.innerHTML = '<div class="mb-hint">手机与电脑连同一个 Wi‑Fi，用手机浏览器打开：</div>'
+    host.innerHTML = '<div class="mb-hint">同一局域网内的设备可通过浏览器访问：</div>'
       + urls.map(function (u, i) {
         return '<div class="mb-url"><code>' + esc(u) + '</code>'
           + '<button class="btn sm" data-u="' + esc(u) + '">复制</button></div>'
           + (i === 0 ? '' : '');
       }).join("")
       + '<div class="mb-hint" style="margin-top:5px;color:var(--muted2)">'
-      + '端口 ' + esc(d.port) + '；电脑上这个程序（或这个黑窗口）关掉就断。</div>';
+      + '监听端口 ' + esc(d.port) + '，关闭本程序后连接将中断。</div>';
     host.appendChild(lanToggleBtn(false));
     Array.prototype.forEach.call(host.querySelectorAll("button[data-u]"), function (b) {
       b.addEventListener("click", function () {

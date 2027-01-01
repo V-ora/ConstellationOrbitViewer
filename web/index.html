@@ -86,6 +86,7 @@
   body.theme-anim #hud,
   body.theme-anim #raiseBar,
   body.theme-anim #progView,
+  body.theme-anim #phaseView,
   body.theme-anim #passView,
   body.theme-anim .dock-btn,
   body.theme-anim .btn,
@@ -366,6 +367,53 @@ main.dragging{cursor:grabbing}
 main.vpass #cv3d,main.vpass #cv2d{display:none}
   main.vprog #cv3d,main.vprog #cv2d{display:none}
   main.vprog #vlabel,main.vprog #hud,main.vprog #tip{display:none}
+  main.vphase #cv3d,main.vphase #cv2d{display:none}
+  main.vphase #vlabel,main.vphase #hud,main.vphase #tip{display:none}
+  /* ---- 星座相位（平面 × 相位 实时快照） ---- */
+  #phaseView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;display:none;z-index:8;transition:left .22s cubic-bezier(.4,0,.2,1),right .22s cubic-bezier(.4,0,.2,1)}
+  #phaseView.on{display:block}
+  #phaseView .ph-wrap{padding:15px 20px 28px;max-width:1220px;margin:0 auto}
+  #phaseView .ph-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  #phaseView .ph-title-row h2{margin:0;font-size:17px;display:flex;align-items:center;gap:7px}
+  #phaseView .ph-sub{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.6}
+  #phaseView .ph-sub b{color:var(--accent)}
+  #phaseView .ph-exp{border:1px solid var(--line);background:var(--panel2);color:var(--accent);border-radius:8px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  #phaseView .ph-exp:hover{border-color:var(--accent);background:var(--accent-soft)}
+  #phaseView .ph-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  #phaseView .ph-seg{display:flex;gap:6px;flex-wrap:wrap}
+  #phaseView .ph-seg button{border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text);transition:border-color .15s,background-color .15s,color .15s}
+  #phaseView .ph-seg button:hover{border-color:var(--accent);color:var(--accent)}
+  #phaseView .ph-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #phaseView .ph-opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+  #phaseView .ph-opts label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+  #phaseView .ph-opts input{accent-color:var(--accent);margin:0}
+  #phaseView .ph-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 12px}
+  #phaseView .ph-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+  #phaseView .ph-kpi s{display:block;text-decoration:none;color:var(--muted);font-size:11px;margin-bottom:1px}
+  #phaseView .ph-kpi b{font-size:16px;font-variant-numeric:tabular-nums}
+  #phaseView .ph-body{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(260px,.92fr);gap:12px;align-items:start}
+  @media (max-width:1080px){#phaseView .ph-body{grid-template-columns:minmax(0,1fr)}}
+  #phaseView .ph-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;position:relative;min-width:0}
+  #phaseView .ph-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12.5px}
+  #phaseView .ph-card-head b{font-size:13px}
+  #phaseView .ph-card-head .ph-mut{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  #phaseView #phCv{display:block;width:100%;height:clamp(340px,56vh,560px);cursor:crosshair}
+  #phaseView #phHistCv{display:block;width:100%;height:168px}
+  #phaseView .ph-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+  #phaseView .ph-bmeta{display:flex;flex-wrap:wrap;gap:6px 10px;margin:6px 0 4px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  #phaseView .ph-bmeta b{color:var(--text)}
+  #phaseView .ph-leg{display:flex;flex-direction:column;gap:4px;max-height:312px;overflow:auto;padding-right:2px}
+  #phaseView .ph-li{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:8px;border:1px solid transparent;cursor:pointer;font-size:12px;transition:background-color .12s,border-color .12s}
+  #phaseView .ph-li:hover{background:var(--panel);border-color:var(--line)}
+  #phaseView .ph-li.on{background:var(--accent-soft);border-color:var(--accent)}
+  #phaseView .ph-sw{width:10px;height:10px;border-radius:50%;flex:none}
+  #phaseView .ph-lname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  #phaseView .ph-lmeta{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  #phaseView .ph-clr{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer}
+  #phaseView .ph-clr:hover{border-color:var(--accent);color:var(--accent)}
+  #phaseView .ph-tip{position:fixed;z-index:80;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:11.5px;line-height:1.55;box-shadow:0 8px 24px rgba(15,23,42,.22);max-width:260px;display:none;color:var(--text)}
+  #phaseView .ph-tip b{display:block;font-size:12px;margin-bottom:2px}
+  #phaseView .ph-note{color:var(--muted);font-size:11.5px;line-height:1.65;margin-top:10px}
 main.vpass #vlabel,main.vpass #hud,main.vpass #tip{display:none}
   /* ---- 组网进度（2026-12-21）：与过境预报同款全屏面板 ---- */
   #progView{position:absolute;top:0;bottom:0;left:var(--side-l);right:var(--side-r);background:var(--panel);overflow:auto;z-index:7;display:none;cursor:default;transition:left .24s cubic-bezier(.22,.61,.36,1),right .24s cubic-bezier(.22,.61,.36,1)}
@@ -489,6 +537,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
       <button role="tab" data-v="2d" aria-selected="false" aria-controls="stage" tabindex="-1">2D 地图</button>
       <button role="tab" data-v="raise" aria-selected="false" aria-controls="stage" tabindex="-1">轨道爬升图</button>
       <button role="tab" data-v="prog" aria-selected="false" aria-controls="stage" tabindex="-1">组网进度</button>
+      <button role="tab" data-v="phase" aria-selected="false" aria-controls="stage" tabindex="-1">星座相位</button>
       <button role="tab" data-v="pass" aria-selected="false" aria-controls="stage" tabindex="-1">过境预报</button>
     </div>
     <div class="grow"></div>
@@ -604,6 +653,59 @@ select{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background
 
         <div class="pg-note" id="pgNote"></div>
       </div>
+    </section>
+
+    <section id="phaseView" aria-label="星座相位">
+      <div class="ph-wrap">
+        <div class="ph-title-row">
+          <h2>🧭 星座相位</h2>
+          <button type="button" class="ph-exp" id="phExpPng" title="将当前平面 × 相位分布与批次信息导出为高清 PNG">导出 PNG</button>
+        </div>
+        <p class="ph-sub">统一外推至同一时刻 <b id="phEpoch">—</b> 的瞬时「<b>升交点赤经 Ω（平面）× 纬度幅角 u（相位）</b>」快照（实时 SGP4 推算，非历史回放）。</p>
+        <div class="ph-bar">
+          <div class="ph-seg" id="phShellSeg">
+            <button type="button" data-sh="qf89" class="on">千帆 89° 极轨</button>
+            <button type="button" data-sh="gw86">星网 86.5° 近极轨</button>
+            <button type="button" data-sh="gw50">星网 50° 倾斜轨</button>
+          </div>
+          <div class="ph-opts">
+            <label title="减去参考星瞬时相位，让同轨卫星在播放时间时保持稳定"><input type="checkbox" id="phOptAlign" checked>对齐参考星</label>
+            <label title="仅显示已进入工作轨道的卫星，隐藏爬升与抬升中止星"><input type="checkbox" id="phOptOpOnly">仅工作轨道</label>
+            <label title="在圆点旁标注 COSPAR 尾字母（如 A/B/C）"><input type="checkbox" id="phOptLabels">显示星号</label>
+          </div>
+        </div>
+        <div class="ph-kpis" id="phKpis"></div>
+        <div class="ph-body">
+          <div class="ph-card">
+            <div class="ph-card-head">
+              <b id="phPlotTitle">平面 × 相位分布</b>
+              <span class="ph-mut">实心=工作轨道 · 空心环=爬升/调整 · 菱形=抬升中止</span>
+            </div>
+            <canvas id="phCv"></canvas>
+          </div>
+          <div class="ph-side">
+            <div class="ph-card">
+              <div class="ph-card-head">
+                <b id="phHistTitle">批次高度爬升</b>
+                <span class="ph-mut" id="phHistState">—</span>
+              </div>
+              <div class="ph-bmeta" id="phHistMeta"></div>
+              <canvas id="phHistCv"></canvas>
+            </div>
+            <div class="ph-card">
+              <div class="ph-card-head">
+                <b id="phLegTitle">批次图例</b>
+                <button type="button" class="ph-clr" id="phClearBatch" style="display:none">显示全部</button>
+              </div>
+              <div class="ph-leg" id="phLeg"></div>
+            </div>
+          </div>
+        </div>
+        <div class="ph-note">
+          说明：横轴 0° 与 360° 为同一轨道面，纵轴 0° 与 360° 为同一面内位置；相邻点垂直间隔均匀（如星网 50° 约 40°、86.5° 约 36°、千帆 89° 约 20°）表示同轨等距排队。批次状态（已均匀入位 / 调相中 / 爬升中）为基于高度与相位离散度的自动推断，仅供参考。
+        </div>
+      </div>
+      <div class="ph-tip" id="phTip"></div>
     </section>
 
     <section id="passView" aria-label="过境预报">
@@ -2038,13 +2140,14 @@ function loop(ts) {
   updateClock();
   if (ts - S.lastListUpdate > 1500) { S.lastListUpdate = ts; updateListValues(); }
   if (S.view === "pass" && ts - lastObsUpd > 1500) { lastObsUpd = ts; renderObsNow(); }
+  if (S.view === "phase" && ts - PH._lastTick > 1000) { PH._lastTick = ts; phDraw(); }
   requestAnimationFrame(loop);
 }
 function shortestDelta(a, b) { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; }
 
 let DPR = 1;
 function draw() {
-  if (S.view === "pass") {                       // 过境预报是纯 HTML 面板，不必每帧重绘画布
+  if (S.view === "pass" || S.view === "phase") {  // 纯 HTML/2D 面板，不必每帧重绘 3D/2D 地球画布
     const el = $("#obs3d"); if (el) el.style.display = "none";
     return;
   }
@@ -3476,6 +3579,806 @@ function pgExportPng(which, btn) {
   if (b3) b3.addEventListener('click', () => pgExportPng('all', b3));
 })();
 
+/* ================= 星座相位（平面 × 相位 实时快照） ================= */
+const PH = {
+  shell: "qf89",
+  align: true,
+  opOnly: false,
+  labels: false,
+  lockBatch: null,      // 锁定高亮的 batch key (e.g. "2025-030")
+  hoverBatch: null,
+  hoverPt: null,
+  pts: [],
+  batches: [],
+  planes: [],
+  pad: null,
+  histCache: new Map(),
+  histKey: "",
+  _lastTick: 0,
+};
+
+const PH_SHELLS = {
+  gw50: { label: "星网 50° 倾斜轨", short: "星网 50°", group: "gw", match: (s) => s.group === "gw" && s.incl != null && s.incl < 70, targetAlt: 1149, nominalGap: 40 },
+  gw86: { label: "星网 86.5° 近极轨", short: "星网 86.5°", group: "gw", match: (s) => s.group === "gw" && s.incl != null && s.incl >= 70, targetAlt: 1168, nominalGap: 36 },
+  qf89: { label: "千帆 89° 极轨", short: "千帆 89°", group: "qianfan", match: (s) => s.group === "qianfan", targetAlt: 1069, nominalGap: 20 },
+};
+
+const PH_PALETTE = [
+  "#2563eb", "#ea580c", "#16a34a", "#dc2626", "#7c3aed", "#0891b2",
+  "#d97706", "#db2777", "#4f46e5", "#0d9488", "#65a30d", "#9333ea",
+  "#0284c7", "#e11d48", "#b45309", "#15803d", "#6d28d9", "#0369a1",
+  "#be123c", "#a16207", "#0f766e", "#4338ca", "#c2410c", "#3b82f6",
+];
+
+function phBatchInfo(s) {
+  const m = s.meta || {};
+  const key = String(m.batch || "").trim() || (String(s.l1 || "").slice(9, 14).trim() || "unknown");
+  let label = String(m.group || "").trim();
+  if (!label) {
+    const gm = String(s.name || "").match(/((?:极轨|低轨)\d+组)/);
+    if (gm) label = gm[1];
+  }
+  if (!label) {
+    label = String(m.mission || "").replace(/卫星（.*?）/g, "").replace(/卫星$/, "").trim() || key;
+  }
+  label = label.replace(/^卫星互联网/, "").replace(/^千帆/, "");
+  const cos = String(m.cospar || "").trim();
+  let suffix = (cos.match(/\d{4}-\d{3}([A-Z]{1,2})$/i) || [])[1] || "";
+  if (!suffix) suffix = (String(s.l1 || "").slice(14, 17).trim().match(/^[A-Z]{1,2}$/i) || [])[0] || "";
+  if (!suffix) suffix = (String(s.name || "").match(/([A-Z])星$/) || [])[1] || "";
+  return { key, label, suffix, date: String(m.launch_date || m.batch_date || s.launchDate || "").slice(0, 10) };
+}
+
+function phKind(s, st) {
+  const b = (st && st.badge) || "";
+  if (b === "抬升中止") return "aborted";
+  if (b === "工作轨道") return "op";
+  return "climb";
+}
+
+function phComputeOrbital(satrec, date) {
+  if (!satrec) return null;
+  let pv = null;
+  try { pv = satellite.propagate(satrec, date); } catch (e) { return null; }
+  if (!pv || !pv.position || !pv.velocity) return null;
+  const r = pv.position, v = pv.velocity;
+  const hx = r.y * v.z - r.z * v.y;
+  const hy = r.z * v.x - r.x * v.z;
+  const hz = r.x * v.y - r.y * v.x;
+  const hLen = Math.hypot(hx, hy, hz);
+  if (!hLen) return null;
+  const nx = -hy, ny = hx;
+  const nLen = Math.hypot(nx, ny);
+  if (!nLen) return null;
+  let raan = Math.atan2(ny, nx) * R2D;
+  if (raan < 0) raan += 360;
+  const uhx = hx / hLen, uhy = hy / hLen, uhz = hz / hLen;
+  const unx = nx / nLen, uny = ny / nLen;
+  // m = h_hat × n_hat (in-plane vector 90° ahead of ascending node)
+  const mx = -uhz * uny;
+  const my = uhz * unx;
+  const mz = uhx * uny - uhy * unx;
+  const rn = r.x * unx + r.y * uny;
+  const rm = r.x * mx + r.y * my + r.z * mz;
+  let u = Math.atan2(rm, rn) * R2D;
+  if (u < 0) u += 360;
+  return { raan, u };
+}
+
+function phCircularSpan(angles) {
+  if (!angles || angles.length < 2) return 0;
+  const s = angles.slice().sort((a, b) => a - b);
+  let maxGap = 0;
+  for (let i = 0; i < s.length; i++) {
+    const gap = i + 1 < s.length ? s[i + 1] - s[i] : (s[0] + 360 - s[i]);
+    if (gap > maxGap) maxGap = gap;
+  }
+  return Math.max(0, 360 - maxGap);
+}
+
+function phCircularMean(angles) {
+  if (!angles || !angles.length) return 0;
+  let sx = 0, sy = 0;
+  for (const a of angles) {
+    sx += Math.cos(a * D2R);
+    sy += Math.sin(a * D2R);
+  }
+  let m = Math.atan2(sy, sx) * R2D;
+  if (m < 0) m += 360;
+  return m;
+}
+
+function phClusterPlanes(pts, thresh) {
+  if (!pts.length) return [];
+  const sorted = pts.map(p => p.raan).sort((a, b) => a - b);
+  const clusters = [];
+  let cur = [sorted[0]];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] - sorted[i - 1] <= thresh) cur.push(sorted[i]);
+    else { clusters.push(cur); cur = [sorted[i]]; }
+  }
+  clusters.push(cur);
+  // 跨 0°/360° 合并
+  if (clusters.length > 1 && (sorted[0] + 360 - sorted[sorted.length - 1]) <= thresh) {
+    clusters[0] = clusters[clusters.length - 1].concat(clusters[0]);
+    clusters.pop();
+  }
+  return clusters.map(c => ({ center: phCircularMean(c), count: c.length })).sort((a, b) => a.center - b.center);
+}
+
+function phBuildData() {
+  const cfg = PH_SHELLS[PH.shell] || PH_SHELLS.qf89;
+  const date = new Date(S.simTime || Date.now());
+  const all = (S.sats || []).filter(s => cfg.match(s) && s.satrec);
+  const rawPts = [];
+  const batchMap = new Map();
+
+  for (const s of all) {
+    const orb = phComputeOrbital(s.satrec, date);
+    if (!orb) continue;
+    const bi = phBatchInfo(s);
+    const st = satStatus(s);
+    const kind = phKind(s, st);
+    if (!batchMap.has(bi.key)) {
+      batchMap.set(bi.key, {
+        key: bi.key, group: s.group, label: bi.label, date: bi.date,
+        pts: [], op: 0, climb: 0, aborted: 0, color: "#2563eb",
+      });
+    }
+    const b = batchMap.get(bi.key);
+    const pt = {
+      s, norad: s.norad, name: s.name, batch: bi.key, batchLabel: bi.label,
+      suffix: bi.suffix, group: s.group, raan: orb.raan, uRaw: orb.u, u: orb.u,
+      alt: s.alt != null ? s.alt : s.alt0, incl: s.incl, status: st.badge, kind,
+    };
+    b.pts.push(pt);
+    if (kind === "op") b.op++;
+    else if (kind === "aborted") b.aborted++;
+    else b.climb++;
+    if (!PH.opOnly || kind === "op") rawPts.push(pt);
+  }
+
+  // 按发射日期（回退 key）分配稳定颜色
+  const batches = Array.from(batchMap.values()).sort((a, b) => {
+    const d = (a.date || "9999").localeCompare(b.date || "9999");
+    return d || a.key.localeCompare(b.key);
+  });
+  batches.forEach((b, i) => {
+    b.color = PH_PALETTE[i % PH_PALETTE.length];
+    b.raanMean = phCircularMean(b.pts.map(p => p.raan));
+    b.raanSpan = phCircularSpan(b.pts.map(p => p.raan));
+    const opPts = b.pts.filter(p => p.kind === "op");
+    b.altMean = b.pts.length ? b.pts.reduce((a, p) => a + (p.alt || 0), 0) / b.pts.length : 0;
+    // 相位均匀度：用同轨间隔标准差粗估状态
+    if (opPts.length >= 2) {
+      const us = opPts.map(p => p.uRaw).sort((a, b) => a - b);
+      const gaps = us.map((val, idx) => idx + 1 < us.length ? us[idx + 1] - val : us[0] + 360 - val);
+      const avg = gaps.reduce((a, c) => a + c, 0) / gaps.length;
+      b.gapAvg = avg;
+      b.gapSpread = Math.max(...gaps) - Math.min(...gaps);
+    } else {
+      b.gapAvg = 0; b.gapSpread = 999;
+    }
+    if (b.aborted === b.pts.length) b.inferred = "全部抬升中止";
+    else if (b.climb > 0 && b.op === 0) b.inferred = b.altMean < cfg.targetAlt - 120 ? "爬升/停泊中" : "爬升收尾中";
+    else if (b.climb > 0) b.inferred = "部分爬升/调整";
+    else if (b.raanSpan > 15) b.inferred = "轨道面漂移/调相中";
+    else if (opPts.length >= 4 && b.gapSpread <= Math.max(8, cfg.nominalGap * 0.35)) b.inferred = "已均匀入位";
+    else b.inferred = "在轨/补槽中";
+    for (const p of b.pts) p.color = b.color;
+  });
+
+  // 若选中的批次不在当前壳层，自动清锁
+  if (PH.lockBatch && !batches.some(b => b.key === PH.lockBatch)) PH.lockBatch = null;
+
+  // 参考星相位对齐（让整张图在时间推进时保持静止易读）
+  let refPt = null;
+  if (PH.align && rawPts.length) {
+    if (PH.lockBatch) refPt = rawPts.find(p => p.batch === PH.lockBatch && p.kind === "op") || rawPts.find(p => p.batch === PH.lockBatch);
+    if (!refPt) refPt = rawPts.find(p => p.kind === "op") || rawPts[0];
+    const u0 = refPt ? refPt.uRaw : 0;
+    for (const p of rawPts) p.u = (p.uRaw - u0 + 360) % 360;
+  }
+
+  PH.pts = rawPts;
+  PH.batches = batches;
+  PH.planes = phClusterPlanes(rawPts.filter(p => p.kind === "op"), 6);
+  PH._cfg = cfg;
+  PH._date = date;
+}
+
+function phFmtTs(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " +
+         p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+
+function phRenderKpisAndLegend() {
+  const cfg = PH._cfg || PH_SHELLS[PH.shell];
+  const ep = document.getElementById("phEpoch");
+  if (ep && PH._date) ep.textContent = phFmtTs(PH._date) + (PH.align ? " · 已对齐参考星" : " · 绝对纬度幅角");
+
+  const ptEl = document.getElementById("phPlotTitle");
+  if (ptEl) ptEl.textContent = cfg.label + " · 平面 × 相位分布";
+
+  const total = PH.batches.reduce((a, b) => a + b.pts.length, 0);
+  const opN = PH.batches.reduce((a, b) => a + b.op, 0);
+  const clN = PH.batches.reduce((a, b) => a + b.climb, 0);
+  const abN = PH.batches.reduce((a, b) => a + b.aborted, 0);
+
+  const kpis = document.getElementById("phKpis");
+  if (kpis) {
+    kpis.innerHTML =
+      '<div class="ph-kpi"><s>在轨卫星</s><b>' + total + ' 颗</b></div>' +
+      '<div class="ph-kpi"><s>检测轨道面</s><b>' + PH.planes.length + ' 面</b></div>' +
+      '<div class="ph-kpi"><s>发射批次</s><b>' + PH.batches.length + ' 批</b></div>' +
+      '<div class="ph-kpi"><s>工作 / 爬升 / 中止</s><b>' + opN + ' / ' + clN + ' / ' + abN + '</b></div>';
+  }
+
+  const clr = document.getElementById("phClearBatch");
+  if (clr) clr.style.display = PH.lockBatch ? "" : "none";
+
+  const leg = document.getElementById("phLeg");
+  if (leg) {
+    // 若仅更新时间戳且列表批次未变，只切换 .on 避免滚动条跳动
+    const sig = PH.shell + ":" + PH.batches.map(b => b.key + b.pts.length).join(",");
+    if (leg.dataset.sig !== sig) {
+      leg.dataset.sig = sig;
+      leg.innerHTML = "";
+      for (const b of PH.batches) {
+        const row = document.createElement("div");
+        row.className = "ph-li" + (PH.lockBatch === b.key ? " on" : "");
+        row.dataset.batch = b.key;
+        const sw = document.createElement("span");
+        sw.className = "ph-sw";
+        sw.style.background = b.color;
+        const nm = document.createElement("span");
+        nm.className = "ph-lname";
+        nm.textContent = b.label;
+        const mt = document.createElement("span");
+        mt.className = "ph-lmeta";
+        mt.textContent = Math.round(b.raanMean) + "° · " + b.pts.length + "颗";
+        row.appendChild(sw); row.appendChild(nm); row.appendChild(mt);
+        row.title = b.label + " (" + b.key + ") · " + b.inferred;
+        row.addEventListener("mouseenter", () => { PH.hoverBatch = b.key; phDrawScatter(); phUpdateHistCard(); });
+        row.addEventListener("mouseleave", () => { PH.hoverBatch = null; phDrawScatter(); phUpdateHistCard(); });
+        row.addEventListener("click", () => {
+          PH.lockBatch = (PH.lockBatch === b.key) ? null : b.key;
+          phDraw();
+        });
+        leg.appendChild(row);
+      }
+    } else {
+      for (const row of leg.children) {
+        row.classList.toggle("on", row.dataset.batch === PH.lockBatch);
+      }
+    }
+  }
+}
+
+function phDrawScatter(targetCv, opts) {
+  const cv = targetCv || document.getElementById("phCv");
+  if (!cv) return;
+  const isExp = !!(opts && opts.exporting);
+  const cw = isExp ? opts.w : (cv.clientWidth || 680);
+  const ch = isExp ? opts.h : (cv.clientHeight || 420);
+  if (cw <= 0 || ch <= 0) return;
+  const dpr = isExp ? (opts.dpr || 2) : Math.min(2, window.devicePixelRatio || 1);
+  if (!isExp && (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr))) {
+    cv.width = Math.round(cw * dpr);
+    cv.height = Math.round(ch * dpr);
+  }
+  const c = cv.getContext("2d");
+  c.save();
+  c.scale(dpr, dpr);
+
+  const dk = isDark();
+  const bg = dk ? "#162238" : "#f7f9fc";
+  const plotBg = dk ? "#0f172a" : "#ffffff";
+  const grid = dk ? "rgba(148,175,214,0.16)" : "rgba(15,23,42,0.09)";
+  const axis = dk ? "rgba(148,175,214,0.45)" : "rgba(15,23,42,0.28)";
+  const fg = dk ? "#e6eef8" : "#1c2733";
+  const mu = dk ? "#9ab0cc" : "#64748b";
+  const band = dk ? "rgba(91,156,255,0.06)" : "rgba(47,111,237,0.045)";
+
+  c.fillStyle = bg;
+  c.fillRect(0, 0, cw, ch);
+
+  const pad = { l: 68, r: 18, t: 18, b: 46 };
+  const pw = Math.max(80, cw - pad.l - pad.r);
+  const ph = Math.max(80, ch - pad.t - pad.b);
+  if (!isExp) PH.pad = { ...pad, pw, ph, cw, ch };
+
+  const X = (raan) => pad.l + (raan / 360) * pw;
+  const Y = (u) => pad.t + (1 - u / 360) * ph;
+
+  c.fillStyle = plotBg;
+  c.fillRect(pad.l, pad.t, pw, ph);
+
+  if (!PH.pts.length) {
+    c.strokeStyle = axis;
+    c.strokeRect(pad.l + 0.5, pad.t + 0.5, pw, ph);
+    c.fillStyle = mu;
+    c.font = '13px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const grpLabel = (PH._cfg && PH._cfg.group === "qianfan") ? "千帆星座" : "中国星网";
+    c.fillText("暂无可显示卫星（请确认左侧「" + grpLabel + "」开关已打开）", pad.l + pw / 2, pad.t + ph / 2);
+    c.restore();
+    return;
+  }
+
+  // 柔和竖带标出聚类出的主轨道面
+  for (const pl of PH.planes) {
+    const bw = Math.max(10, (10 / 360) * pw);
+    const x0 = X(pl.center) - bw / 2;
+    c.fillStyle = band;
+    c.fillRect(Math.max(pad.l, x0), pad.t, Math.min(bw, pad.l + pw - Math.max(pad.l, x0)), ph);
+  }
+
+  // 网格（每 30° 一格）
+  c.strokeStyle = grid;
+  c.lineWidth = 1;
+  c.setLineDash([]);
+  c.font = '11px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+  c.fillStyle = mu;
+  for (let d = 0; d <= 360; d += 30) {
+    const x = Math.round(X(d)) + 0.5;
+    c.beginPath(); c.moveTo(x, pad.t); c.lineTo(x, pad.t + ph); c.stroke();
+    c.textAlign = "center"; c.textBaseline = "top";
+    if (d % 30 === 0 && (pw >= 420 || d % 60 === 0)) c.fillText(d + "°", x, pad.t + ph + 6);
+
+    const y = Math.round(Y(d)) + 0.5;
+    c.beginPath(); c.moveTo(pad.l, y); c.lineTo(pad.l + pw, y); c.stroke();
+    c.textAlign = "right"; c.textBaseline = "middle";
+    if (d % 30 === 0 && (ph >= 260 || d % 60 === 0)) c.fillText(d + "°", pad.l - 8, y);
+  }
+
+  c.strokeStyle = axis;
+  c.strokeRect(pad.l + 0.5, pad.t + 0.5, pw, ph);
+
+  // 轴标题（与刻度留出充足间距，防遮挡）
+  c.fillStyle = fg;
+  c.font = '600 11.5px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+  c.textAlign = "center"; c.textBaseline = "bottom";
+  c.fillText("平面 · 升交点赤经 Ω (°)", pad.l + pw / 2, ch - 6);
+  c.save();
+  c.translate(12, pad.t + ph / 2);
+  c.rotate(-Math.PI / 2);
+  c.textAlign = "center"; c.textBaseline = "top";
+  c.fillText(PH.align ? "相对相位 · Δu (°)" : "相位 · 纬度幅角 u (°)", 0, 0);
+  c.restore();
+
+  // 焦点批次（悬停图例 > 锁定）
+  const activeB = PH.hoverBatch || PH.lockBatch;
+  const drawOnePt = (p, hi) => {
+    const x = X(p.raan), y = Y(p.u);
+    const dim = activeB && p.batch !== activeB;
+    const rad = hi ? 6.2 : (PH.pts.length > 180 ? 3.8 : 4.5);
+    c.save();
+    c.globalAlpha = dim ? 0.14 : (hi ? 1 : 0.92);
+    if (p.kind === "aborted") {
+      c.beginPath();
+      c.moveTo(x, y - rad - 0.8);
+      c.lineTo(x + rad + 0.8, y);
+      c.lineTo(x, y + rad + 0.8);
+      c.lineTo(x - rad - 0.8, y);
+      c.closePath();
+      c.fillStyle = plotBg; c.fill();
+      c.strokeStyle = p.color; c.lineWidth = hi ? 2.2 : 1.5; c.stroke();
+    } else if (p.kind === "climb") {
+      c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2);
+      c.fillStyle = plotBg; c.fill();
+      c.strokeStyle = p.color; c.lineWidth = hi ? 2.4 : 1.8; c.stroke();
+    } else {
+      c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2);
+      c.fillStyle = p.color; c.fill();
+      if (hi) { c.strokeStyle = dk ? "#fff" : "#0f172a"; c.lineWidth = 1.6; c.stroke(); }
+    }
+    if ((PH.labels || (activeB && p.batch === activeB && PH.pts.filter(q => q.batch === activeB).length <= 20)) && p.suffix && !dim) {
+      c.fillStyle = fg;
+      c.font = '600 10px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+      c.textAlign = "left"; c.textBaseline = "middle";
+      c.fillText(p.suffix, x + rad + 3, y);
+    }
+    c.restore();
+  };
+
+  // 先画淡化点，再画高亮/悬停点确保不被遮挡
+  for (const p of PH.pts) {
+    if (!activeB || p.batch !== activeB) {
+      if (PH.hoverPt !== p) drawOnePt(p, false);
+    }
+  }
+  if (activeB) {
+    for (const p of PH.pts) {
+      if (p.batch === activeB && PH.hoverPt !== p) drawOnePt(p, false);
+    }
+  }
+  if (PH.hoverPt) drawOnePt(PH.hoverPt, true);
+
+  c.restore();
+}
+
+function phActiveBatchObj() {
+  const key = PH.hoverBatch || PH.lockBatch || (PH.hoverPt && PH.hoverPt.batch);
+  if (key) {
+    const found = PH.batches.find(b => b.key === key);
+    if (found) return found;
+  }
+  // 默认展示最新一批
+  return PH.batches.length ? PH.batches[PH.batches.length - 1] : null;
+}
+
+function phDrawHistCanvas(batch, data, focusPt) {
+  const cv = document.getElementById("phHistCv");
+  if (!cv) return;
+  const cw = cv.clientWidth || 300;
+  const ch = cv.clientHeight || 168;
+  if (cw <= 0 || ch <= 0) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) {
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  }
+  const c = cv.getContext("2d");
+  c.save(); c.scale(dpr, dpr);
+
+  const dk = isDark();
+  const bg = dk ? "#0f172a" : "#ffffff";
+  const grid = dk ? "rgba(148,175,214,0.16)" : "rgba(15,23,42,0.08)";
+  const mu = dk ? "#9ab0cc" : "#64748b";
+  c.fillStyle = bg; c.fillRect(0, 0, cw, ch);
+
+  if (!data || !Array.isArray(data.sats) || !data.sats.length) {
+    c.fillStyle = mu;
+    c.font = '12px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(data === undefined ? "正在加载高度曲线…" : "该目标暂无逐日高度历史", cw / 2, ch / 2);
+    c.restore(); return;
+  }
+
+  const focusNorad = focusPt ? String(focusPt.norad) : "";
+  const focusSat = focusNorad ? data.sats.find(s => String(s.norad) === focusNorad) : null;
+  const scaleList = (focusSat && (focusSat.pts || []).length >= 2) ? [focusSat] : data.sats;
+
+  let tMin = Infinity, tMax = -Infinity, aMin = Infinity, aMax = -Infinity;
+  let target = null;
+  for (const s of data.sats) {
+    if (s.target) target = s.target;
+    for (const pt of (s.pts || [])) {
+      if (pt[0] < tMin) tMin = pt[0];
+      if (pt[0] > tMax) tMax = pt[0];
+    }
+  }
+  for (const s of scaleList) {
+    for (const pt of (s.pts || [])) {
+      if (pt[1] < aMin) aMin = pt[1];
+      if (pt[1] > aMax) aMax = pt[1];
+    }
+  }
+  if (!isFinite(aMin) || !isFinite(aMax)) {
+    for (const s of data.sats) {
+      for (const pt of (s.pts || [])) {
+        if (pt[1] < aMin) aMin = pt[1];
+        if (pt[1] > aMax) aMax = pt[1];
+      }
+    }
+  }
+  if (!isFinite(tMin) || !isFinite(aMin)) {
+    c.fillStyle = mu;
+    c.font = '12px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("暂无有效高度点", cw / 2, ch / 2);
+    c.restore(); return;
+  }
+  if (focusSat && focusSat.target) target = focusSat.target;
+  if (target) { aMin = Math.min(aMin, target); aMax = Math.max(aMax, target); }
+  const aPad = Math.max((aMax - aMin) * 0.12, 16);
+  aMin -= aPad; aMax += aPad;
+  tMax = Math.max(tMax, tMin + 1);
+
+  const p = { l: 46, r: 10, t: 10, b: 22 };
+  const pw = cw - p.l - p.r, ph = ch - p.t - p.b;
+  const X = (t) => p.l + (t - tMin) / (tMax - tMin) * pw;
+  const Y = (a) => p.t + (1 - (a - aMin) / (aMax - aMin)) * ph;
+
+  c.strokeStyle = grid; c.lineWidth = 1;
+  c.font = '10px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+  c.fillStyle = mu; c.textAlign = "right"; c.textBaseline = "middle";
+  for (let i = 0; i <= 3; i++) {
+    const a = aMin + (aMax - aMin) * (i / 3);
+    const y = Math.round(Y(a)) + 0.5;
+    c.beginPath(); c.moveTo(p.l, y); c.lineTo(p.l + pw, y); c.stroke();
+    c.fillText(Math.round(a) + "", p.l - 5, y);
+  }
+  if (target) {
+    c.save();
+    c.strokeStyle = "#22c55e"; c.setLineDash([4, 3]); c.lineWidth = 1.2;
+    const ty = Y(target);
+    c.beginPath(); c.moveTo(p.l, ty); c.lineTo(p.l + pw, ty); c.stroke();
+    c.restore();
+  }
+  const col = (batch && batch.color) || "#2563eb";
+  const drawCurve = (s, alpha, lw, color) => {
+    const pts = s.pts || [];
+    if (pts.length < 2) return null;
+    c.save();
+    c.beginPath();
+    pts.forEach((pt, idx) => {
+      const x = X(pt[0]), y = Y(pt[1]);
+      if (idx) c.lineTo(x, y); else c.moveTo(x, y);
+    });
+    c.strokeStyle = color; c.globalAlpha = alpha; c.lineWidth = lw; c.lineJoin = "round"; c.stroke();
+    c.restore();
+    return pts[pts.length - 1];
+  };
+  if (focusSat) {
+    // 悬停单星时：先淡画同批其他星做参照，再加粗高亮当前这一颗星并标末点
+    for (const s of data.sats) {
+      if (s === focusSat) continue;
+      drawCurve(s, dk ? 0.18 : 0.15, 1.0, dk ? "#94a3b8" : "#64748b");
+    }
+    const last = drawCurve(focusSat, 1, 2.6, col);
+    if (last) {
+      c.save();
+      c.beginPath(); c.arc(X(last[0]), Y(last[1]), 3.8, 0, Math.PI * 2);
+      c.fillStyle = col; c.fill();
+      c.strokeStyle = bg; c.lineWidth = 1.4; c.stroke();
+      c.restore();
+    }
+  } else {
+    for (const s of data.sats) drawCurve(s, 0.72, 1.5, col);
+  }
+  // 横轴起止日期（base + day）
+  const fmtDay = (off) => {
+    if (!data.base) return "";
+    const parts = data.base.split("-").map(Number);
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + off));
+    return (dt.getUTCMonth() + 1) + "/" + dt.getUTCDate();
+  };
+  c.fillStyle = mu; c.textBaseline = "top";
+  c.textAlign = "left"; c.fillText(fmtDay(tMin), p.l, p.t + ph + 5);
+  c.textAlign = "right"; c.fillText(fmtDay(tMax), p.l + pw, p.t + ph + 5);
+  c.restore();
+}
+
+function phUpdateHistCard() {
+  const focusPt = PH.hoverPt || null;
+  const b = phActiveBatchObj();
+  const tEl = document.getElementById("phHistTitle");
+  const sEl = document.getElementById("phHistState");
+  const mEl = document.getElementById("phHistMeta");
+  if (!b) {
+    if (tEl) tEl.textContent = "批次高度爬升";
+    if (sEl) sEl.textContent = "—";
+    if (mEl) mEl.innerHTML = "";
+    phDrawHistCanvas(null, null, null);
+    return;
+  }
+  if (focusPt) {
+    if (tEl) tEl.textContent = focusPt.name + " · 单星爬升";
+    if (sEl) sEl.textContent = focusPt.status + "（淡线为同批）";
+    if (mEl) {
+      const tgt = (PH._cfg && PH._cfg.targetAlt) ? (PH._cfg.targetAlt + " km") : "—";
+      mEl.innerHTML =
+        '<span>NORAD <b>' + focusPt.norad + '</b></span>' +
+        '<span>高度 <b>' + num(focusPt.alt, 1) + ' km</b></span>' +
+        '<span>目标 <b>' + tgt + '</b></span>' +
+        '<span>Ω <b>' + num(focusPt.raan, 1) + '°</b></span>' +
+        '<span>' + (PH.align ? "Δu" : "u") + ' <b>' + num(focusPt.u, 1) + '°</b></span>';
+    }
+  } else {
+    if (tEl) tEl.textContent = b.label + " · 高度爬升";
+    if (sEl) sEl.textContent = b.inferred;
+    if (mEl) {
+      const gapTxt = b.gapAvg ? (num(b.gapAvg, 1) + "°") : "—";
+      mEl.innerHTML =
+        '<span>在轨 <b>' + b.pts.length + '</b> 颗</span>' +
+        '<span>均高 <b>' + num(b.altMean, 0) + ' km</b></span>' +
+        '<span>面心 <b>' + num(b.raanMean, 1) + '°</b></span>' +
+        '<span>跨度 <b>' + num(b.raanSpan, 1) + '°</b></span>' +
+        '<span>均距 <b>' + gapTxt + '</b></span>';
+    }
+  }
+  const cacheKey = b.group + ":" + b.key;
+  PH.histKey = cacheKey;
+  const renderWithData = (val) => {
+    if (focusPt && (!val || !Array.isArray(val.sats) || !val.sats.some(s => String(s.norad) === String(focusPt.norad)))) {
+      // 回落：按单星拉取 /api/sat_hist
+      const nKey = String(focusPt.norad);
+      if (PH.histCache.has("sat:" + nKey)) {
+        phDrawHistCanvas(b, PH.histCache.get("sat:" + nKey), focusPt);
+        return;
+      }
+      phDrawHistCanvas(b, val, focusPt);
+      fetch("/api/sat_hist?norad=" + encodeURIComponent(nKey))
+        .then(r => r.ok ? r.json() : null)
+        .then(sd => {
+          const sv = (sd && !sd.error && Array.isArray(sd.pts) && sd.pts.length >= 2)
+            ? { base: sd.base || (val && val.base) || "", sats: [{ norad: nKey, target: sd.target, pts: sd.pts }] }
+            : null;
+          PH.histCache.set("sat:" + nKey, sv);
+          if (PH.hoverPt && String(PH.hoverPt.norad) === nKey && S.view === "phase" && sv) {
+            phDrawHistCanvas(b, sv, PH.hoverPt);
+          }
+        }).catch(() => { PH.histCache.set("sat:" + nKey, null); });
+      return;
+    }
+    phDrawHistCanvas(b, val, focusPt);
+  };
+  if (PH.histCache.has(cacheKey)) {
+    renderWithData(PH.histCache.get(cacheKey));
+    return;
+  }
+  phDrawHistCanvas(b, undefined, focusPt);
+  fetch("/api/batch_hist?group=" + encodeURIComponent(b.group) + "&batch=" + encodeURIComponent(b.key))
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      const val = (d && !d.error && Array.isArray(d.sats)) ? d : null;
+      PH.histCache.set(cacheKey, val);
+      if (PH.histKey === cacheKey && S.view === "phase") renderWithData(val);
+    })
+    .catch(() => {
+      PH.histCache.set(cacheKey, null);
+      if (PH.histKey === cacheKey && S.view === "phase") renderWithData(null);
+    });
+}
+
+function phDraw() {
+  if (S.view !== "phase") return;
+  phBuildData();
+  phRenderKpisAndLegend();
+  phDrawScatter();
+  phUpdateHistCard();
+}
+
+function phRender() {
+  PH.histKey = "";
+  phDraw();
+}
+
+function phExportPng(btn) {
+  phBuildData();
+  const cfg = PH._cfg || PH_SHELLS[PH.shell];
+  const W = 1120, H = 680, scale = 2;
+  const out = document.createElement("canvas");
+  out.width = W * scale; out.height = H * scale;
+  const c = out.getContext("2d");
+  c.scale(scale, scale);
+
+  const dk = isDark();
+  const bg = dk ? "#10192b" : "#ffffff";
+  const bd = dk ? "rgba(148,175,214,0.22)" : "#dfe6ef";
+  const fg = dk ? "#e6eef8" : "#1c2733";
+  const mu = dk ? "#9ab0cc" : "#64748b";
+  const accent = dk ? "#5b9cff" : "#2f6fed";
+
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.strokeStyle = bd; c.lineWidth = 1; c.strokeRect(0.5, 0.5, W - 1, H - 1);
+  c.fillStyle = accent; c.fillRect(0, 0, 5, H);
+
+  c.fillStyle = fg; c.textAlign = "left"; c.textBaseline = "top";
+  c.font = '700 18px "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  c.fillText(cfg.label + " · 星座相位分布（实时快照）", 28, 22);
+  c.fillStyle = mu;
+  c.font = '12px "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  const ep = PH._date ? phFmtTs(PH._date) : "";
+  c.fillText("时刻 " + ep + " · 检测 " + PH.planes.length + " 个轨道面 · 共 " + PH.pts.length + " 颗显示" + (PH.align ? " · 已对齐参考星" : ""), 28, 50);
+
+  // 中央散点图
+  const plotCv = document.createElement("canvas");
+  plotCv.width = 760 * scale; plotCv.height = 540 * scale;
+  phDrawScatter(plotCv, { exporting: true, w: 760, h: 540, dpr: scale });
+  c.drawImage(plotCv, 28, 82, 760, 540);
+
+  // 右侧批次图例
+  c.fillStyle = fg;
+  c.font = '700 13px "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  c.fillText("发射批次（按发射顺序排列）", 808, 86);
+  c.font = '11.5px "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  PH.batches.slice(0, 24).forEach((b, i) => {
+    const yy = 112 + i * 21;
+    c.beginPath(); c.arc(816, yy + 6, 4.2, 0, Math.PI * 2);
+    c.fillStyle = b.color; c.fill();
+    c.fillStyle = fg; c.textAlign = "left"; c.textBaseline = "top";
+    c.fillText(b.label, 826, yy, 165);
+    c.fillStyle = mu; c.textAlign = "right";
+    c.fillText(Math.round(b.raanMean) + "° · " + b.pts.length + "颗", W - 28, yy);
+  });
+
+  // 页脚
+  c.fillStyle = mu; c.textBaseline = "middle";
+  c.font = '11px "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  c.textAlign = "left";
+  c.fillText("数据源：CelesTrak / NORAD GP 轨道根数 · SGP4 统一时刻外推", 28, H - 24);
+  c.textAlign = "right";
+  c.fillText("星座轨道实时查看器 · " + cfg.short, W - 28, H - 24);
+
+  pgSaveCanvas(out, cfg.short.replace(/\s+/g, "") + "_星座相位.png", btn);
+}
+
+(function bindPhaseUI() {
+  const seg = document.getElementById("phShellSeg");
+  if (seg) seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sh]");
+    if (!b) return;
+    PH.shell = b.dataset.sh;
+    PH.lockBatch = null;
+    PH.hoverBatch = null;
+    PH.hoverPt = null;
+    for (const x of seg.children) x.classList.toggle("on", x === b);
+    phRender();
+  });
+  const optAlign = document.getElementById("phOptAlign");
+  if (optAlign) optAlign.addEventListener("change", () => { PH.align = optAlign.checked; phDraw(); });
+  const optOp = document.getElementById("phOptOpOnly");
+  if (optOp) optOp.addEventListener("change", () => { PH.opOnly = optOp.checked; phDraw(); });
+  const optLb = document.getElementById("phOptLabels");
+  if (optLb) optLb.addEventListener("change", () => { PH.labels = optLb.checked; phDraw(); });
+  const clr = document.getElementById("phClearBatch");
+  if (clr) clr.addEventListener("click", () => { PH.lockBatch = null; phDraw(); });
+  const exp = document.getElementById("phExpPng");
+  if (exp) exp.addEventListener("click", () => phExportPng(exp));
+
+  const cv = document.getElementById("phCv");
+  const tip = document.getElementById("phTip");
+  if (cv && tip) {
+    const findHit = (e) => {
+      if (!PH.pad || !PH.pts.length) return null;
+      const r = cv.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const { l, t, pw, ph } = PH.pad;
+      let best = null, bestD = 11;
+      for (const p of PH.pts) {
+        const px = l + (p.raan / 360) * pw;
+        const py = t + (1 - p.u / 360) * ph;
+        const d = Math.hypot(mx - px, my - py);
+        if (d < bestD) { bestD = d; best = p; }
+      }
+      return best;
+    };
+    cv.addEventListener("mousemove", (e) => {
+      const hit = findHit(e);
+      if (hit !== PH.hoverPt) {
+        PH.hoverPt = hit;
+        phDrawScatter();
+        phUpdateHistCard();
+      }
+      if (!hit) { tip.style.display = "none"; return; }
+      tip.innerHTML = "";
+      const b = document.createElement("b");
+      b.textContent = hit.name;
+      const lines = [
+        "批次：" + hit.batchLabel + "（" + hit.batch + "）",
+        "NORAD：" + hit.norad + " · " + hit.status,
+        "平面 Ω：" + num(hit.raan, 2) + "° · 相位 " + (PH.align ? "Δu" : "u") + "：" + num(hit.u, 2) + "°",
+        "高度：" + num(hit.alt, 1) + " km · 倾角：" + num(hit.incl, 2) + "°",
+      ];
+      tip.appendChild(b);
+      for (const ln of lines) {
+        const d = document.createElement("div");
+        d.textContent = ln;
+        tip.appendChild(d);
+      }
+      tip.style.display = "block";
+      const tx = Math.min(window.innerWidth - 275, e.clientX + 14);
+      const ty = Math.min(window.innerHeight - 130, e.clientY + 14);
+      tip.style.left = Math.max(8, tx) + "px";
+      tip.style.top = Math.max(8, ty) + "px";
+    });
+    cv.addEventListener("mouseleave", () => {
+      tip.style.display = "none";
+      if (PH.hoverPt) { PH.hoverPt = null; phDrawScatter(); phUpdateHistCard(); }
+    });
+    cv.addEventListener("click", (e) => {
+      const hit = findHit(e);
+      if (!hit) return;
+      PH.lockBatch = (PH.lockBatch === hit.batch) ? null : hit.batch;
+      if (hit.s) select(hit.s);
+      phDraw();
+    });
+  }
+})();
+
 function bindUI() {
   // 视图切换
   const setView = (v) => {
@@ -3493,9 +4396,13 @@ function bindUI() {
     $("#stage").classList.toggle("vraise", v === "raise");
     $("#stage").classList.toggle("vpass", v === "pass");
     $("#stage").classList.toggle("vprog", v === "prog");
+    $("#stage").classList.toggle("vphase", v === "phase");
     const pgv = $("#progView");
     if (pgv) pgv.classList.toggle("on", v === "prog");
     if (v === "prog") pgRender();
+    const phv = $("#phaseView");
+    if (phv) phv.classList.toggle("on", v === "phase");
+    if (v === "phase") phRender();
     const pv = $("#passView");
     if (pv) pv.classList.toggle("on", v === "pass");
     if (v !== "2d") OBS.pick = false;
@@ -3693,6 +4600,7 @@ function bindUI() {
         gl.generateMipmap(gl.TEXTURE_2D);
       }
       if (S.view === "prog") pgDraw();
+      if (S.view === "phase") phDraw();
       syncRaiseTheme();
     } catch (e) { }
   };
@@ -3716,7 +4624,7 @@ function bindUI() {
       btn.setAttribute("aria-expanded", hide ? "false" : "true");
     }
     if (!skipSave) { try { localStorage.setItem("cov_dock_" + side, hide ? "1" : "0"); } catch (e) { } }
-    setTimeout(() => { try { fitCanvas(); if (S.view === "prog") pgDraw(); } catch (e) { } }, 260);
+    setTimeout(() => { try { fitCanvas(); if (S.view === "prog") pgDraw(); if (S.view === "phase") phDraw(); } catch (e) { } }, 260);
   };
   try {
     if (localStorage.getItem("cov_dock_l") === "1") applyDock("l", true, true);
@@ -4007,7 +4915,7 @@ function bindUI() {
     S.cam.dist = clamp(maxR / Math.tan(16 * D2R) * 1.18, 1.35, 45);
   });
 
-  window.addEventListener("resize", () => { fitCanvas(); });
+  window.addEventListener("resize", () => { fitCanvas(); if (S.view === "phase") phDraw(); });
 }
 
 function select(s) {
@@ -4043,6 +4951,7 @@ async function boot() {
   if (mBoost) { S._bootBatch = { group: mBoost[1], batch: mBoost[2] }; S.view = "raise"; }
   if (/pass/i.test(location.hash)) S.view = "pass";
   if (/prog/i.test(location.hash)) S.view = "prog";
+  if (/phase/i.test(location.hash)) S.view = "phase";
   try { initGL(); } catch (e) { console.warn("WebGL 初始化失败，退回 2D：", e); GL.ok = false; S.view = "2d"; }
   if (!GL.ok) S.view = "2d";
   // 默认视角对准向阳面偏东一点，保证一打开就能看清地球
@@ -4070,6 +4979,7 @@ async function boot() {
   // 2026-12-21 修复：直接以 #prog 打开时，setView 早于 loadAll 执行，
   // PG.data 还是空的 → 两张图一直卡在「正在加载」。数据到齐后必须重绘一次。
   if (S.view === "prog") { try { pgRender(); } catch (e) { console.warn("组网进度重绘失败", e); } }
+  if (S.view === "phase") { try { phRender(); } catch (e) { console.warn("星座相位重绘失败", e); } }
   // 2026-12-21：#pass&calc=1 → 数据就绪后自动跑一次过境计算（便于分享「已算好」的链接，也方便自检）
   // 2026-12-22：支持 ?lat=&lon= 直接带观测点打开（便于分享，也方便自动化验证）
   try {
