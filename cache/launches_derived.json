@@ -1,1 +1,90 @@
-{"qianfan": [{"cospar": "2026-248", "mission": "", "rocket": "", "time": "2026-11-03 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "QIANFAN 17", "derived_from": "CelesTrak 最新", "group": "QIANFAN 17"}], "gw": [{"cospar": "2026-176", "group": "新批次", "mission": "", "rocket": "", "time": "2026-08-04 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "", "derived_from": "CelesTrak 最新"}, {"cospar": "2026-243", "group": "新批次", "mission": "", "rocket": "", "time": "2026-10-25 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "", "derived_from": "CelesTrak 最新"}, {"cospar": "2026-253", "group": "新批次", "mission": "", "rocket": "", "time": "2026-11-08 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "", "derived_from": "CelesTrak 最新"}, {"cospar": "2026-260", "group": "新批次", "mission": "", "rocket": "", "time": "2026-11-20 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "", "derived_from": "CelesTrak 最新"}, {"cospar": "2026-284", "group": "新批次", "mission": "", "rocket": "", "time": "2026-12-14 00:00", "site": "", "orbit": "", "dev": "", "derived": true, "derived_name": "", "derived_from": "CelesTrak 最新（NAME 258 颗）"}]}
+{
+ "qianfan": [
+  {
+   "cospar": "2026-248",
+   "mission": "千帆极轨21组",
+   "rocket": "",
+   "time": "2026-11-03 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "QIANFAN 17",
+   "derived_from": "CelesTrak 最新",
+   "group": "QIANFAN 17",
+   "gcat": "2026 Nov  3 0015:18"
+  }
+ ],
+ "gw": [
+  {
+   "cospar": "2026-176",
+   "group": "卫星互联网低轨23组",
+   "mission": "",
+   "rocket": "",
+   "time": "2026-08-04 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "",
+   "derived_from": "CelesTrak 最新",
+   "gcat": "2026 Aug  4 0852"
+  },
+  {
+   "cospar": "2026-243",
+   "group": "卫星互联网低轨28组",
+   "mission": "",
+   "rocket": "",
+   "time": "2026-10-25 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "",
+   "derived_from": "CelesTrak 最新",
+   "gcat": "2026 Oct 25 0203"
+  },
+  {
+   "cospar": "2026-253",
+   "group": "卫星互联网低轨29组",
+   "mission": "",
+   "rocket": "",
+   "time": "2026-11-08 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "",
+   "derived_from": "CelesTrak 最新",
+   "gcat": "2026 Nov  8 2024"
+  },
+  {
+   "cospar": "2026-260",
+   "group": "卫星互联网低轨30组",
+   "mission": "",
+   "rocket": "",
+   "time": "2026-11-20 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "",
+   "derived_from": "CelesTrak 最新",
+   "gcat": "2026 Nov 20 1159"
+  },
+  {
+   "cospar": "2026-284",
+   "group": "卫星互联网低轨31组",
+   "mission": "",
+   "rocket": "",
+   "time": "2026-12-14 00:00",
+   "site": "",
+   "orbit": "",
+   "dev": "",
+   "derived": true,
+   "derived_name": "",
+   "derived_from": "CelesTrak 最新（NAME 258 颗）",
+   "gcat": "2026 Dec 14 0725"
+  }
+ ]
+}
